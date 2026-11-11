@@ -2,6 +2,7 @@
  * Chiết khấu quy định — NGUỒN DUY NHẤT kiểm vượt ngưỡng (YCNV muc 6.3).
  */
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { paged, PG, pgCode, xacNhanGoLai, type Page } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { changeEvent, emit } from '../infra/outbox.js';
@@ -66,10 +67,10 @@ export class RulesService {
         groupId = g.rows[0]!.id;
       }
       const r = await c
-        .query<{ code: string; specificity: number }>(
+        .query<{ id: string; code: string; specificity: number }>(
           `INSERT INTO cat.discount_rule
              (code, product_group_id, customer_types, effective_from, threshold_rate2)
-           VALUES ($1,$2,$3::smallint[],$4,$5) RETURNING code, specificity`,
+           VALUES ($1,$2,$3::smallint[],$4,$5) RETURNING id, code, specificity`,
           [
             input.code,
             groupId,
@@ -83,6 +84,8 @@ export class RulesService {
           throw e;
         });
       const row = r.rows[0]!;
+      const sau = (await chup(c, row.id))!;
+      await ghiLichSu(c, row.id, 'TAO', actorId, null, sau);
       await emit(
         c,
         'catalog.changed',
@@ -94,14 +97,20 @@ export class RulesService {
       return {
         ...input,
         customerTypes: chuanLoaiKhach(input.customerTypes),
+        id: row.id,
         code: row.code,
+        isActive: true,
         specificity: row.specificity,
       };
     });
   }
 
   /**
-   * Sửa quy định: NGƯỠNG, NGÀY HIỆU LỰC và — từ `0279` — cả HAI ô phạm vi.
+   * Sửa quy định: NGƯỠNG, NGÀY HIỆU LỰC, — từ `0279` — cả HAI ô phạm vi, và — từ `0289` — cả MÃ.
+   *
+   * MÃ chỉ còn là tên (`0289`): khoá của quy định là `id`, nên đổi mã không làm vỡ lịch sử và không
+   * viết lại hồ sơ nào — dòng hồ sơ đã lập giữ bản chép chữ của mã lúc đóng băng, y như giữ ngưỡng.
+   * Mỗi lượt sửa có đổi giá trị ghi MỘT dòng vào `discount_rule_history`.
    *
    * `0028` đóng hai ô phạm vi vì đổi chúng là đổi `specificity`, tức thứ tự ưu
    * tiên của cả bảng (`CAT-11`). Khách hàng đảo lại: khai nhầm nhóm hay loại thì
@@ -127,16 +136,24 @@ export class RulesService {
       productGroupCode?: string | null | undefined;
       /** `undefined` = giữ nguyên; rỗng/`null`/đủ ba loại = mọi loại. */
       customerTypes?: number[] | null | undefined;
+      /**
+       * Mã MỚI (`0289`). `undefined` = giữ nguyên. Mã chỉ còn là TÊN — khoá của quy định là `id`
+       * — nên đổi nó không cắt liên kết nào: lịch sử đi theo `id`, hồ sơ đã lập giữ bản chép chữ.
+       */
+      code?: string | undefined;
     },
     actorId: string,
   ) {
     return this.db.tx(async (c) => {
-      const truoc = await c.query(
-        `SELECT product_group_id, customer_types, effective_from, threshold_rate2
-           FROM cat.discount_rule WHERE code = $1`,
+      // `FOR UPDATE`: hai lượt sửa song song cùng một quy định phải xếp hàng, nếu không ảnh chụp
+      // TRƯỚC của lượt thứ hai không phải là ảnh SAU của lượt thứ nhất và lịch sử nói dối.
+      const co = await c.query<{ id: string }>(
+        `SELECT id FROM cat.discount_rule WHERE code = $1 FOR UPDATE`,
         [code],
       );
-      if (truoc.rowCount === 0) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
+      if (co.rowCount === 0) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
+      const id = co.rows[0]!.id;
+      const truoc = (await chup(c, id))!;
 
       // Ba trạng thái cho mỗi ô phạm vi, nên phải đi kèm một CỜ riêng: truyền
       // thẳng `null` vào `coalesce` thì "mọi nhóm" không bao giờ ghi được.
@@ -158,84 +175,141 @@ export class RulesService {
           effective_from: Date;
           product_group_id: string | null;
           customer_types: number[] | null;
+          is_active: boolean;
         }>(
           `UPDATE cat.discount_rule
               SET threshold_rate2  = $2,
                   effective_from   = coalesce($3::date, effective_from),
                   product_group_id = CASE WHEN $4::boolean THEN $5::uuid ELSE product_group_id END,
-                  customer_types   = CASE WHEN $6::boolean THEN $7::smallint[] ELSE customer_types END
-            WHERE code = $1
-          RETURNING threshold_rate2, effective_from, product_group_id, customer_types`,
+                  customer_types   = CASE WHEN $6::boolean THEN $7::smallint[] ELSE customer_types END,
+                  code             = coalesce($8::text, code)
+            WHERE id = $1
+          RETURNING threshold_rate2, effective_from, product_group_id, customer_types, is_active`,
           [
-            code,
+            id,
             input.thresholdRate2,
             input.effectiveFrom ?? null,
             doiNhom,
             nhomId,
             doiLoai,
             chuanLoaiKhach(input.customerTypes),
+            input.code ?? null,
           ],
         )
         .catch((e: unknown) => {
-          // Đổi ngày có thể đâm vào một dòng CÙNG phạm vi đã giữ đúng ngày đó.
-          // Trên đường này mã không đổi, nên `uq_rule_pham_vi` là ràng buộc duy
-          // nhất còn có thể vỡ — `trungGiNao` vẫn phân loại đúng, và dùng lại nó
-          // giữ thông báo trùng phạm vi ở đúng một chỗ.
+          // Đổi ngày hay đổi phạm vi có thể đâm vào `uq_rule_pham_vi`, đổi mã có thể đâm vào
+          // `uq_rule_code_norm` — `trungGiNao` phân loại đúng cả hai theo TÊN ràng buộc.
           if (pgCode(e) === PG.uniqueViolation) throw trungGiNao(e);
           throw e;
         });
       const sau = r.rows[0]!;
+      const sauChup = (await chup(c, id))!;
+      // Lượt gửi y hệt dữ liệu cũ KHÔNG ghi một dòng lịch sử rỗng.
+      if (JSON.stringify(sauChup) !== JSON.stringify(truoc)) {
+        await ghiLichSu(c, id, 'SUA', actorId, truoc, sauChup);
+      }
       await emit(
         c,
         'catalog.changed',
-        changeEvent('discount_rule', code, actorId, { before: truoc.rows[0], after: sau }),
+        changeEvent('discount_rule', sauChup.code, actorId, {
+          before: truoc,
+          after: sauChup,
+        }),
       );
       return {
-        code,
+        id,
+        code: sauChup.code,
         thresholdRate2: sau.threshold_rate2,
         effectiveFrom: sau.effective_from,
         productGroupId: sau.product_group_id,
         customerTypes: sau.customer_types,
+        isActive: sau.is_active,
       };
     });
   }
 
   /**
-   * Xoá hẳn một quy định.
+   * Vô hiệu hoá một quy định — THAY CHO xoá (`0289`).
    *
-   * An toàn với lịch sử vì cùng lý do trên: hồ sơ đã lập giữ `threshold_snap`
-   * của chính nó. Xoá chỉ đổi cách tính cho hồ sơ lập TỪ ĐÂY VỀ SAU.
+   * Quy định không bao giờ biến mất khỏi bảng: hồ sơ đã đóng băng giữ mã của nó trong
+   * `rule_code_snap`, và một mã trỏ vào chỗ không còn gì là đúng thứ lệnh xoá cũ để lại. Vô hiệu
+   * hoá chỉ đổi cách tính cho hồ sơ lập TỪ ĐÂY VỀ SAU (`resolve` bỏ qua dòng tắt), và mở lại được.
+   *
+   * Vẫn đòi gõ lại MÃ: tắt một dòng là bỏ ngưỡng cảnh báo của cả một phạm vi, cùng mức nặng với
+   * lệnh xoá nó thay thế (`0036`). Mở lại thì không đòi — lùi được bằng đúng một cú bấm.
    */
-  async remove(code: string, confirm: string | undefined, actorId: string) {
+  async voHieuHoa(code: string, confirm: string | undefined, actorId: string) {
     return this.db.tx(async (c) => {
-      /*
-       * Đọc TRƯỚC, xoá SAU — đảo thứ tự so với bản cũ (`0036`).
-       *
-       * Phép xác nhận phải chạy trên một quy định CÓ THẬT. Xoá trước rồi mới so
-       * chuỗi thì gõ sai vẫn ném lỗi và transaction vẫn quay lui, nên kết quả
-       * đúng — nhưng nó dựa vào việc người sửa sau này nhớ giữ cả hai câu trong
-       * cùng một transaction. Đọc trước thì phép kiểm đứng độc lập.
-       */
-      const co = await c.query<{ code: string }>(
-        `SELECT code FROM cat.discount_rule WHERE code = $1`,
+      const co = await c.query<{ id: string; code: string; is_active: boolean }>(
+        `SELECT id, code, is_active FROM cat.discount_rule WHERE code = $1 FOR UPDATE`,
         [code],
       );
       if (co.rowCount === 0) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
-      xacNhanGoLai(confirm, co.rows[0]!.code, { viec: 'xoá quy định chiết khấu này' });
+      const dong = co.rows[0]!;
+      /*
+       * Xác nhận TRƯỚC khi nói "đã tắt rồi": phép kiểm chạy trên một quy định CÓ THẬT, độc lập với
+       * trạng thái của nó (cùng lối `0036` — đọc trước, kiểm sau).
+       */
+      xacNhanGoLai(confirm, dong.code, { viec: 'vô hiệu hoá quy định chiết khấu này' });
+      if (!dong.is_active) throw new ConflictException({ code: 'RULE_ALREADY_INACTIVE' });
+      return this.doiTrangThai(c, dong.id, false, actorId);
+    });
+  }
 
-      const truoc = await c.query(
-        `DELETE FROM cat.discount_rule WHERE code = $1
-         RETURNING product_group_id, customer_types, effective_from, threshold_rate2`,
+  /** Mở lại một quy định đã vô hiệu hoá. Có thể vỡ `uq_rule_pham_vi` nếu đã có dòng khác chiếm chỗ. */
+  async moLai(code: string, actorId: string) {
+    return this.db.tx(async (c) => {
+      const co = await c.query<{ id: string; is_active: boolean }>(
+        `SELECT id, is_active FROM cat.discount_rule WHERE code = $1 FOR UPDATE`,
         [code],
       );
-      if (truoc.rowCount === 0) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
-      await emit(
-        c,
-        'catalog.changed',
-        changeEvent('discount_rule', code, actorId, { before: truoc.rows[0], after: null }),
-      );
-      return { ok: true };
+      if (co.rowCount === 0) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
+      const dong = co.rows[0]!;
+      if (dong.is_active) throw new ConflictException({ code: 'RULE_ALREADY_ACTIVE' });
+      return this.doiTrangThai(c, dong.id, true, actorId);
     });
+  }
+
+  private async doiTrangThai(c: PoolClient, id: string, bat: boolean, actorId: string) {
+    const truoc = (await chup(c, id))!;
+    await c
+      .query(`UPDATE cat.discount_rule SET is_active = $2 WHERE id = $1`, [id, bat])
+      .catch((e: unknown) => {
+        if (pgCode(e) === PG.uniqueViolation) throw trungGiNao(e);
+        throw e;
+      });
+    const sau = (await chup(c, id))!;
+    await ghiLichSu(c, id, bat ? 'MO_LAI' : 'VO_HIEU', actorId, truoc, sau);
+    // Cùng routing key và cùng `entity` với mọi đổi quy định khác: consumer của `policy` rà lại
+    // toàn bộ hồ sơ đã đóng băng, vì tắt/mở một quy định đổi được ngưỡng của cả một phạm vi.
+    await emit(
+      c,
+      'catalog.changed',
+      changeEvent('discount_rule', sau.code, actorId, { before: truoc, after: sau }),
+    );
+    return { id, code: sau.code, isActive: bat };
+  }
+
+  /**
+   * Lịch sử thay đổi của một quy định, MỚI NHẤT TRƯỚC (`0289`).
+   *
+   * Tra theo mã HIỆN TẠI nhưng đọc theo `id`: quy định đổi tên bao nhiêu lần thì lịch sử vẫn liền
+   * một mạch. `stt` phân xử thứ tự, không phải `changed_at` — hai lần ghi trong cùng giây hoặc cùng
+   * transaction có giờ giống hệt nhau (`0126`).
+   */
+  async history(code: string) {
+    const co = await this.db.one<{ id: string }>(
+      `SELECT id FROM cat.discount_rule WHERE code = $1`,
+      [code],
+    );
+    if (!co) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
+    return this.db.q(
+      `SELECT stt::text AS stt, action, actor_id AS "actorId", changed_at AS "changedAt",
+              truoc AS before, sau AS after
+         FROM cat.discount_rule_history WHERE rule_id = $1
+        ORDER BY stt DESC`,
+      [co.id],
+    );
   }
 
   /**
@@ -253,21 +327,29 @@ export class RulesService {
    */
   async list(
     page: Page,
-    loc: { groupCode?: string | undefined; customerType?: number | undefined } = {},
+    loc: {
+      groupCode?: string | undefined;
+      customerType?: number | undefined;
+      /** `active` · `inactive`; vắng mặt = cả hai (`0289`). */
+      status?: 'active' | 'inactive' | undefined;
+    } = {},
   ) {
     const rows = await this.db.q<Record<string, unknown> & { total_count: string }>(
-      `SELECT r.code, g.code AS "productGroupCode", r.customer_types AS "customerTypes",
+      `SELECT r.id, r.code, g.code AS "productGroupCode", r.customer_types AS "customerTypes",
               r.effective_from AS "effectiveFrom", r.threshold_rate2 AS "thresholdRate2",
-              r.specificity, count(*) OVER() AS total_count
+              r.is_active AS "isActive", r.specificity, count(*) OVER() AS total_count
          FROM cat.discount_rule r LEFT JOIN cat.product_group g ON g.id = r.product_group_id
         WHERE ($3::text IS NULL OR g.code = $3 OR r.product_group_id IS NULL)
           AND ($4::int IS NULL OR r.customer_types IS NULL OR $4 = ANY(r.customer_types))
+          AND ($5::text IS NULL OR r.is_active = ($5 = 'active'))
+        -- Quy định đang áp dụng đứng trước quy định đã vô hiệu hoá (0289): dòng tắt không tham
+        -- gia xếp hạng ưu tiên nào, nên để nó xen giữa là bày ra một thứ tự không có nghĩa.
         -- Mã là khoá phá hoà: cột specificity chỉ có bốn giá trị và nhiều quy
         -- định trùng ngày hiệu lực, nên thiếu nó là hai lần gọi cho hai thứ tự
         -- khác nhau, và trang 2 lặp lại một dòng của trang 1.
-        ORDER BY r.specificity DESC, r.effective_from DESC, r.code
+        ORDER BY r.is_active DESC, r.specificity DESC, r.effective_from DESC, r.code
         LIMIT $1 OFFSET $2`,
-      [page.limit, page.offset, loc.groupCode ?? null, loc.customerType ?? null],
+      [page.limit, page.offset, loc.groupCode ?? null, loc.customerType ?? null, loc.status ?? null],
     );
     return paged(rows, page);
   }
@@ -309,6 +391,8 @@ export class RulesService {
         WHERE (product_group_id IS NULL OR product_group_id = $1)
           AND (customer_types   IS NULL OR $2 = ANY(customer_types))
           AND effective_from <= coalesce($3::date, current_date)
+          -- Quy định đã vô hiệu hoá không được chọn (0289).
+          AND is_active
         ORDER BY specificity DESC, effective_from DESC, code
         LIMIT 1`,
       [p.group_id, args.customerType, args.on ?? null],
@@ -346,9 +430,11 @@ export class RulesService {
  * chính migration của mình đặt.
  *
  * Nhận diện theo ĐÚNG MỘT tên — chỉ mục phạm vi — rồi coi mọi tên còn lại là
- * trùng mã. Trùng mã đến từ HAI ràng buộc (`discount_rule_pkey` khi trùng y
- * nguyên, `uq_rule_code_norm` khi chỉ khác hoa thường), và bản đầu dò chuỗi
- * `'code'` nên bỏ sót cái thứ nhất: trùng mã y nguyên lại báo là trùng phạm vi.
+ * trùng mã. Trùng mã đến từ HAI ràng buộc tới `0288` (`discount_rule_pkey` khi
+ * trùng y nguyên, `uq_rule_code_norm` khi chỉ khác hoa thường), và bản đầu dò
+ * chuỗi `'code'` nên bỏ sót cái thứ nhất: trùng mã y nguyên lại báo là trùng
+ * phạm vi. Từ `0289` khoá chính là cột `id`, nên chỉ còn `uq_rule_code_norm` —
+ * chỉ mục chuẩn hoá bao luôn trường hợp trùng y nguyên.
  */
 const trungGiNao = (e: unknown): ConflictException => {
   const rang = (e as { constraint?: string } | null)?.constraint ?? '';
@@ -366,4 +452,41 @@ const trungGiNao = (e: unknown): ConflictException => {
       'Đã có quy định cho đúng phạm vi này và đúng ngày hiệu lực này. ' +
       'Sửa ngưỡng của dòng đang có, hoặc khai ngày hiệu lực muộn hơn để đè lên.',
   });
+};
+
+/** Ảnh chụp một quy định cho lịch sử. KHOÁ CỐ ĐỊNH và thứ tự cố định: so sánh trước/sau bằng chuỗi. */
+export type AnhQuyDinh = {
+  code: string;
+  productGroupCode: string | null;
+  customerTypes: number[] | null;
+  effectiveFrom: string;
+  thresholdRate2: number;
+  isActive: boolean;
+};
+
+const chup = async (c: PoolClient, id: string): Promise<AnhQuyDinh | null> => {
+  const r = await c.query<AnhQuyDinh>(
+    `SELECT r.code, g.code AS "productGroupCode", r.customer_types AS "customerTypes",
+            to_char(r.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
+            r.threshold_rate2 AS "thresholdRate2", r.is_active AS "isActive"
+       FROM cat.discount_rule r LEFT JOIN cat.product_group g ON g.id = r.product_group_id
+      WHERE r.id = $1`,
+    [id],
+  );
+  return r.rows[0] ?? null;
+};
+
+const ghiLichSu = async (
+  c: PoolClient,
+  ruleId: string,
+  action: 'TAO' | 'SUA' | 'VO_HIEU' | 'MO_LAI',
+  actorId: string,
+  truoc: AnhQuyDinh | null,
+  sau: AnhQuyDinh,
+): Promise<void> => {
+  await c.query(
+    `INSERT INTO cat.discount_rule_history (rule_id, action, actor_id, truoc, sau)
+     VALUES ($1,$2,$3,$4::jsonb,$5::jsonb)`,
+    [ruleId, action, actorId, truoc === null ? null : JSON.stringify(truoc), JSON.stringify(sau)],
+  );
 };

@@ -22722,3 +22722,25 @@ Khách hàng xem `0286` và nói tô xanh cả ô khi tích *"nhìn không cân 
 Sau `0286`/`0287` hộp đổi (ghi chú gọn, ô tích loại khách dọc không viền), ảnh `quan-tri/them-quy-dinh.png` còn là hộp cũ. Chụp lại trên `make demo-mau` bằng Chrome không giao diện 1440×900, tích loại 1 và 3, ngưỡng 18 — khớp câu *"tích loại 1 và loại 3 là một quy định"* trong bước. **Chỉ MỘT ảnh bị ảnh hưởng**: `quan-tri/chiet-khau.png` là trang danh sách, không đổi; hộp *Sửa* không có ảnh; chữ hướng dẫn vẫn đúng. Ảnh nằm trong ảnh `csbh-web` nên **muốn tới tay khách phải dựng và đẩy lại ảnh** — chưa làm.
 
 **1245/1245 ca giao diện xanh.**
+
+
+## P332 — `0289` Quy định chiết khấu: mã là tên đổi được, vô hiệu hoá thay xoá, có lịch sử
+
+Ba yêu cầu cùng một câu chuyện. `0024` biến mã thành khoá chính nên đổi mã là vỡ mọi liên kết; lệnh xoá thì để hồ sơ đã đóng băng giữ một mã không còn quy định nào đứng sau (đã hỏi và xác nhận ở đầu chặng: `rule_code_snap` là `text`, không khoá ngoại).
+
+**Migration `0135`** (`cat.discount_rule`): thêm `id uuid` làm khoá chính, mã chỉ còn là tên (vẫn duy nhất qua `uq_rule_code_norm`, nay bao luôn trùng y nguyên vì `discount_rule_pkey` chuyển sang `id`); `is_active`; bảng `cat.discount_rule_history` (`stt bigserial` phân xử thứ tự, khoá ngoại theo `id` `ON DELETE CASCADE`, `truoc`/`sau` jsonb, CHECK bốn hành động) nạp ngược một dòng `TAO` cho mỗi quy định có sẵn (chạy thật: 27 → 27). Bốn chỉ mục `uq_rule_pham_vi_*` thêm vị từ `is_active`: dòng đã tắt không chiếm phạm vi (khai được dòng thay thế), nhưng mã của nó vẫn giữ chỗ.
+
+**Lệch so với thiết kế cũ, nói ra cho sáu tháng sau:**
+- `DELETE /discount-rules/:code` **gỡ hẳn**; thay bằng `POST …/deactivate` (đòi gõ lại mã, như xoá cũ), `POST …/reactivate` (không đòi gì, có thể 409 `RULE_SCOPE_DUPLICATE`), `GET …/history`. Đường dẫn vẫn theo **mã hiện tại**, không theo `id` — khoá riêng không lộ ra URL.
+- Ảnh trước/sau trong `catalog.changed` của lượt sửa đổi từ **cột thô** (`threshold_rate2`) sang **camelCase** (`thresholdRate2`), cùng khuôn lượt tạo; lượt tắt/mở là `before`/`after` đủ hai ảnh, không còn `after: null`.
+- `resolve` chỉ chọn quy định `is_active`. Danh sách xếp đang áp dụng trước đã tắt.
+- **Hồ sơ đã gửi duyệt vẫn giữ mã CŨ** (chữ đã chụp). Luật `0238` — mã đổi cũng là lệch — **không đổi**: đổi tên quy định vẫn khiến hồ sơ đang chờ hiện trong *Yêu cầu cập nhật* khi tính năng ấy bật. Chấp nhận có chủ ý; muốn bỏ phải đổi phép so sang `id`, tức thêm `rule_id_snap` vào dòng hồ sơ — chưa làm.
+- Lịch sử không ghi dòng khi lượt sửa không đổi giá trị nào; `FOR UPDATE` khoá hàng trước khi chụp ảnh trước (hai lượt sửa song song nối khít).
+
+**Bẫy gặp:** (1) chú thích SQL trong template literal có backtick — `tsc` báo `TS1489`, lần thứ N. (2) `opt(str(1, 40))` coi `code: ''` là **vắng mặt** nên PATCH lặng lẽ giữ mã cũ — bắt được bằng ca 400, sửa bằng kiểm khoá có mặt (`gui('code')`). (3) Helper test `tat(ma, token, confirm = ma)`: truyền `undefined` kích hoạt tham số mặc định nên "thiếu confirm" thành "đủ confirm" — hai ca xanh sai; đổi sang `null`. (4) Chạy lại chỉ vài tệp thì ca `0059` (đếm nhật ký tải scan do tệp khác tạo) đỏ — không phải lỗi, cùng loại `vitest -t`.
+
+**Phá lại:** bỏ `AND is_active` ở `resolve` → 6 đỏ (cả ca cũ); bỏ ghi lịch sử `SUA` → các ca lịch sử đỏ; ở web bỏ guard mảng / gửi mã cũ / bắt Mở lại gửi `confirm` / bỏ `status` khỏi truy vấn → đỏ đúng ca. Không phá lại được: `FOR UPDATE` (ca song song không xác định được hai chiều).
+
+**Không làm:** chụp lại ảnh *Hướng dẫn* `quan-tri/chiet-khau.png` và `them-quy-dinh.png` (bảng có thêm cột *Trạng thái* và ô lọc, hộp *Sửa* có ô mã) — phải dựng `make demo-mau` + Chrome; văn bản hướng dẫn đã cập nhật. Chưa xem giao diện bằng trình duyệt thật.
+
+**3673/3673 xanh.** (`tests/web` 1276; `make test` đầy đủ sau khi `make demo-down` — chạy lại `make demo` / `make demo-mau` để dựng lại demo.)

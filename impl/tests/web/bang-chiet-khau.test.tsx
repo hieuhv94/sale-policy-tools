@@ -22,6 +22,8 @@ afterEach(() => {
 
 const QUY_DINH = [
   {
+    id: 'id-sua-l1',
+    isActive: true,
     code: 'CK-SUA-L1',
     productGroupCode: 'SUA',
     customerTypes: [1],
@@ -30,6 +32,8 @@ const QUY_DINH = [
     specificity: 3,
   },
   {
+    id: 'id-bot-chung',
+    isActive: true,
     code: 'CK-BOT-CHUNG',
     productGroupCode: 'BOT',
     customerTypes: null,
@@ -48,11 +52,19 @@ const phanHoi = (body: unknown) =>
 /** Mọi đường đã gọi, theo thứ tự — dùng để khẳng định ĐIỀU KIỆN LỌC gửi lên. */
 let daGoi: string[] = [];
 
+/** Phản hồi của `GET /discount-rules/:code/history` (`0289`) — ca nào cần thì đặt. */
+let lichSu: unknown = [];
+
 const chanFetch = (loc?: (d: string) => unknown) =>
   vi.stubGlobal(
     'fetch',
     vi.fn((duong: unknown) => {
       const d = String(duong);
+      // `0289` — lịch sử là MỘT MẢNG, khác hình dạng với danh sách `{ items, total }`.
+      if (d.includes('/history')) {
+        daGoi.push(d);
+        return Promise.resolve(phanHoi(lichSu));
+      }
       if (d.includes('/discount-rules')) {
         daGoi.push(d);
         const items = (loc?.(d) as typeof QUY_DINH | undefined) ?? QUY_DINH;
@@ -71,6 +83,7 @@ const NHOM = [
 
 const bay = async (loc?: (d: string) => unknown) => {
   daGoi = [];
+  lichSu = [];
   chanFetch(loc);
   render(<TheChietKhau nhom={NHOM} />);
   return waitFor(() => screen.getByRole('table'));
@@ -96,7 +109,7 @@ describe('0023 cột Id thay cho Độ cụ thể', () => {
     const tieuDe = within(bang)
       .getAllByRole('columnheader')
       .map((t) => t.textContent);
-    expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực', 'Thao tác']);
+    expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực', 'Trạng thái', 'Thao tác']);
   });
 
   it('chế độ chỉ xem không có cột Thao tác, nhưng vẫn có Id', async () => {
@@ -106,7 +119,7 @@ describe('0023 cột Id thay cho Độ cụ thể', () => {
     const tieuDe = within(bang)
       .getAllByRole('columnheader')
       .map((t) => t.textContent);
-    expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực']);
+    expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực', 'Trạng thái']);
   });
 });
 
@@ -251,11 +264,12 @@ describe('`0279`/`0280` sửa nhóm sản phẩm và TẬP loại khách hàng',
     return goi ? (JSON.parse(String((goi[1] as { body: string }).body)) as Record<string, unknown>) : null;
   };
 
-  it('hộp sửa: nhóm là ô chọn có gõ, loại khách là BA ô tích, mã thì không sửa', async () => {
+  it('hộp sửa: nhóm là ô chọn có gõ, loại khách là BA ô tích, mã SỬA ĐƯỢC (0289)', async () => {
     await moSua();
     expect(trongHop().getByLabelText('Nhóm sản phẩm').getAttribute('role')).toBe('combobox');
     expect(within(nhomLoai()).getAllByRole('checkbox')).toHaveLength(3);
-    expect(trongHop().queryByLabelText(/Mã quy định/)).toBeNull();
+    // `0289` đảo câu cũ: mã giờ chỉ là tên, có ô nhập, đặt sẵn mã hiện tại.
+    expect((trongHop().getByLabelText(/Mã quy định/) as HTMLInputElement).value).toBe('CK-SUA-L1');
   });
 
   it('mở ra ĐÚNG tập đang có: quy định đầu mang loại 1 thì chỉ ô loại 1 được tích', async () => {
@@ -415,5 +429,296 @@ describe('`0208` ngày mặc định khi thêm quy định', () => {
 
     const o = (await waitFor(() => screen.getByLabelText(/Hiệu lực từ/))) as HTMLInputElement;
     expect(o.value).toBe('20/09/2026');
+  });
+});
+
+/**
+ * `0289` — quy định KHÔNG xoá được, chỉ vô hiệu hoá và mở lại; mã sửa được; có lịch sử.
+ *
+ * Cả ba là một câu chuyện: hồ sơ đã đóng băng giữ CHỮ mã của quy định, nên quy định không được
+ * biến mất; mã đổi được vì khoá thật là `id` ở máy chủ; và lịch sử cho người đọc biết mã trên hồ
+ * sơ cũ từng là của dòng nào.
+ */
+describe('`0289` vô hiệu hoá thay cho xoá', () => {
+  const TAT = [
+    ...QUY_DINH,
+    {
+      id: 'id-da-tat',
+      isActive: false,
+      code: 'CK-DA-TAT',
+      productGroupCode: null,
+      customerTypes: null,
+      effectiveFrom: '2025-01-01',
+      thresholdRate2: 1000,
+      specificity: 0,
+    },
+  ];
+  const trongHop = () => within(screen.getByRole('dialog'));
+  const goiCuaNut = (duoi: string) =>
+    (globalThis.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.find(
+      (c) => String(c[0]).endsWith(duoi) && (c[1] as { method?: string } | undefined)?.method === 'POST',
+    );
+  const dongCua = (ma: string) => screen.getByText(ma).closest('tr') as HTMLElement;
+
+  it('KHÔNG còn nút Xoá nào, ở bất kỳ dòng nào', async () => {
+    await bay(() => TAT);
+    expect(screen.queryByRole('button', { name: /^Xoá/ })).toBeNull();
+  });
+
+  it('dòng đang áp dụng có Vô hiệu hoá, dòng đã tắt có Mở lại — không dòng nào có cả hai', async () => {
+    await bay(() => TAT);
+    const bat = within(dongCua('CK-SUA-L1'));
+    expect(bat.getByRole('button', { name: 'Vô hiệu hoá' })).toBeDefined();
+    expect(bat.queryByRole('button', { name: 'Mở lại' })).toBeNull();
+    const tat = within(dongCua('CK-DA-TAT'));
+    expect(tat.getByRole('button', { name: 'Mở lại' })).toBeDefined();
+    expect(tat.queryByRole('button', { name: 'Vô hiệu hoá' })).toBeNull();
+    // Dòng đã tắt vẫn SỬA được (đổi tên, đổi ngưỡng trước khi mở lại).
+    expect(tat.getByRole('button', { name: 'Sửa' })).toBeDefined();
+  });
+
+  it('cột Trạng thái nói đúng từng dòng bằng nhãn dùng chung với sản phẩm', async () => {
+    await bay(() => TAT);
+    expect(within(dongCua('CK-SUA-L1')).getByText('Đang áp dụng')).toBeDefined();
+    expect(within(dongCua('CK-DA-TAT')).getByText('Đã vô hiệu hoá')).toBeDefined();
+  });
+
+  it('dòng đã tắt mang lớp làm mờ, dòng đang áp dụng thì không', async () => {
+    await bay(() => TAT);
+    expect(dongCua('CK-DA-TAT').className).toContain('dong-quy-dinh-tat');
+    expect(dongCua('CK-SUA-L1').className).not.toContain('dong-quy-dinh-tat');
+  });
+
+  it('Vô hiệu hoá đòi GÕ LẠI MÃ: chưa gõ thì nút xác nhận tắt, gõ sai vẫn tắt, gõ đúng mới gọi', async () => {
+    const nguoi = userEvent.setup();
+    await bay(() => TAT);
+    await nguoi.click(within(dongCua('CK-SUA-L1')).getByRole('button', { name: 'Vô hiệu hoá' }));
+    const xacNhan = trongHop().getByRole('button', { name: 'Vô hiệu hoá quy định' }) as HTMLButtonElement;
+    expect(xacNhan.disabled).toBe(true);
+    const o = trongHop().getByLabelText(/Gõ lại để xác nhận/);
+    await nguoi.type(o, 'CK-SAI');
+    expect(xacNhan.disabled).toBe(true);
+    await nguoi.clear(o);
+    await nguoi.type(o, 'CK-SUA-L1');
+    expect(xacNhan.disabled).toBe(false);
+    expect(goiCuaNut('/deactivate')).toBeUndefined();
+    await nguoi.click(xacNhan);
+    await waitFor(() => expect(goiCuaNut('/deactivate')).toBeDefined(), { timeout: 3000 });
+    const goi = goiCuaNut('/deactivate')!;
+    expect(String(goi[0])).toBe('/api/catalog/discount-rules/CK-SUA-L1/deactivate');
+    expect(JSON.parse(String((goi[1] as { body: string }).body))).toEqual({ confirm: 'CK-SUA-L1' });
+  });
+
+  it('hộp xác nhận nói hồ sơ đã lập KHÔNG đổi và mở lại được — không còn chữ "biến mất"', async () => {
+    const nguoi = userEvent.setup();
+    await bay(() => TAT);
+    await nguoi.click(within(dongCua('CK-SUA-L1')).getByRole('button', { name: 'Vô hiệu hoá' }));
+    expect(trongHop().getByText(/Hồ sơ đã lập/)).toBeDefined();
+    expect(trongHop().getByText(/Mở lại được/)).toBeDefined();
+    expect(trongHop().queryByText(/biến mất/)).toBeNull();
+  });
+
+  it('Mở lại gọi ngay, KHÔNG hỏi, KHÔNG gửi mã xác nhận', async () => {
+    const nguoi = userEvent.setup();
+    await bay(() => TAT);
+    await nguoi.click(within(dongCua('CK-DA-TAT')).getByRole('button', { name: 'Mở lại' }));
+    await waitFor(() => expect(goiCuaNut('/reactivate')).toBeDefined(), { timeout: 3000 });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const goi = goiCuaNut('/reactivate')!;
+    expect(String(goi[0])).toBe('/api/catalog/discount-rules/CK-DA-TAT/reactivate');
+    expect((goi[1] as { body?: string }).body).toBeUndefined();
+  });
+
+  it('mã có ký tự đặc biệt được mã hoá trong đường dẫn', async () => {
+    const nguoi = userEvent.setup();
+    await bay(() => [{ ...TAT[2], code: 'CK/SỮA 1' }]);
+    await nguoi.click(screen.getByRole('button', { name: 'Mở lại' }));
+    await waitFor(() => expect(goiCuaNut('/reactivate')).toBeDefined(), { timeout: 3000 });
+    expect(String(goiCuaNut('/reactivate')![0])).toContain(encodeURIComponent('CK/SỮA 1'));
+  });
+
+  it('chế độ chỉ xem: thấy trạng thái nhưng KHÔNG có nút Vô hiệu hoá / Mở lại nào', async () => {
+    chanFetch(() => TAT);
+    render(<TheChietKhau nhom={[]} chiXem />);
+    await waitFor(() => screen.getByRole('table'));
+    expect(screen.queryByRole('button', { name: /Vô hiệu hoá|Mở lại|Sửa/ })).toBeNull();
+    // Chữ ấy còn nằm trong ô lọc Trạng thái ngay trên bảng — tìm trong BẢNG.
+    expect(within(screen.getByRole('table')).getByText('Đã vô hiệu hoá')).toBeDefined();
+  });
+
+  it('ô lọc Trạng thái gửi `status` lên máy chủ; "Tất cả" thì không gửi gì', async () => {
+    const nguoi = userEvent.setup();
+    await bay(() => TAT);
+    expect(daGoi.every((d) => !d.includes('status='))).toBe(true);
+    await nguoi.selectOptions(screen.getByLabelText('Trạng thái'), 'inactive');
+    await waitFor(() => expect(daGoi.some((d) => d.includes('status=inactive'))).toBe(true), { timeout: 3000 });
+    await nguoi.selectOptions(screen.getByLabelText('Trạng thái'), 'active');
+    await waitFor(() => expect(daGoi.some((d) => d.includes('status=active'))).toBe(true), { timeout: 3000 });
+  });
+
+  it('chỉ có bộ lọc trạng thái mà không dòng nào khớp thì nói KHÔNG KHỚP, không nói CHƯA CÓ', async () => {
+    const nguoi = userEvent.setup();
+    await bay((d) => (d.includes('status=inactive') ? [] : TAT));
+    await nguoi.selectOptions(screen.getByLabelText('Trạng thái'), 'inactive');
+    await waitFor(() => expect(screen.getByText(/Không có quy định nào khớp/)).toBeDefined(), { timeout: 3000 });
+  });
+});
+
+describe('`0289` đổi mã quy định', () => {
+  const trongHop = () => within(screen.getByRole('dialog'));
+  const thanPatch = () => {
+    const goi = (globalThis.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.find(
+      (c) => (c[1] as { method?: string } | undefined)?.method === 'PATCH',
+    );
+    return goi
+      ? { url: String(goi[0]), body: JSON.parse(String((goi[1] as { body: string }).body)) as Record<string, unknown> }
+      : null;
+  };
+  const moSua = async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    await nguoi.click(screen.getAllByRole('button', { name: 'Sửa' })[0] as HTMLElement);
+    await waitFor(() => screen.getByLabelText(/Hiệu lực từ/));
+    return nguoi;
+  };
+
+  it('gõ mã mới rồi Lưu: URL vẫn là mã CŨ, thân mang mã MỚI', async () => {
+    const nguoi = await moSua();
+    const o = trongHop().getByLabelText(/Mã quy định/);
+    await nguoi.clear(o);
+    await nguoi.type(o, 'CK-TEN-MOI');
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(thanPatch()).not.toBeNull(), { timeout: 3000 });
+    expect(thanPatch()!.url).toBe('/api/catalog/discount-rules/CK-SUA-L1');
+    expect(thanPatch()!.body['code']).toBe('CK-TEN-MOI');
+  });
+
+  it('không đổi mã: vẫn gửi mã hiện tại — máy chủ thấy không đổi gì', async () => {
+    const nguoi = await moSua();
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(thanPatch()).not.toBeNull(), { timeout: 3000 });
+    expect(thanPatch()!.body['code']).toBe('CK-SUA-L1');
+  });
+
+  it('khoảng trắng hai đầu bị cắt trước khi gửi', async () => {
+    const nguoi = await moSua();
+    const o = trongHop().getByLabelText(/Mã quy định/);
+    await nguoi.clear(o);
+    await nguoi.type(o, '  CK-CAT  ');
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(thanPatch()).not.toBeNull(), { timeout: 3000 });
+    expect(thanPatch()!.body['code']).toBe('CK-CAT');
+  });
+
+  it('xoá trắng mã (hoặc chỉ gõ dấu cách) thì nút Lưu tắt — mã KHÔNG được rỗng', async () => {
+    const nguoi = await moSua();
+    const o = trongHop().getByLabelText(/Mã quy định/);
+    const luu = screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement;
+    await nguoi.clear(o);
+    expect(luu.disabled).toBe(true);
+    await nguoi.type(o, '   ');
+    expect(luu.disabled).toBe(true);
+    await nguoi.type(o, 'X');
+    expect(luu.disabled).toBe(false);
+  });
+
+  it('câu dưới ô nói mã chỉ là tên và hồ sơ đã lập vẫn ghi mã cũ', async () => {
+    await moSua();
+    expect(trongHop().getByText(/chỉ là/)).toBeDefined();
+    expect(trongHop().getByText(/Hồ sơ đã lập vẫn ghi mã/)).toBeDefined();
+    expect(trongHop().queryByText(/không sửa được/)).toBeNull();
+  });
+
+  it('hộp Thêm không còn nói mã "không sửa được sau khi tạo"', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    await nguoi.click(screen.getByRole('button', { name: /Thêm quy định/ }));
+    expect(trongHop().queryByText(/không sửa được sau khi tạo/)).toBeNull();
+    expect(trongHop().getByText(/sửa được sau khi tạo/)).toBeDefined();
+  });
+});
+
+describe('`0289` lịch sử thay đổi trong hộp Sửa', () => {
+  const trongHop = () => within(screen.getByRole('dialog'));
+  const LS = [
+    {
+      stt: '3',
+      action: 'VO_HIEU',
+      changedAt: '2026-11-10T03:00:00Z',
+      before: { code: 'CK-B', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2500, isActive: true },
+      after: { code: 'CK-B', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2500, isActive: false },
+    },
+    {
+      stt: '2',
+      action: 'SUA',
+      changedAt: '2026-11-09T03:00:00Z',
+      before: { code: 'CK-A', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2000, isActive: true },
+      after: { code: 'CK-B', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2500, isActive: true },
+    },
+    {
+      stt: '1',
+      action: 'TAO',
+      changedAt: '2026-11-08T03:00:00Z',
+      before: null,
+      after: { code: 'CK-A', productGroupCode: null, customerTypes: null, effectiveFrom: '2026-01-01', thresholdRate2: 2000, isActive: true },
+    },
+  ];
+  const moSua = async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    lichSu = LS;
+    await nguoi.click(screen.getAllByRole('button', { name: 'Sửa' })[0] as HTMLElement);
+    await waitFor(() => screen.getByLabelText(/Hiệu lực từ/));
+    return nguoi;
+  };
+
+  it('có mục Lịch sử thay đổi, gọi đúng đường `/history` của mã đang sửa', async () => {
+    await moSua();
+    await waitFor(() => expect(trongHop().getByRole('heading', { name: 'Lịch sử thay đổi' })).toBeDefined());
+    expect(daGoi.some((d) => d.endsWith('/discount-rules/CK-SUA-L1/history'))).toBe(true);
+  });
+
+  it('bày đúng thứ tự máy chủ trả (mới nhất trước), mỗi dòng một hành động', async () => {
+    await moSua();
+    const vung = await waitFor(() => trongHop().getByRole('region', { name: 'Lịch sử thay đổi quy định' }));
+    const hang = within(vung).getAllByRole('row').slice(1);
+    expect(hang.map((h) => within(h).getAllByRole('cell')[1]!.textContent)).toEqual([
+      'Vô hiệu hoá',
+      'Sửa',
+      'Tạo quy định',
+    ]);
+  });
+
+  it('dòng Sửa nói những giá trị ĐÃ ĐỔI dưới dạng cũ → mới, không nhắc giá trị giữ nguyên', async () => {
+    await moSua();
+    const vung = await waitFor(() => trongHop().getByRole('region', { name: 'Lịch sử thay đổi quy định' }));
+    expect(within(vung).getByText('Mã: CK-A → CK-B')).toBeDefined();
+    expect(within(vung).getByText('Ngưỡng: 20,00% → 25,00%')).toBeDefined();
+    expect(within(vung).queryByText(/Nhóm sản phẩm: SUA/)).toBeNull();
+  });
+
+  it('dòng Tạo liệt kê giá trị khởi đầu; dòng tắt/mở nói bằng một câu', async () => {
+    await moSua();
+    const vung = await waitFor(() => trongHop().getByRole('region', { name: 'Lịch sử thay đổi quy định' }));
+    expect(within(vung).getByText('Nhóm sản phẩm: mọi nhóm')).toBeDefined();
+    expect(within(vung).getByText('Ngừng dùng cho hồ sơ mới')).toBeDefined();
+  });
+
+  it('lịch sử rỗng thì nói CHƯA CÓ, không để khung trống', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    await nguoi.click(screen.getAllByRole('button', { name: 'Sửa' })[0] as HTMLElement);
+    await waitFor(() => expect(trongHop().getByText('Chưa có thay đổi nào.')).toBeDefined());
+  });
+
+  it('phản hồi SAI HÌNH DẠNG chỉ làm khối lịch sử báo lỗi — hộp Sửa vẫn dùng được', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    lichSu = { items: [], total: 0 };
+    await nguoi.click(screen.getAllByRole('button', { name: 'Sửa' })[0] as HTMLElement);
+    await waitFor(() => screen.getByLabelText(/Hiệu lực từ/));
+    // Hộp không sập: nút Lưu vẫn có mặt.
+    expect(trongHop().getByRole('button', { name: 'Lưu' })).toBeDefined();
+    await waitFor(() => expect(trongHop().queryByText('Chưa có thay đổi nào.')).toBeNull());
   });
 });

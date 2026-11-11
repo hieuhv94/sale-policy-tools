@@ -671,6 +671,14 @@ export const BANG_LOI: Record<string, Muc> = {
     dang: 'hop-thoai',
     cau: 'File Excel không có trang tính nào. Kiểm tra lại file rồi tải lên.',
   },
+  RULE_ALREADY_INACTIVE: {
+    dang: 'hop-thoai',
+    cau: 'Quy định này đã được vô hiệu hoá rồi. Tải lại danh sách.',
+  },
+  RULE_ALREADY_ACTIVE: {
+    dang: 'hop-thoai',
+    cau: 'Quy định này đang áp dụng rồi. Tải lại danh sách.',
+  },
   RULE_CODE_DUPLICATE: { dang: 'o-nhap', truong: 'code', tuMayChu: true },
   RULE_SCOPE_DUPLICATE: { dang: 'hop-thoai', tuMayChu: true },
   BAD_HEADER: { dang: 'hop-thoai', tuMayChu: true },

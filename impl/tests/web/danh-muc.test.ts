@@ -18,11 +18,16 @@ import {
   phamViChietKhau,
   phanTramTuNguong,
   tomTatLoaiKhach,
+  thayDoiQuyDinh,
+  NHAN_HANH_DONG_QUY_DINH,
+  type AnhQuyDinh,
   type QuyDinhChietKhau,
 } from '@csbh/web/danh-muc';
 
 const qd = (p: Partial<QuyDinhChietKhau>): QuyDinhChietKhau => ({
+  id: '00000000-0000-0000-0000-000000000001',
   code: 'QD-1',
+  isActive: true,
   productGroupCode: null,
   customerTypes: null,
   effectiveFrom: '2026-01-01',
@@ -178,3 +183,72 @@ describe('các bảng tra cố định', () => {
  * cho cùng một từ khoá.
  */
 
+
+/**
+ * `0289` — lịch sử quy định: phần THUẦN quyết định lịch sử nói gì với người đọc.
+ *
+ * Nó là chỗ duy nhất so hai ảnh chụp; màn hình chỉ bày kết quả. Mỗi ca ghim một nhánh của nó.
+ */
+describe('`0289` thayDoiQuyDinh', () => {
+  const anh = (p: Partial<AnhQuyDinh> = {}): AnhQuyDinh => ({
+    code: 'CK-A',
+    productGroupCode: 'SUA',
+    customerTypes: [1],
+    effectiveFrom: '2026-01-01',
+    thresholdRate2: 2500,
+    isActive: true,
+    ...p,
+  });
+
+  it('lượt TẠO (không có ảnh trước) liệt kê đủ năm giá trị khởi đầu', () => {
+    expect(thayDoiQuyDinh(null, anh())).toEqual([
+      'Mã: CK-A',
+      'Nhóm sản phẩm: SUA',
+      'Loại khách hàng: khách loại 1',
+      'Ngưỡng: 25,00%',
+      'Hiệu lực từ: 01/01/2026',
+    ]);
+  });
+
+  it('hai ảnh GIỐNG HỆT nhau thì không có gì để nói', () => {
+    expect(thayDoiQuyDinh(anh(), anh())).toEqual([]);
+  });
+
+  it('chỉ liệt kê giá trị ĐÃ ĐỔI, theo dạng cũ → mới', () => {
+    expect(thayDoiQuyDinh(anh(), anh({ thresholdRate2: 3000 }))).toEqual(['Ngưỡng: 25,00% → 30,00%']);
+    expect(thayDoiQuyDinh(anh(), anh({ code: 'CK-B' }))).toEqual(['Mã: CK-A → CK-B']);
+    expect(thayDoiQuyDinh(anh(), anh({ effectiveFrom: '2026-06-15' }))).toEqual([
+      'Hiệu lực từ: 01/01/2026 → 15/06/2026',
+    ]);
+  });
+
+  it('nhóm null đọc là "mọi nhóm", và đổi qua lại hai bên đều được nói', () => {
+    expect(thayDoiQuyDinh(anh(), anh({ productGroupCode: null }))).toEqual([
+      'Nhóm sản phẩm: SUA → mọi nhóm',
+    ]);
+    expect(thayDoiQuyDinh(anh({ productGroupCode: null }), anh())).toEqual([
+      'Nhóm sản phẩm: mọi nhóm → SUA',
+    ]);
+  });
+
+  it('loại khách: null và mảng đủ ba loại là MỘT câu "mọi loại khách" — không sinh dòng đổi giả', () => {
+    expect(thayDoiQuyDinh(anh({ customerTypes: null }), anh({ customerTypes: [1, 2, 3] }))).toEqual([]);
+    expect(thayDoiQuyDinh(anh({ customerTypes: [1] }), anh({ customerTypes: [1, 3] }))).toEqual([
+      'Loại khách hàng: khách loại 1 → khách loại 1 và 3',
+    ]);
+  });
+
+  it('nhiều giá trị đổi cùng lúc: mỗi giá trị một dòng, giữ thứ tự cố định', () => {
+    expect(
+      thayDoiQuyDinh(anh(), anh({ code: 'CK-B', thresholdRate2: 1000, effectiveFrom: '2027-01-01' })),
+    ).toEqual(['Mã: CK-A → CK-B', 'Ngưỡng: 25,00% → 10,00%', 'Hiệu lực từ: 01/01/2026 → 01/01/2027']);
+  });
+
+  it('chỉ đổi trạng thái bật/tắt thì KHÔNG có dòng giá trị nào (nhãn hành động đã nói rồi)', () => {
+    expect(thayDoiQuyDinh(anh(), anh({ isActive: false }))).toEqual([]);
+  });
+
+  it('bốn nhãn hành động đầy đủ, khớp bốn giá trị CHECK của cột `action`', () => {
+    expect(Object.keys(NHAN_HANH_DONG_QUY_DINH).sort()).toEqual(['MO_LAI', 'SUA', 'TAO', 'VO_HIEU']);
+  });
+});

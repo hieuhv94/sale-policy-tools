@@ -5467,7 +5467,7 @@ describe('0029 box Yêu cầu cập nhật', () => {
     expect(h!.lech.some((l) => l.kind === 'PRODUCT')).toBe(true);
   });
 
-  it('XOÁ quy định chiết khấu: ngưỡng về rỗng, và đó là một chênh lệch', async () => {
+  it('VÔ HIỆU HOÁ quy định chiết khấu (0289, thay lệnh xoá): ngưỡng về rỗng, và đó là một chênh lệch', async () => {
     const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
     const ma = uniq('CK');
     expect((await khaiQuyDinh({
@@ -5481,17 +5481,78 @@ describe('0029 box Yêu cầu cập nhật', () => {
 
     expect(
       (await (await cat())
-        .delete(`/catalog/discount-rules/${ma}`)
+        .post(`/catalog/discount-rules/${ma}/deactivate`)
         .set('Authorization', `Bearer ${tok['admin01']}`)
         .send({ confirm: ma })).status,
     ).toBe(200);
     await raSoat();
 
     const h = (await lech()).find((x) => x.id === d.body.id);
-    expect(h, 'xoá quy định phải đưa hồ sơ vào box').toBeDefined();
+    expect(h, 'vô hiệu hoá quy định phải đưa hồ sơ vào box').toBeDefined();
     const ng = h!.lech.find((l) => l.kind === 'RULE')!;
     expect(ng.snapValue).toBe('10.00');
     expect(ng.newValue, 'không còn quy định nào phủ').toBeNull();
+  });
+
+  /*
+   * `0289` — ĐỔI MÃ và VÔ HIỆU HOÁ quy định không chạm vào hồ sơ đã đóng băng.
+   *
+   * Cả hai ca đọc lại dòng hồ sơ SAU khi quy định đổi: mã và ngưỡng đã chụp là CHỮ và SỐ của
+   * lúc gửi duyệt, không phải một liên kết sống tới quy định.
+   */
+  it('0289 ĐỔI MÃ quy định: dòng hồ sơ đã gửi duyệt VẪN ghi mã CŨ, ngưỡng đã chụp không đổi', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const cu = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: cu, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1000,
+    })).status).toBe(201);
+
+    const customerId = await makeCustomer();
+    const d = await post('/policies', { customerId, lines: [line(productId)] });
+    expect((await act(d.body.id, 'SUBMIT', 'tdv01')).status).toBe(200);
+    expect((await get(`/policies/${d.body.id}`)).body.lines[0]).toMatchObject({ ruleCode: cu, threshold: '10.00' });
+
+    const moi = uniq('CK-MOI');
+    expect(
+      (await (await cat())
+        .patch(`/catalog/discount-rules/${cu}`)
+        .set('Authorization', `Bearer ${tok['admin01']}`)
+        .send({ thresholdRate2: 1000, code: moi })).status,
+    ).toBe(200);
+    await raSoat();
+
+    const sau = await get(`/policies/${d.body.id}`);
+    expect(sau.status).toBe(200);
+    // Mã chụp là CHỮ lúc gửi: đổi tên quy định không viết lại một tờ giấy đã đóng băng.
+    expect(sau.body.lines[0]).toMatchObject({ ruleCode: cu, threshold: '10.00' });
+  });
+
+  it('0289 VÔ HIỆU HOÁ quy định rồi MỞ LẠI: hồ sơ đã gửi duyệt giữ nguyên mã và ngưỡng suốt cả hai bước', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const ma = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: ma, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1200,
+    })).status).toBe(201);
+    const customerId = await makeCustomer();
+    const d = await post('/policies', { customerId, lines: [line(productId)] });
+    expect((await act(d.body.id, 'SUBMIT', 'tdv01')).status).toBe(200);
+
+    const goi = async (duoi: 'deactivate' | 'reactivate') =>
+      (await (await cat())
+        .post(`/catalog/discount-rules/${ma}/${duoi}`)
+        .set('Authorization', `Bearer ${tok['admin01']}`)
+        .send(duoi === 'deactivate' ? { confirm: ma } : {})).status;
+
+    expect(await goi('deactivate')).toBe(200);
+    await raSoat();
+    expect((await get(`/policies/${d.body.id}`)).body.lines[0]).toMatchObject({ ruleCode: ma, threshold: '12.00' });
+
+    expect(await goi('reactivate')).toBe(200);
+    await raSoat();
+    expect((await get(`/policies/${d.body.id}`)).body.lines[0]).toMatchObject({ ruleCode: ma, threshold: '12.00' });
+    // Mở lại thì quy định cùng ngưỡng cùng mã phủ lại dòng ấy — không còn chênh lệch nào để báo.
+    const h = (await lech()).find((x) => x.id === d.body.id);
+    expect(h?.lech.some((l) => l.kind === 'RULE') ?? false).toBe(false);
   });
 
   /*

@@ -296,8 +296,12 @@ export type DongGia = {
 };
 
 export type QuyDinhChietKhau = {
-  /** Mã do Quản trị đặt — khoá chính từ `0024`, hiện ở cột *Id*. */
+  /** Khoá riêng (`0289`) — người dùng không thấy; mã bên dưới chỉ là TÊN và sửa được. */
+  id: string;
+  /** Mã do Quản trị đặt, hiện ở cột *Id*; SỬA ĐƯỢC từ `0289`. */
   code: string;
+  /** `false` = đã vô hiệu hoá (`0289`): không còn được chọn khi lập hồ sơ, mở lại được. */
+  isActive: boolean;
   /** HAI chiều khớp, không hơn (`0026`). `null` nghĩa là "mọi giá trị". */
   productGroupCode: string | null;
   /** TẬP loại khách (`0280`); `null` = mọi loại. Một quy định mang nhiều loại, không phải nhiều dòng. */
@@ -305,6 +309,60 @@ export type QuyDinhChietKhau = {
   effectiveFrom: string;
   thresholdRate2: number;
   specificity: number;
+};
+
+/** Ảnh chụp một quy định trong lịch sử (`0289`) — khớp `AnhQuyDinh` của máy chủ. */
+export type AnhQuyDinh = {
+  code: string;
+  productGroupCode: string | null;
+  customerTypes: number[] | null;
+  effectiveFrom: string;
+  thresholdRate2: number;
+  isActive: boolean;
+};
+
+export type DongLichSuQuyDinh = {
+  stt: string;
+  action: 'TAO' | 'SUA' | 'VO_HIEU' | 'MO_LAI';
+  changedAt: string;
+  before: AnhQuyDinh | null;
+  after: AnhQuyDinh;
+};
+
+export const NHAN_HANH_DONG_QUY_DINH: Record<DongLichSuQuyDinh['action'], string> = {
+  TAO: 'Tạo quy định',
+  SUA: 'Sửa',
+  VO_HIEU: 'Vô hiệu hoá',
+  MO_LAI: 'Mở lại',
+};
+
+/**
+ * Các giá trị đã đổi giữa hai ảnh chụp, mỗi dòng một câu *Tên: cũ → mới* (`0289`).
+ *
+ * `truoc` rỗng (lượt tạo) thì liệt kê giá trị khởi đầu. Hàm THUẦN để ca kiểm gọi thẳng: phần
+ * này là chỗ duy nhất quyết định lịch sử nói gì với người đọc, và nó không có chỗ nào khác để
+ * so lại.
+ */
+export function thayDoiQuyDinh(truoc: AnhQuyDinh | null, sau: AnhQuyDinh): string[] {
+  const nhom = (a: AnhQuyDinh) => a.productGroupCode ?? 'mọi nhóm';
+  const loai = (a: AnhQuyDinh) => tomTatLoaiKhach(a.customerTypes ?? []);
+  const nguong = (a: AnhQuyDinh) => `${phanTramTuNguong(a.thresholdRate2)}%`;
+  const cot: [string, (a: AnhQuyDinh) => string][] = [
+    ['Mã', (a) => a.code],
+    ['Nhóm sản phẩm', nhom],
+    ['Loại khách hàng', loai],
+    ['Ngưỡng', nguong],
+    ['Hiệu lực từ', (a) => ngayTuAnh(a.effectiveFrom)],
+  ];
+  if (truoc === null) return cot.map(([ten, lay]) => `${ten}: ${lay(sau)}`);
+  return cot
+    .filter(([, lay]) => lay(truoc) !== lay(sau))
+    .map(([ten, lay]) => `${ten}: ${lay(truoc)} → ${lay(sau)}`);
+}
+
+const ngayTuAnh = (v: string): string => {
+  const [y, m, d] = v.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
 };
 
 /**

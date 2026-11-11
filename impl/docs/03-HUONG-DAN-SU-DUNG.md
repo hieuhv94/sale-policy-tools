@@ -494,7 +494,7 @@ Ba loại lệch, phân biệt bằng nhãn màu — nhãn hiện ngay trên dò
 | Nhãn | Nghĩa |
 |---|---|
 | **Giá** | Giá bán Công ty của sản phẩm đã đổi |
-| **QĐ chiết khấu** | Quy định chiết khấu áp cho dòng đó đã đổi — **ngưỡng khác**, hoặc **quy định khác dù ngưỡng bằng nhau** `sửa 29/09` (hai cột hiện ngưỡng kèm mã, ví dụ *15,00% (CK-A) → 15,00% (CK-B)*) — hoặc **đã bị xoá** (khi đó ngưỡng về rỗng) |
+| **QĐ chiết khấu** | Quy định chiết khấu áp cho dòng đó đã đổi — **ngưỡng khác**, hoặc **quy định khác dù ngưỡng bằng nhau** `sửa 29/09` (hai cột hiện ngưỡng kèm mã, ví dụ *15,00% (CK-A) → 15,00% (CK-B)*) — hoặc **đã bị vô hiệu hoá** (khi đó ngưỡng về rỗng, trừ khi còn quy định rộng hơn phủ) |
 | **Sản phẩm** | Sản phẩm **đã bị vô hiệu hoá**, hoặc **đã bị xoá** khỏi danh mục |
 
 Chi tiết dựng thành **bảng bốn cột** — *Lệch ở · Sản phẩm · Trên hồ sơ · Đã cập nhật* — để con
@@ -2749,8 +2749,35 @@ dòng hồ sơ.
   `CK-01`, `ck-01` và ` CK-01 ` là một mã.
 - Thông báo lỗi phân biệt rõ **trùng mã** với **trùng phạm vi** — hai chuyện khác nhau, hai cách sửa
   khác nhau.
-- **Mã không sửa được** sau khi tạo: hồ sơ đã lập ghi lại mã này để truy vết. Đặt nhầm thì xoá dòng
-  rồi khai lại.
+- **Mã sửa được** `sửa 11/11`. Mã chỉ là **tên** của quy định — hệ thống giữ một khoá riêng mà bạn
+  không thấy, nên đổi mã không làm đứt lịch sử hay liên kết nào. Mở **Sửa**, gõ mã mới ở ô *Mã quy
+  định*. Mã mới vẫn không được trùng mã nào khác (kể cả quy định đã vô hiệu hoá).
+- **Hồ sơ đã lập vẫn ghi mã CŨ.** Mỗi dòng hồ sơ chụp lại mã lúc gửi duyệt, giống như chụp ngưỡng:
+  đổi tên quy định không viết lại một tờ giấy đã đóng băng. Muốn biết mã cũ từng là quy định nào,
+  xem **Lịch sử thay đổi** ở cuối hộp *Sửa* (đọc theo khoá riêng nên liền một mạch qua mọi lần đổi
+  tên).
+- Đổi mã một quy định mà hồ sơ đang chờ duyệt còn dùng nó thì hồ sơ ấy hiện trong khối *Yêu cầu cập
+  nhật* (nếu tính năng đang bật) như mọi lần đổi mã quy định khác.
+
+**Không xoá, chỉ vô hiệu hoá** `sửa 11/11`. Quy định **không còn nút Xoá**: hồ sơ đã lập ghi lại mã của
+nó, nên quy định phải còn đó để mã ấy tra lại được. Thay vào đó:
+
+- **Vô hiệu hoá** — nút ở cuối dòng, đòi **gõ lại mã quy định** như lệnh xoá trước đây. Quy định
+  ngừng được dùng cho hồ sơ **lập từ lúc đó**: hồ sơ ấy rơi về quy định rộng hơn nếu có, không có
+  thì dòng sản phẩm không có ngưỡng để đối chiếu. Hồ sơ đã lập **không đổi**.
+- **Mở lại** — nút thay chỗ *Vô hiệu hoá* ở dòng đã tắt, bấm là xong, không hỏi. Có thể bị từ chối nếu
+  trong lúc đó đã có quy định khác cùng nhóm, cùng loại khách, cùng ngày hiệu lực đang áp dụng — tắt
+  hoặc sửa dòng kia trước.
+- Quy định **đã vô hiệu hoá không chiếm phạm vi**: bạn khai được quy định thay thế đúng phạm vi và
+  ngày ấy. Nhưng **mã của nó vẫn giữ chỗ**, không ai dùng lại được.
+- Dòng đã tắt vẫn **sửa được** (đổi mã, ngưỡng, ngày…) và vẫn tắt cho tới khi bạn mở lại.
+- Bảng có thêm cột **Trạng thái** và ô lọc **Trạng thái** (*Tất cả* · *Đang áp dụng* · *Đã vô hiệu
+  hoá*); dòng đã tắt mờ đi và nằm sau các dòng đang áp dụng.
+
+**Lịch sử thay đổi** `mới 11/11`. Cuối hộp *Sửa* có bảng chỉ đọc, mới nhất ở trên: mỗi lần **tạo**, **sửa**,
+**vô hiệu hoá**, **mở lại** là một dòng, kèm giờ ghi và những giá trị đã đổi dạng *cũ → mới* (mã,
+nhóm sản phẩm, loại khách hàng, ngưỡng, ngày hiệu lực). Sửa mà không đổi giá trị nào thì không ghi
+dòng nào. Quy định có từ trước có sẵn một dòng *Tạo quy định* mang trạng thái lúc bản mới được cài.
 
 **Cột Id và hai ô lọc.** Mã hiện ở cột *Id*. Phía trên bảng có **hai ô chọn** — *Nhóm sản phẩm* và
 *Loại khách hàng* — thay cho ô gõ tự do trước đây.

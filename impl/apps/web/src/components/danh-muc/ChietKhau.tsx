@@ -15,9 +15,9 @@
  * cột **Id**: mỗi dòng hồ sơ mang mã của đúng quy định đã cho ra ngưỡng của nó,
  * dán mã ấy vào ô tìm kiếm ở đây là ra thẳng dòng cần xem.
  */
-import { useState } from 'react';
-import { dang, va, xoa } from '../../lib/api.js';
-import { homNayVN, ngay } from '../../lib/format.js';
+import { useEffect, useState } from 'react';
+import { dang, layJson, va } from '../../lib/api.js';
+import { homNayVN, ngay, ngayGio } from '../../lib/format.js';
 import {
   LOAI_KHACH_HANG,
   nhanLoaiKhach,
@@ -26,6 +26,9 @@ import {
   phamViChietKhau,
   tomTatLoaiKhach,
   phanTramTuNguong,
+  NHAN_HANH_DONG_QUY_DINH,
+  thayDoiQuyDinh,
+  type DongLichSuQuyDinh,
   type NhomSanPham,
   type QuyDinhChietKhau,
 } from '../../lib/danh-muc.js';
@@ -35,6 +38,7 @@ import {
   DangTai,
   HopThoai,
   HopThoaiXacNhan,
+  NhanSanPham,
   ONhapNgay,
   ONhapPhanTram,
   Trong,
@@ -49,10 +53,12 @@ import { useBaoLoi } from '../../lib/bao-loi.js';
 export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; chiXem?: boolean }) {
   const [moTao, datMoTao] = useState(false);
   const [sua, datSua] = useState<QuyDinhChietKhau | null>(null);
-  const [dangXoa, datDangXoa] = useState<string | null>(null);
-  const [hoiXoa, datHoiXoa] = useState<QuyDinhChietKhau | null>(null);
+  const [dangDoi, datDangDoi] = useState<string | null>(null);
+  const [hoiTat, datHoiTat] = useState<QuyDinhChietKhau | null>(null);
   const [locNhom, datLocNhom] = useState('');
   const [locLoai, datLocLoai] = useState('');
+  // `0289` — mặc định bày CẢ quy định đã vô hiệu hoá, để chỗ mở lại luôn tìm thấy được.
+  const [locTrangThai, datLocTrangThai] = useState('');
   const [loiGo, datLoiGo] = useState<unknown>(null);
 
   /*
@@ -69,6 +75,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
   const truyVan = new URLSearchParams();
   if (locNhom !== '') truyVan.set('groupCode', locNhom);
   if (locLoai !== '') truyVan.set('customerType', locLoai);
+  if (locTrangThai !== '') truyVan.set('status', locTrangThai);
   const duoi = truyVan.toString();
 
   const {
@@ -81,18 +88,37 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
     taiLai,
   } = useTrangMay<QuyDinhChietKhau>(`/catalog/discount-rules${duoi ? `?${duoi}` : ''}`);
 
-  const dangLoc = locNhom !== '' || locLoai !== '';
+  const dangLoc = locNhom !== '' || locLoai !== '' || locTrangThai !== '';
 
-  const go = async (q: QuyDinhChietKhau) => {
+  /*
+   * KHÔNG CÒN NÚT XOÁ (`0289`). Hồ sơ đã đóng băng giữ mã của quy định, nên quy định không biến
+   * mất: tắt thì `resolve` bỏ qua nó, mở lại thì nó quay về nguyên vẹn.
+   */
+  const tat = async (q: QuyDinhChietKhau) => {
     datLoiGo(null);
-    datDangXoa(q.code);
+    datDangDoi(q.code);
     try {
-      await xoa(`/catalog/discount-rules/${encodeURIComponent(q.code)}`, { confirm: q.code });
+      await dang(`/catalog/discount-rules/${encodeURIComponent(q.code)}/deactivate`, {
+        confirm: q.code,
+      });
       taiLai();
     } catch (e) {
       datLoiGo(e);
     } finally {
-      datDangXoa(null);
+      datDangDoi(null);
+    }
+  };
+
+  const moLai = async (q: QuyDinhChietKhau) => {
+    datLoiGo(null);
+    datDangDoi(q.code);
+    try {
+      await dang(`/catalog/discount-rules/${encodeURIComponent(q.code)}/reactivate`);
+      taiLai();
+    } catch (e) {
+      datLoiGo(e);
+    } finally {
+      datDangDoi(null);
     }
   };
 
@@ -112,8 +138,9 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
       <p className="ghi-chu">
         Ngưỡng chỉ để <strong>cảnh báo</strong>. Hồ sơ vượt ngưỡng vẫn gửi duyệt được — nó chỉ được
         đánh dấu để người duyệt nhìn thấy. Cột <em>Hiệu lực</em> là <strong>ngày bắt đầu</strong>:
-        mọi quy định đều vô thời hạn, chạy từ ngày đó cho tới khi bị xoá hoặc bị một dòng cụ thể hơn
-        đè lên.
+        mọi quy định đều vô thời hạn, chạy từ ngày đó cho tới khi bị <strong>vô hiệu hoá</strong> hoặc
+        bị một dòng cụ thể hơn đè lên. Quy định không xoá được — hồ sơ đã lập vẫn ghi mã của nó —
+        nhưng vô hiệu hoá rồi thì mở lại được.
       </p>
 
       {loi !== null && <BaoLoi loi={loi} thuLai={taiLai} />}
@@ -142,6 +169,20 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
             </select>
           )}
         </Truong>
+        <Truong id="loc-trang-thai-ck" nhan="Trạng thái">
+          {(p) => (
+            <select
+              {...p}
+              className="o-nhap"
+              value={locTrangThai}
+              onChange={(e) => datLocTrangThai(e.target.value)}
+            >
+              <option value="">— Tất cả —</option>
+              <option value="active">Đang áp dụng</option>
+              <option value="inactive">Đã vô hiệu hoá</option>
+            </select>
+          )}
+        </Truong>
         {dangLoc && (
           <span className="ghi-chu" role="status">
             {tong} quy định khớp
@@ -161,7 +202,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
         dangLoc ? (
           <Trong
             tieuDe="Không có quy định nào khớp"
-            moTa="Không quy định nào áp cho nhóm và loại khách đang chọn. Mở một trong hai ô về “Mọi …” để xem rộng hơn."
+            moTa="Không quy định nào khớp bộ lọc đang chọn. Mở các ô lọc về “Mọi …” hoặc “Tất cả” để xem rộng hơn."
           />
         ) : (
           <Trong
@@ -178,6 +219,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
                 <th>Áp dụng cho</th>
                 <th>Ngưỡng</th>
                 <th>Hiệu lực</th>
+                <th>Trạng thái</th>
                 {/* Tiêu đề KHÔNG hiện ra mắt (`0132`), nhưng vẫn phải có: một
                     `<th>` rỗng thì trình đọc màn hình đọc ô nút là "cột trống",
                     và người dùng bàn phím không biết mình vừa Tab vào đâu. */}
@@ -190,7 +232,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
             </thead>
             <tbody>
               {ds.map((q) => (
-                <tr key={q.code}>
+                <tr key={q.id} className={q.isActive ? undefined : 'dong-quy-dinh-tat'}>
                   <td className="ma-quy-dinh">{q.code}</td>
                   <td>{phamViChietKhau(q)}</td>
                   <td className="so">{phanTramTuNguong(q.thresholdRate2)}%</td>
@@ -199,20 +241,34 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
                       nào; nó là một luật của CẢ BẢNG, và chỗ của luật ấy là câu
                       ghi chú trên đầu bảng — nơi nó được nói đúng một lần. */}
                   <td>{ngay(q.effectiveFrom)}</td>
+                  <td>
+                    <NhanSanPham trangThai={q.isActive ? 'DANG_AP_DUNG' : 'DA_VO_HIEU_HOA'} />
+                  </td>
                   {!chiXem && (
                     <td className="o-thao-tac-re-chuot">
                       <div className="nhom-nut nhom-nut-gon">
                         <button type="button" className="nut nut-nhe" onClick={() => datSua(q)}>
                           Sửa
                         </button>
-                        <button
-                          type="button"
-                          className="nut nut-canh-bao"
-                          disabled={dangXoa === q.code}
-                          onClick={() => datHoiXoa(q)}
-                        >
-                          Xoá
-                        </button>
+                        {q.isActive ? (
+                          <button
+                            type="button"
+                            className="nut nut-canh-bao"
+                            disabled={dangDoi === q.code}
+                            onClick={() => datHoiTat(q)}
+                          >
+                            Vô hiệu hoá
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="nut nut-nhe"
+                            disabled={dangDoi === q.code}
+                            onClick={() => void moLai(q)}
+                          >
+                            Mở lại
+                          </button>
+                        )}
                       </div>
                     </td>
                   )}
@@ -230,25 +286,26 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
         nhan="quy định"
       />
 
-      {hoiXoa && (
+      {hoiTat && (
         /* `goLai` — gõ lại MÃ quy định (`0036`). Máy chủ đòi đúng chuỗi ấy
            trong thân request, nên đây không phải một hộp thoại lịch sự mà là
            một phần của lời gọi. */
         <HopThoaiXacNhan
-          tieuDe="Xoá quy định chiết khấu"
+          tieuDe="Vô hiệu hoá quy định chiết khấu"
           hauQua={
             <p>
-              Ngưỡng riêng của tổ hợp này biến mất. Hồ sơ lập sau đó rơi về{' '}
+              Quy định ngừng được dùng cho hồ sơ <strong>lập từ bây giờ</strong>: hồ sơ ấy rơi về{' '}
               <strong>quy định rộng hơn</strong> nếu có; không có quy định nào khác phủ thì dòng sản
               phẩm sẽ <strong>không có ngưỡng nào để đối chiếu</strong> — vẫn lập được, vẫn duyệt
-              được, chỉ là không đánh dấu vượt ngưỡng được nữa.
+              được, chỉ là không đánh dấu vượt ngưỡng được nữa. Hồ sơ đã lập{' '}
+              <strong>không đổi</strong>, vẫn ghi mã này. Mở lại được bất cứ lúc nào.
             </p>
           }
-          nhanNut="Xoá quy định"
-          goLai={hoiXoa.code}
-          dangChay={dangXoa === hoiXoa.code}
-          dong={() => datHoiXoa(null)}
-          xacNhan={() => void go(hoiXoa).then(() => datHoiXoa(null))}
+          nhanNut="Vô hiệu hoá quy định"
+          goLai={hoiTat.code}
+          dangChay={dangDoi === hoiTat.code}
+          dong={() => datHoiTat(null)}
+          xacNhan={() => void tat(hoiTat).then(() => datHoiTat(null))}
         />
       )}
 
@@ -350,20 +407,25 @@ function HopThoaiSuaQuyDinh({
   // `0208` — `ngayTuIso` cũng cắt được phần giờ, nhưng lượt cắt ở đây vẫn cần:
   // `tuNgay` là thứ gửi lên máy chủ, không chỉ là thứ bày ra màn hình.
   const [tuNgay, datTuNgay] = useState(String(q.effectiveFrom).slice(0, 10));
+  const [ma, datMa] = useState(q.code);
   const [maNhom, datMaNhom] = useState(q.productGroupCode ?? '');
   const [loaiKhach, datLoaiKhach] = useState<number[]>(q.customerTypes ?? []);
   const [dangGui, datDangGui] = useState(false);
 
   const n = doiSoThapPhan(nguong);
-  const hopLe = nguong !== '' && Number.isFinite(n) && n >= 0 && n <= 100 && tuNgay !== '';
+  const hopLe =
+    ma.trim() !== '' && nguong !== '' && Number.isFinite(n) && n >= 0 && n <= 100 && tuNgay !== '';
 
   const gui = async (e: React.FormEvent) => {
     e.preventDefault();
     datDangGui(true);
     try {
+      // `code` luôn gửi kèm (`0289`): vẫn là mã cũ thì máy chủ thấy không đổi, và đường URL dùng
+      // mã HIỆN TẠI nên đổi mã không làm lượt gửi này trỏ sai chỗ.
       // LUÔN gửi cả hai khoá phạm vi: ở máy chủ, vắng khoá là giữ nguyên còn
       // rỗng là "mọi giá trị" — biểu mẫu này trình bày đủ hai ô nên gửi đủ.
       await va(`/catalog/discount-rules/${encodeURIComponent(q.code)}`, {
+        code: ma.trim(),
         thresholdRate2: nguongTuPhanTram(nguong),
         effectiveFrom: tuNgay,
         productGroupCode: maNhom,
@@ -382,8 +444,20 @@ function HopThoaiSuaQuyDinh({
       <form onSubmit={gui}>
         <ChuThichBatBuoc />
 
+        <Truong id="ck-sua-ma" nhan="Mã quy định" bắtBuộc>
+          {(p) => (
+            <input
+              {...p}
+              className="o-nhap"
+              autoComplete="off"
+              value={ma}
+              onChange={(e) => datMa(e.target.value)}
+            />
+          )}
+        </Truong>
         <p className="ghi-chu">
-          Mã <strong>{q.code}</strong> <strong>không sửa được</strong> — hồ sơ đã lập ghi lại mã này.
+          Mã chỉ là <strong>tên</strong> của quy định, đổi được. Hồ sơ đã lập vẫn ghi mã{' '}
+          <strong>cũ</strong> như lúc lập, nên đổi mã không làm đổi hồ sơ nào.
         </p>
 
         <Truong id="ck-sua-nhom" nhan="Nhóm sản phẩm">
@@ -439,7 +513,84 @@ function HopThoaiSuaQuyDinh({
           </button>
         </div>
       </form>
+      <LichSuQuyDinh ma={q.code} />
     </HopThoai>
+  );
+}
+
+/**
+ * Lịch sử thay đổi của một quy định (`0289`), nằm trong hộp thoại Sửa như lịch sử giá nằm trong
+ * hộp Sửa sản phẩm. CHỈ ĐỌC. Máy chủ trả mới nhất trước; mỗi dòng nói hành động và những giá trị
+ * đã đổi, không bày nguyên hai ảnh chụp.
+ */
+function LichSuQuyDinh({ ma }: { ma: string }) {
+  const [ls, datLs] = useState<DongLichSuQuyDinh[] | null>(null);
+  const [loi, datLoi] = useState<unknown>(null);
+
+  useEffect(() => {
+    const huy = new AbortController();
+    layJson<DongLichSuQuyDinh[]>(`/catalog/discount-rules/${encodeURIComponent(ma)}/history`, huy.signal)
+      .then((r) => {
+        // Hình dạng sai (máy chủ cũ, proxy trả trang lỗi) thì `ls.map` ném lúc dựng và React tháo
+        // CẢ hộp Sửa; ép về lỗi để hộp ở lại và chỉ khối lịch sử báo hỏng (bài học `0162`).
+        if (!Array.isArray(r)) throw new Error('lich-su-quy-dinh: phản hồi không phải danh sách');
+        datLs(r);
+      })
+      .catch((e) => {
+        if (!huy.signal.aborted) datLoi(e);
+      });
+    return () => huy.abort();
+  }, [ma]);
+
+  return (
+    <>
+      <h3 className="tieu-de-lich-su-gia">Lịch sử thay đổi</h3>
+      {loi !== null ? (
+        <BaoLoi loi={loi} />
+      ) : !ls ? (
+        <DangTai />
+      ) : ls.length === 0 ? (
+        <p className="trong">Chưa có thay đổi nào.</p>
+      ) : (
+        <div
+          className="khung-cuon khung-lich-su-gia"
+          role="region"
+          aria-label="Lịch sử thay đổi quy định"
+          tabIndex={0}
+        >
+          <table className="bang bang-lech">
+            <thead>
+              <tr>
+                <th>Ghi lúc</th>
+                <th>Thay đổi</th>
+                <th>Nội dung</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ls.map((d) => (
+                <tr key={d.stt}>
+                  <td className="ma-phu">{ngayGio(d.changedAt)}</td>
+                  <td>{NHAN_HANH_DONG_QUY_DINH[d.action] ?? d.action}</td>
+                  <td>
+                    {d.action === 'VO_HIEU' || d.action === 'MO_LAI' ? (
+                      <span className="ma-phu">
+                        {d.action === 'VO_HIEU' ? 'Ngừng dùng cho hồ sơ mới' : 'Dùng lại cho hồ sơ mới'}
+                      </span>
+                    ) : (
+                      <ul className="ds-gon">
+                        {thayDoiQuyDinh(d.before, d.after).map((dong) => (
+                          <li key={dong}>{dong}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -516,8 +667,9 @@ function HopThoaiTaoQuyDinh({
           )}
         </Truong>
         <p className="ghi-chu">
-          Mã <strong>không sửa được sau khi tạo</strong> và không phân biệt hoa thường (
-          <code>CK-01</code> = <code>ck-01</code>).
+          Mã chỉ là tên, <strong>sửa được sau khi tạo</strong>. Mã không phân biệt hoa thường (
+          <code>CK-01</code> = <code>ck-01</code>) và không trùng với quy định khác, kể cả quy định
+          đã vô hiệu hoá.
         </p>
 
         <Truong id="ck-nhom" nhan="Nhóm sản phẩm">
@@ -547,8 +699,8 @@ function HopThoaiTaoQuyDinh({
           )}
         </Truong>
         <p className="ghi-chu">
-          <strong>Vô thời hạn</strong> kể từ ngày trên. Muốn dừng thì xoá dòng, hoặc khai một dòng
-          cụ thể hơn đè lên.
+          <strong>Vô thời hạn</strong> kể từ ngày trên. Muốn dừng thì vô hiệu hoá dòng, hoặc khai một
+          dòng cụ thể hơn đè lên.
         </p>
 
         <div className="nhom-nut">

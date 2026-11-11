@@ -1676,7 +1676,7 @@ const QUAN_TRI: HuongDanVaiTro = {
       duong: '/chiet-khau',
       ten: 'Chiết khấu',
       mucDich: 'Khai ngưỡng chiết khấu để cảnh báo khi lập hồ sơ.',
-      khoi: ['Bảng quy định chiết khấu với hai ô lọc Nhóm sản phẩm và Loại khách hàng.', 'Nút Thêm quy định, và Sửa, Xoá ở mỗi dòng.'],
+      khoi: ['Bảng quy định chiết khấu với ba ô lọc: Nhóm sản phẩm, Loại khách hàng và Trạng thái.', 'Nút Thêm quy định, và Sửa, Vô hiệu hoá (hoặc Mở lại) ở mỗi dòng.'],
       chiTiet: true,
       buoc: [
         {
@@ -1691,17 +1691,25 @@ const QUAN_TRI: HuongDanVaiTro = {
         {
           tieuDe: 'Thêm quy định',
           noiDung: [
-            'Bấm Thêm quy định. Mã quy định do bạn đặt, nên đặt mã đọc được và nói lên phạm vi, ví dụ CK-SUA-L1, vì mã này hiện lại trong cột QĐCK của từng dòng hồ sơ. Mã không phân biệt hoa thường và không sửa được sau khi tạo.',
+            'Bấm Thêm quy định. Mã quy định do bạn đặt, nên đặt mã đọc được và nói lên phạm vi, ví dụ CK-SUA-L1, vì mã này hiện lại trong cột QĐCK của từng dòng hồ sơ. Mã không phân biệt hoa thường và không được trùng mã nào khác. Đặt nhầm thì sửa lại được sau.',
             'Loại khách hàng là ba ô tích: tích loại 1 và loại 3 là một quy định, một mã, một ngưỡng cho cả hai loại, không phải hai quy định. Câu dưới ô nói rõ quy định sẽ áp cho loại nào. Khai trùng phạm vi và ngày hiệu lực với một dòng đã có thì hệ thống từ chối, và trùng được tính theo từng loại: đã có quy định loại 1 và 3 cho nhóm ấy thì khai thêm quy định loại 3 bị từ chối, còn loại 2 thì được. Hãy sửa ngưỡng của dòng đang có, hoặc khai ngày hiệu lực muộn hơn để đè lên. Ô để trống cũng tính là trùng.',
           ],
           anh: ANH('quan-tri/them-quy-dinh.png', 'Hộp thoại Thêm quy định chiết khấu.'),
         },
         {
-          tieuDe: 'Sửa và xoá',
+          tieuDe: 'Sửa, vô hiệu hoá và mở lại',
           noiDung: [
-            'Bấm Sửa để đổi ngưỡng, ngày hiệu lực, nhóm sản phẩm và loại khách hàng (ba ô tích, đặt sẵn đúng các loại đang có). Chỉ mã quy định là không sửa được. Đổi nhóm hoặc loại khách là đổi thứ tự ưu tiên của quy định, và đổi vào đúng phạm vi và ngày của một quy định khác thì hệ thống từ chối.',
-            'Sửa và xoá không làm đổi hồ sơ đã lập, vì mỗi dòng hồ sơ giữ ngưỡng đã chụp lúc lập. Thay đổi chỉ áp cho hồ sơ lập từ đây về sau.',
-            'Xoá đòi gõ lại mã quy định. Hồ sơ đã gửi duyệt còn dùng quy định ấy sẽ hiện trong khối Yêu cầu cập nhật của người phụ trách, với ngưỡng mới là rỗng. Hệ thống không gửi thư báo việc này.',
+            'Bấm Sửa để đổi mã, ngưỡng, ngày hiệu lực, nhóm sản phẩm và loại khách hàng (ba ô tích, đặt sẵn đúng các loại đang có). Mã chỉ là tên của quy định nên đổi được. Đổi nhóm hoặc loại khách là đổi thứ tự ưu tiên của quy định, và đổi vào đúng phạm vi và ngày của một quy định khác thì hệ thống từ chối.',
+            'Sửa và vô hiệu hoá không làm đổi hồ sơ đã lập, vì mỗi dòng hồ sơ giữ ngưỡng và mã đã chụp lúc lập. Đổi mã quy định cũng vậy: hồ sơ cũ vẫn ghi mã cũ. Thay đổi chỉ áp cho hồ sơ lập từ đây về sau.',
+            'Quy định không xoá được, chỉ vô hiệu hoá, để mã ghi trên hồ sơ cũ luôn tra lại được. Vô hiệu hoá đòi gõ lại mã quy định. Quy định đã vô hiệu hoá không còn được dùng cho hồ sơ mới: hồ sơ rơi về quy định rộng hơn nếu có, không có thì dòng sản phẩm không có ngưỡng để đối chiếu.',
+            'Bấm Mở lại ở dòng đã vô hiệu hoá để dùng lại, không phải gõ gì. Nếu trong lúc đó đã có quy định khác cùng nhóm, loại khách và ngày hiệu lực đang áp dụng thì hệ thống từ chối; hãy vô hiệu hoá hoặc sửa quy định kia trước. Dùng ô lọc Trạng thái để xem riêng quy định đã vô hiệu hoá.',
+          ],
+        },
+        {
+          tieuDe: 'Lịch sử thay đổi',
+          noiDung: [
+            'Cuối hộp Sửa có bảng Lịch sử thay đổi, mới nhất ở trên: mỗi lần tạo, sửa, vô hiệu hoá hay mở lại là một dòng, kèm giờ ghi và những giá trị đã đổi dạng cũ → mới. Bảng chỉ để đọc.',
+            'Cần biết mã ghi trên một hồ sơ cũ từng là quy định nào sau khi đã đổi tên thì mở Lịch sử thay đổi của quy định đó: lịch sử đi theo quy định chứ không theo tên, nên liền một mạch qua mọi lần đổi tên.',
           ],
         },
       ],

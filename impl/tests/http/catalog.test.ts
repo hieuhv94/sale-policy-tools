@@ -44,6 +44,23 @@ const get = async (path: string, token = adminT) =>
 const del = async (path: string, body: object = {}, token = adminT) =>
   (await http(app)).delete(path).set('Authorization', `Bearer ${token}`).send(body);
 
+/**
+ * `0289` — quy định chiết khấu KHÔNG còn đường xoá; vô hiệu hoá là đường duy nhất (và đòi gõ lại mã).
+ * Ca nào từng `del(/discount-rules/…)` để dọn quy định "toàn cục" khỏi tầng tra ngưỡng thì giờ gọi
+ * hàm này: `resolve` bỏ qua dòng đã tắt nên hiệu quả như xoá.
+ */
+const tat = async (ma: string, token = adminT, confirm: string | null = ma) =>
+  (await http(app))
+    .post(`/catalog/discount-rules/${encodeURIComponent(ma)}/deactivate`)
+    .set('Authorization', `Bearer ${token}`)
+    // `null` = KHÔNG gửi `confirm`. Không dùng `undefined`: tham số mặc định sẽ biến nó thành `ma`.
+    .send(confirm === null ? {} : { confirm });
+const mo = async (ma: string, token = adminT) =>
+  (await http(app))
+    .post(`/catalog/discount-rules/${encodeURIComponent(ma)}/reactivate`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({});
+
 const cleanup = () =>
   withAdminDb(async (c) => {
     await c.query(`DELETE FROM cat.outbox`);
@@ -1619,7 +1636,7 @@ describe('sửa và xoá quy định chiết khấu', () => {
     expect((await tra('2026-01-01')).body.source).toBe('RULE');
 
     // Gửi kèm `effectiveTo` KHÔNG cắt được hiệu lực nữa — trường đó không còn
-    // tồn tại nên bị bỏ qua. Muốn dừng một quy định thì XOÁ dòng.
+    // tồn tại nên bị bỏ qua. Muốn dừng một quy định thì VÔ HIỆU HOÁ dòng (`0289`).
     const suaR = await patch(`/catalog/discount-rules/${ma}`, {
       thresholdRate2: 1500,
       effectiveTo: '2020-12-31',
@@ -1627,10 +1644,10 @@ describe('sửa và xoá quy định chiết khấu', () => {
     expect(suaR.status).toBe(200);
     expect((await tra('2026-01-01')).body.source).toBe('RULE');
 
-    // Xoá dòng thì KHÔNG còn quy định nào phủ sản phẩm này. Trước `0025` chỗ
-    // này rơi về ngưỡng mặc định của sản phẩm; ba cột ấy đã bỏ nên giờ rơi thẳng
+    // Vô hiệu hoá dòng thì KHÔNG còn quy định nào phủ sản phẩm này (`0289` thay lệnh xoá). Trước
+    // `0025` chỗ này rơi về ngưỡng mặc định của sản phẩm; ba cột ấy đã bỏ nên giờ rơi thẳng
     // sang `KHONG_CO`.
-    await del(`/catalog/discount-rules/${ma}`, { confirm: ma });
+    expect((await tat(ma)).status).toBe(200);
     const sau = await tra('2026-01-01');
     expect(sau.body.source).toBe('KHONG_CO');
     expect(sau.body.thresholdRate2).toBeNull();
@@ -1742,7 +1759,7 @@ describe('sửa và xoá quy định chiết khấu', () => {
     ).toBe(200);
     expect(await dongCua(ma)).toMatchObject({ productGroupCode: null, customerTypes: [2] });
     // Dòng "mọi nhóm" đã chạm tới tầng toàn cục: dọn, kẻo ca khác đòi "không có quy định nào".
-    expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma })).status).toBe(200);
+    expect((await tat(ma)).status).toBe(200);
   });
 
   it('0279 đổi phạm vi vào đúng phạm vi + ngày của dòng khác thì 409; nhóm không có thì 404', async () => {
@@ -1900,21 +1917,27 @@ describe('sửa và xoá quy định chiết khấu', () => {
       expect(await co(2)).not.toContain(x.body.code);
     });
 
-    it('lượt xoá và sự kiện: xoá một dòng nhiều loại xoá cả dòng, và `catalog.changed` mang TẬP', async () => {
+    it('vô hiệu hoá một dòng nhiều loại tắt cả dòng — dòng vẫn nằm trong danh sách, mang `isActive: false`', async () => {
       const { ma } = await mkRule({ customerTypes: [1, 3] });
-      expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma })).status).toBe(200);
-      expect((await get('/catalog/discount-rules?limit=200')).body.items.some((x: { code: string }) => x.code === ma)).toBe(false);
+      expect((await tat(ma)).status).toBe(200);
+      const dong = (await get('/catalog/discount-rules?limit=200')).body.items.find(
+        (x: { code: string }) => x.code === ma,
+      );
+      expect(dong).toMatchObject({ isActive: false, customerTypes: [1, 3] });
     });
   });
 
-  it('xoá rồi thì không còn trong danh sách, xoá lần nữa là 404', async () => {
+  it('vô hiệu hoá rồi thì VẪN còn trong danh sách, tắt lần nữa là 409, mã không biết là 404', async () => {
     const { ma } = await mkRule();
-    expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma })).status).toBe(200);
+    expect((await tat(ma)).status).toBe(200);
 
-    const ds = (await get('/catalog/discount-rules?limit=200')).body.items as { code: string }[];
-    expect(ds.some((x) => x.code === ma)).toBe(false);
+    const ds = (await get('/catalog/discount-rules?limit=200')).body.items as { code: string; isActive: boolean }[];
+    expect(ds.find((x) => x.code === ma)?.isActive).toBe(false);
 
-    expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma })).status).toBe(404);
+    const lan2 = await tat(ma);
+    expect(lan2.status).toBe(409);
+    expect(lan2.body.code).toBe('RULE_ALREADY_INACTIVE');
+    expect((await tat('KHONG-CO-THAT')).status).toBe(404);
   });
 
   it('sửa và xoá đều phát sự kiện nhật ký kèm giá trị TRƯỚC (CAT-13)', async () => {
@@ -1922,18 +1945,22 @@ describe('sửa và xoá quy định chiết khấu', () => {
 
     await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 3000 });
     let ev = await lastEvent('catalog.changed');
-    expect((ev!['before'] as Record<string, unknown>)['threshold_rate2']).toBe(1500);
+    // `0289` thống nhất ảnh chụp trước/sau về camelCase (cùng khuôn lượt tạo), thay vì cột thô.
+    expect((ev!['before'] as Record<string, unknown>)['thresholdRate2']).toBe(1500);
+    expect((ev!['after'] as Record<string, unknown>)['thresholdRate2']).toBe(3000);
 
-    await del(`/catalog/discount-rules/${ma}`, { confirm: ma });
+    // Vô hiệu hoá KHÔNG còn là `after: null` — quy định vẫn tồn tại, chỉ đổi cờ.
+    await tat(ma);
     ev = await lastEvent('catalog.changed');
-    expect(ev!['after']).toBeNull();
-    expect((ev!['before'] as Record<string, unknown>)['threshold_rate2']).toBe(3000);
+    expect(ev!['after']).toMatchObject({ isActive: false, thresholdRate2: 3000 });
+    expect(ev!['before']).toMatchObject({ isActive: true, thresholdRate2: 3000 });
   });
 
-  it('vai trò khác Quản trị không sửa và không xoá được', async () => {
+  it('vai trò khác Quản trị không sửa, không vô hiệu hoá, không mở lại được', async () => {
     const { ma } = await mkRule();
     expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1 }, tdvT)).status).toBe(403);
-    expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma }, tdvT)).status).toBe(403);
+    expect((await tat(ma, tdvT)).status).toBe(403);
+    expect((await mo(ma, tdvT)).status).toBe(403);
   });
 });
 
@@ -2013,7 +2040,7 @@ describe('0024 mã quy định chiết khấu', () => {
     expect((await khai({ code: '   ', productGroupCode: groupCode })).status).toBe(400);
   });
 
-  it('sửa và xoá đi theo MÃ, không theo id nội bộ nào nữa', async () => {
+  it('sửa và vô hiệu hoá đi theo MÃ HIỆN TẠI trên đường dẫn (khoá riêng không lộ ra URL)', async () => {
     const { groupCode } = await makeProduct();
     const ma = code('CK-SUA-XOA');
     expect((await khai({ code: ma, productGroupCode: groupCode })).status).toBe(201);
@@ -2023,8 +2050,8 @@ describe('0024 mã quy định chiết khấu', () => {
     expect(sua.body.code).toBe(ma);
     expect(sua.body.thresholdRate2).toBe(2600);
 
-    expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma })).status).toBe(200);
-    expect((await del(`/catalog/discount-rules/${ma}`, { confirm: ma })).status).toBe(404);
+    expect((await tat(ma)).status).toBe(200);
+    expect((await tat(ma)).status).toBe(409);
   });
 });
 
@@ -2128,7 +2155,7 @@ describe('`0036` xác nhận bằng cách gõ lại mã', () => {
     });
   });
 
-  describe('xoá quy định chiết khấu', () => {
+  describe('vô hiệu hoá quy định chiết khấu (thay lệnh xoá, `0289`)', () => {
     const quyDinh = async () => {
       const ma = code('CK');
       const g = code('G');
@@ -2145,24 +2172,24 @@ describe('`0036` xác nhận bằng cách gõ lại mã', () => {
 
     it('thiếu `confirm` thì 400 và quy định CÒN NGUYÊN', async () => {
       const ma = await quyDinh();
-      const r = await del(`/catalog/discount-rules/${ma}`);
+      const r = await tat(ma, adminT, null);
       expect(r.status, JSON.stringify(r.body)).toBe(400);
       expect(r.body.code).toBe('CONFIRM_MISMATCH');
-      // Phép kiểm chạy TRƯỚC câu `DELETE`, nên quy định phải còn đó thật.
+      // Phép kiểm chạy TRƯỚC câu `UPDATE`, nên quy định phải còn ĐANG ÁP DỤNG thật.
       const con = await get(`/catalog/discount-rules?limit=200`);
-      expect((con.body.items as { code: string }[]).some((x) => x.code === ma)).toBe(true);
+      expect((con.body.items as { code: string; isActive: boolean }[]).find((x) => x.code === ma)?.isActive).toBe(true);
     });
 
     it('gõ SAI mã thì 400', async () => {
       const ma = await quyDinh();
-      expect((await del(`/catalog/discount-rules/${ma}`, { confirm: `${ma}X` })).status).toBe(400);
+      expect((await tat(ma, adminT, `${ma}X`)).status).toBe(400);
     });
 
     it('quy định KHÔNG TỒN TẠI thì 404, không phải 400', async () => {
       // Thứ tự phép kiểm quan trọng: "không có gì để xoá" là một câu trả lời
       // khác hẳn "gõ sai chuỗi xác nhận", và trả nhầm mã làm người gọi đi sửa
       // sai chỗ.
-      const r = await del('/catalog/discount-rules/KHONG-CO-THAT', { confirm: 'KHONG-CO-THAT' });
+      const r = await tat('KHONG-CO-THAT');
       expect(r.status).toBe(404);
       expect(r.body.code).toBe('RULE_NOT_FOUND');
     });
@@ -2449,7 +2476,575 @@ describe('`0049` lọc quy định chiết khấu bằng hai ô chọn', () => {
       const ma = maCua(await get(`/catalog/discount-rules?groupCode=${groupCode}&limit=200`));
       expect(ma, 'quy định cho mọi nhóm vẫn áp cho nhóm này').toContain(toanCuc);
     } finally {
-      await del(`/catalog/discount-rules/${toanCuc}`, { confirm: toanCuc });
+      await tat(toanCuc);
     }
+  });
+});
+
+// =============================================================================
+// `0289` — quy định chiết khấu: KHOÁ RIÊNG, VÔ HIỆU HOÁ thay cho xoá, và LỊCH SỬ.
+//
+// Ba yêu cầu cùng một câu chuyện: hồ sơ đã đóng băng giữ CHỮ mã của quy định, nên quy định không
+// được biến mất; mã đổi được vì khoá thật là `id`; và lịch sử cho biết mã cũ từng là của dòng nào.
+// =============================================================================
+
+describe('`0289` quy định chiết khấu: đổi mã · vô hiệu hoá · lịch sử', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+  /** Khai một quy định trên nhóm riêng; `over` ghi đè được mọi trường. */
+  const khai = async (over: Record<string, unknown> = {}) => {
+    const { groupCode } = await makeProduct();
+    const r = await post('/catalog/discount-rules', {
+      code: code('CK'),
+      productGroupCode: groupCode,
+      customerTypes: [1],
+      effectiveFrom: '2020-01-01',
+      thresholdRate2: 1500,
+      ...over,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return { ma: r.body.code as string, id: r.body.id as string, groupCode };
+  };
+  const dsTat = async (query = '') =>
+    (await get(`/catalog/discount-rules?limit=200${query}`)).body.items as {
+      id: string; code: string; isActive: boolean; customerTypes: number[] | null;
+    }[];
+  const dong = async (ma: string) => (await dsTat()).find((x) => x.code === ma);
+  const lichSu = async (ma: string, token = adminT) => get(`/catalog/discount-rules/${encodeURIComponent(ma)}/history`, token);
+  const soLichSu = async (ma: string) => ((await lichSu(ma)).body as unknown[]).length;
+  type DongLs = {
+    stt: string; action: string; actorId: string | null; changedAt: string;
+    before: Record<string, unknown> | null; after: Record<string, unknown>;
+  };
+  const adminId = () =>
+    withAdminDb(async (c) =>
+      (await c.query<{ id: string }>(`SELECT id FROM idn.app_user WHERE username = 'admin01'`)).rows[0]!.id);
+
+  describe('khoá riêng', () => {
+    it('tạo trả về `id` (uuid) và `isActive: true`; danh sách mang cả hai', async () => {
+      const { ma, id } = await khai();
+      expect(id).toMatch(UUID);
+      expect(await dong(ma)).toMatchObject({ id, isActive: true });
+    });
+
+    it('hai quy định có hai `id` khác nhau', async () => {
+      const a = await khai();
+      const b = await khai();
+      expect(a.id).not.toBe(b.id);
+    });
+
+    it('KHÔNG có đường nào nhận `id` thay mã: đường dẫn vẫn theo mã', async () => {
+      const { id } = await khai();
+      // Đưa uuid vào chỗ mã thì chỉ là một mã không tồn tại.
+      expect((await patch(`/catalog/discount-rules/${id}`, { thresholdRate2: 1 })).status).toBe(404);
+      expect((await lichSu(id)).status).toBe(404);
+    });
+  });
+
+  describe('đổi mã', () => {
+    it('đổi mã: 200, `id` GIỮ NGUYÊN, danh sách chỉ còn mã mới', async () => {
+      const { ma, id } = await khai();
+      const moi = code('CK-MOI');
+      const r = await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body).toMatchObject({ id, code: moi });
+      expect(await dong(ma)).toBeUndefined();
+      expect(await dong(moi)).toMatchObject({ id });
+    });
+
+    it('mã cũ thôi tồn tại ở đường dẫn: sửa theo mã cũ → 404, theo mã mới → 200', async () => {
+      const { ma } = await khai();
+      const moi = code('CK-MOI');
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi });
+      expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1 })).status).toBe(404);
+      expect((await patch(`/catalog/discount-rules/${moi}`, { thresholdRate2: 1 })).status).toBe(200);
+    });
+
+    it('vắng `code` là GIỮ NGUYÊN mã', async () => {
+      const { ma } = await khai();
+      expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 2000 })).body.code).toBe(ma);
+      expect(await dong(ma)).toBeDefined();
+    });
+
+    it('gửi lại đúng mã hiện tại là không đổi gì (không 409 với chính mình)', async () => {
+      const { ma } = await khai();
+      expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: ma })).status).toBe(200);
+    });
+
+    it('chỉ đổi HOA/THƯỜNG của chính mã mình là hợp lệ (không đụng chỉ mục chuẩn hoá của chính nó)', async () => {
+      const { ma } = await khai({ code: code('CK-Hoa') });
+      const r = await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: ma.toLowerCase() });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body.code).toBe(ma.toLowerCase());
+    });
+
+    it('mã MỚI trùng quy định khác → 409 RULE_CODE_DUPLICATE, và dòng gốc không đổi gì', async () => {
+      const a = await khai();
+      const b = await khai();
+      const r = await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 9, code: b.ma });
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('RULE_CODE_DUPLICATE');
+      expect(await dong(a.ma)).toBeDefined();
+    });
+
+    it('trùng KHÁC hoa thường và thừa khoảng trắng cũng là trùng', async () => {
+      const a = await khai();
+      const b = await khai();
+      const r = await patch(`/catalog/discount-rules/${a.ma}`, {
+        thresholdRate2: 1500,
+        code: `  ${b.ma.toLowerCase()}  `,
+      });
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('RULE_CODE_DUPLICATE');
+    });
+
+    it('mã MỚI trùng mã của quy định ĐÃ VÔ HIỆU HOÁ vẫn bị từ chối — mã giữ chỗ vĩnh viễn', async () => {
+      const a = await khai();
+      const b = await khai();
+      expect((await tat(b.ma)).status).toBe(200);
+      const r = await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 1500, code: b.ma });
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('RULE_CODE_DUPLICATE');
+    });
+
+    it('mã cũ SAU KHI đổi thì dùng lại được cho quy định khác', async () => {
+      const a = await khai();
+      await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 1500, code: code('CK-DOI') });
+      const b = await khai({ code: a.ma });
+      expect(b.ma).toBe(a.ma);
+      expect(b.id).not.toBe(a.id);
+    });
+
+    it('mã rỗng, toàn dấu cách hoặc quá 40 ký tự → 400 và dòng không đổi', async () => {
+      const { ma } = await khai();
+      for (const xau of ['', '    ', 'x'.repeat(41)]) {
+        const r = await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: xau });
+        expect(r.status, `mã ${JSON.stringify(xau)}`).toBe(400);
+      }
+      expect(await dong(ma)).toBeDefined();
+    });
+
+    it('khoảng trắng hai đầu mã mới bị cắt trước khi lưu', async () => {
+      const { ma } = await khai();
+      const moi = code('CK-CAT');
+      const r = await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: `  ${moi}  ` });
+      expect(r.status).toBe(200);
+      expect(r.body.code).toBe(moi);
+    });
+
+    it('đổi mã KHÔNG đổi ngưỡng đang áp: `resolve` trả đúng ngưỡng cũ kèm mã MỚI', async () => {
+      const { ma, groupCode } = await khai({ thresholdRate2: 1750 });
+      const sp = await post('/catalog/products', { code: code('P'), name: 'SP', groupCode, price: '100000' });
+      const moi = code('CK-RES');
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1750, code: moi });
+      const tra = await get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
+      expect(tra.body).toMatchObject({ source: 'RULE', thresholdRate2: 1750, ruleCode: moi });
+    });
+
+    it('đổi mã phát `catalog.changed` mang mã cũ ở `before`, mã mới ở `after`', async () => {
+      const { ma } = await khai();
+      const moi = code('CK-EV');
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi });
+      const ev = await lastEvent('catalog.changed');
+      expect(ev).toMatchObject({ entity: 'discount_rule', id: moi });
+      expect((ev!['before'] as Record<string, unknown>)['code']).toBe(ma);
+      expect((ev!['after'] as Record<string, unknown>)['code']).toBe(moi);
+    });
+
+    it('chỉ Quản trị đổi được mã', async () => {
+      const { ma } = await khai();
+      expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: code('CK-X') }, tdvT)).status).toBe(403);
+      expect(await dong(ma)).toBeDefined();
+    });
+  });
+
+  describe('KHÔNG còn xoá', () => {
+    it('DELETE /discount-rules/:code không còn tồn tại (404), quy định còn nguyên', async () => {
+      const { ma } = await khai();
+      const r = await del(`/catalog/discount-rules/${ma}`, { confirm: ma });
+      expect(r.status).toBe(404);
+      expect(await dong(ma)).toMatchObject({ isActive: true });
+    });
+  });
+
+  describe('vô hiệu hoá', () => {
+    it('thành công: trả {id, code, isActive:false}; danh sách mang `isActive: false`', async () => {
+      const { ma, id } = await khai();
+      const r = await tat(ma);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body).toEqual({ id, code: ma, isActive: false });
+      expect(await dong(ma)).toMatchObject({ id, isActive: false });
+    });
+
+    it('thiếu `confirm` → 400 CONFIRM_MISMATCH, nói ra chuỗi đúng, và quy định CÒN đang áp dụng', async () => {
+      const { ma } = await khai();
+      const r = await tat(ma, adminT, null);
+      expect(r.status).toBe(400);
+      expect(r.body.code).toBe('CONFIRM_MISMATCH');
+      expect(r.body.message).toContain(ma);
+      expect((await dong(ma))?.isActive).toBe(true);
+    });
+
+    it('gõ SAI mã → 400, quy định không đổi', async () => {
+      const { ma } = await khai();
+      expect((await tat(ma, adminT, `${ma}-SAI`)).status).toBe(400);
+      expect((await dong(ma))?.isActive).toBe(true);
+    });
+
+    it('gõ đúng nhưng khác hoa thường và thừa khoảng trắng thì VẪN nhận', async () => {
+      const { ma } = await khai();
+      expect((await tat(ma, adminT, `  ${ma.toLowerCase()} `)).status).toBe(200);
+    });
+
+    it('tắt lần hai → 409 RULE_ALREADY_INACTIVE; mã không biết → 404 (không phải 400/409)', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      const lan2 = await tat(ma);
+      expect(lan2.status).toBe(409);
+      expect(lan2.body.code).toBe('RULE_ALREADY_INACTIVE');
+      const la = await tat('KHONG-CO-THAT');
+      expect(la.status).toBe(404);
+      expect(la.body.code).toBe('RULE_NOT_FOUND');
+    });
+
+    it('gõ sai mã trên quy định ĐÃ TẮT vẫn là 400, không phải 409 — xác nhận kiểm trước trạng thái', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      expect((await tat(ma, adminT, 'SAI')).status).toBe(400);
+    });
+
+    it('`resolve` BỎ QUA quy định đã tắt: không còn quy định nào phủ thì KHONG_CO', async () => {
+      const { ma, groupCode } = await khai();
+      const sp = await post('/catalog/products', { code: code('P'), name: 'SP', groupCode, price: '100000' });
+      const tra = () => get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
+      expect((await tra()).body.source).toBe('RULE');
+      await tat(ma);
+      const sau = await tra();
+      expect(sau.body.source).toBe('KHONG_CO');
+      expect(sau.body.thresholdRate2).toBeNull();
+      expect(sau.body.ruleCode).toBeNull();
+    });
+
+    it('tắt dòng cụ thể thì `resolve` rơi về dòng RỘNG HƠN đang áp dụng, không về KHONG_CO', async () => {
+      const { groupCode } = await makeProduct();
+      const sp = await post('/catalog/products', { code: code('P'), name: 'SP', groupCode, price: '100000' });
+      const rong = code('CK-RONG');
+      const hep = code('CK-HEP');
+      await post('/catalog/discount-rules', { code: rong, productGroupCode: groupCode, effectiveFrom: '2020-01-01', thresholdRate2: 1000 });
+      await post('/catalog/discount-rules', { code: hep, productGroupCode: groupCode, customerTypes: [1], effectiveFrom: '2020-01-01', thresholdRate2: 3000 });
+      const tra = () => get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
+      expect((await tra()).body).toMatchObject({ ruleCode: hep, thresholdRate2: 3000 });
+      await tat(hep);
+      expect((await tra()).body).toMatchObject({ ruleCode: rong, thresholdRate2: 1000 });
+    });
+
+    it('tắt dòng MỚI NHẤT thì `resolve` lùi về dòng cũ hơn cùng phạm vi', async () => {
+      const { groupCode } = await makeProduct();
+      const sp = await post('/catalog/products', { code: code('P'), name: 'SP', groupCode, price: '100000' });
+      const cu = code('CK-CU');
+      const moi = code('CK-NEW');
+      await post('/catalog/discount-rules', { code: cu, productGroupCode: groupCode, customerTypes: [1], effectiveFrom: '2020-01-01', thresholdRate2: 1000 });
+      await post('/catalog/discount-rules', { code: moi, productGroupCode: groupCode, customerTypes: [1], effectiveFrom: '2021-01-01', thresholdRate2: 2000 });
+      const tra = () => get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
+      expect((await tra()).body.ruleCode).toBe(moi);
+      await tat(moi);
+      expect((await tra()).body).toMatchObject({ ruleCode: cu, thresholdRate2: 1000 });
+    });
+
+    it('quy định đã tắt KHÔNG chiếm phạm vi: khai dòng thay thế cùng nhóm, loại, ngày → 201', async () => {
+      const { ma, groupCode } = await khai();
+      await tat(ma);
+      const r = await post('/catalog/discount-rules', {
+        code: code('CK-THAY'), productGroupCode: groupCode, customerTypes: [1],
+        effectiveFrom: '2020-01-01', thresholdRate2: 2500,
+      });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+    });
+
+    it('…nhưng mã của dòng đã tắt thì vẫn giữ chỗ: khai lại đúng mã ấy → 409 RULE_CODE_DUPLICATE', async () => {
+      const { ma, groupCode } = await khai();
+      await tat(ma);
+      const r = await post('/catalog/discount-rules', {
+        code: ma, productGroupCode: groupCode, customerTypes: [2], effectiveFrom: '2020-01-01', thresholdRate2: 1,
+      });
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('RULE_CODE_DUPLICATE');
+    });
+
+    it('quy định đã tắt vẫn SỬA được (đổi mã, ngưỡng) và vẫn tắt', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      const moi = code('CK-TAT-SUA');
+      const r = await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 4000, code: moi });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body.isActive).toBe(false);
+      expect(await dong(moi)).toMatchObject({ isActive: false });
+    });
+
+    it('phát `catalog.changed` để `policy` rà lại hồ sơ đã đóng băng', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      const ev = await lastEvent('catalog.changed');
+      expect(ev).toMatchObject({ entity: 'discount_rule', id: ma });
+      expect((ev!['before'] as Record<string, unknown>)['isActive']).toBe(true);
+      expect((ev!['after'] as Record<string, unknown>)['isActive']).toBe(false);
+    });
+
+    it('chỉ Quản trị tắt được; gọi không đăng nhập → 401', async () => {
+      const { ma } = await khai();
+      expect((await tat(ma, tdvT)).status).toBe(403);
+      expect((await (await http(app)).post(`/catalog/discount-rules/${ma}/deactivate`).send({ confirm: ma })).status).toBe(401);
+      expect((await dong(ma))?.isActive).toBe(true);
+    });
+  });
+
+  describe('mở lại', () => {
+    it('mở lại: 200, `isActive` về true, `resolve` dùng lại quy định', async () => {
+      const { ma, id, groupCode } = await khai();
+      const sp = await post('/catalog/products', { code: code('P'), name: 'SP', groupCode, price: '100000' });
+      await tat(ma);
+      const r = await mo(ma);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body).toEqual({ id, code: ma, isActive: true });
+      const tra = await get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
+      expect(tra.body).toMatchObject({ source: 'RULE', ruleCode: ma });
+    });
+
+    it('KHÔNG đòi gõ lại mã', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      expect((await mo(ma)).status).toBe(200);
+    });
+
+    it('quy định đang áp dụng mà mở lại → 409 RULE_ALREADY_ACTIVE; mã không biết → 404', async () => {
+      const { ma } = await khai();
+      const r = await mo(ma);
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('RULE_ALREADY_ACTIVE');
+      expect((await mo('KHONG-CO-THAT')).status).toBe(404);
+    });
+
+    it('đã có dòng khác chiếm đúng phạm vi + ngày → 409 RULE_SCOPE_DUPLICATE và dòng VẪN tắt', async () => {
+      const { ma, groupCode } = await khai();
+      await tat(ma);
+      await post('/catalog/discount-rules', {
+        code: code('CK-CHO'), productGroupCode: groupCode, customerTypes: [1],
+        effectiveFrom: '2020-01-01', thresholdRate2: 2500,
+      });
+      const r = await mo(ma);
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('RULE_SCOPE_DUPLICATE');
+      expect((await dong(ma))?.isActive).toBe(false);
+    });
+
+    it('lượt mở lại hỏng KHÔNG để lại dòng lịch sử nào (cùng transaction)', async () => {
+      const { ma, groupCode } = await khai();
+      await tat(ma);
+      await post('/catalog/discount-rules', {
+        code: code('CK-CHO2'), productGroupCode: groupCode, customerTypes: [1],
+        effectiveFrom: '2020-01-01', thresholdRate2: 2500,
+      });
+      const truoc = await soLichSu(ma);
+      await mo(ma);
+      expect(await soLichSu(ma)).toBe(truoc);
+    });
+
+    it('tắt rồi mở lại nhiều vòng vẫn đúng', async () => {
+      const { ma } = await khai();
+      for (let i = 0; i < 3; i++) {
+        expect((await tat(ma)).status).toBe(200);
+        expect((await dong(ma))?.isActive).toBe(false);
+        expect((await mo(ma)).status).toBe(200);
+        expect((await dong(ma))?.isActive).toBe(true);
+      }
+    });
+
+    it('chỉ Quản trị mở lại được', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      expect((await mo(ma, tdvT)).status).toBe(403);
+      expect((await dong(ma))?.isActive).toBe(false);
+    });
+  });
+
+  describe('danh sách có bộ lọc trạng thái', () => {
+    it('`status=active` chỉ đang áp dụng, `status=inactive` chỉ đã tắt, vắng thì cả hai', async () => {
+      const bat = await khai();
+      const tatR = await khai();
+      await tat(tatR.ma);
+      const ma = (xs: { code: string }[]) => xs.map((x) => x.code);
+      expect(ma(await dsTat('&status=active'))).toContain(bat.ma);
+      expect(ma(await dsTat('&status=active'))).not.toContain(tatR.ma);
+      expect(ma(await dsTat('&status=inactive'))).toContain(tatR.ma);
+      expect(ma(await dsTat('&status=inactive'))).not.toContain(bat.ma);
+      expect(ma(await dsTat())).toEqual(expect.arrayContaining([bat.ma, tatR.ma]));
+    });
+
+    it('`status` lạ → 400', async () => {
+      expect((await get('/catalog/discount-rules?status=xoa')).status).toBe(400);
+    });
+
+    it('kết hợp được với bộ lọc nhóm và loại khách', async () => {
+      const { ma, groupCode } = await khai({ customerTypes: [1, 3] });
+      await tat(ma);
+      const r = await dsTat(`&groupCode=${groupCode}&customerType=3&status=inactive`);
+      // Quy định "mọi nhóm" đã tắt do ca khác để lại cũng khớp bộ lọc nhóm — chỉ đòi có `ma` và
+      // mọi dòng trả về đều đã tắt.
+      expect(r.map((x) => x.code)).toContain(ma);
+      expect(r.every((x) => !x.isActive)).toBe(true);
+      expect((await dsTat(`&groupCode=${groupCode}&customerType=2&status=inactive`)).map((x) => x.code)).not.toContain(ma);
+    });
+
+    it('quy định đang áp dụng đứng TRƯỚC quy định đã tắt, bất kể ngưỡng hay ngày', async () => {
+      const { groupCode } = await makeProduct();
+      const da = code('CK-DA');
+      const dangAp = code('CK-DANG');
+      // Dòng đã tắt cụ thể hơn và mới hơn — nếu chỉ xếp theo độ cụ thể thì nó đứng trước.
+      await post('/catalog/discount-rules', { code: da, productGroupCode: groupCode, customerTypes: [1], effectiveFrom: '2025-01-01', thresholdRate2: 100 });
+      await post('/catalog/discount-rules', { code: dangAp, productGroupCode: groupCode, effectiveFrom: '2020-01-01', thresholdRate2: 100 });
+      await tat(da);
+      const ds = (await dsTat(`&groupCode=${groupCode}`)).map((x) => x.code);
+      expect(ds.indexOf(dangAp)).toBeLessThan(ds.indexOf(da));
+    });
+  });
+
+  describe('lịch sử thay đổi', () => {
+    it('vừa tạo có đúng MỘT dòng TAO, before = null, mang đủ năm giá trị + isActive', async () => {
+      const { ma, groupCode } = await khai({ customerTypes: [1, 3], thresholdRate2: 1234 });
+      const r = await lichSu(ma);
+      expect(r.status).toBe(200);
+      const ls = r.body as DongLs[];
+      expect(ls).toHaveLength(1);
+      expect(ls[0]).toMatchObject({ action: 'TAO', before: null });
+      expect(ls[0]!.after).toEqual({
+        code: ma,
+        productGroupCode: groupCode,
+        customerTypes: [1, 3],
+        effectiveFrom: '2020-01-01',
+        thresholdRate2: 1234,
+        isActive: true,
+      });
+      expect(ls[0]!.actorId).toBe(await adminId());
+      expect(ls[0]!.stt).toMatch(/^\d+$/);
+    });
+
+    it('sửa ghi dòng SUA với before/after đúng; mới nhất đứng đầu', async () => {
+      const { ma } = await khai();
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 2200 });
+      const ls = (await lichSu(ma)).body as DongLs[];
+      expect(ls.map((x) => x.action)).toEqual(['SUA', 'TAO']);
+      expect(ls[0]!.before).toMatchObject({ thresholdRate2: 1500 });
+      expect(ls[0]!.after).toMatchObject({ thresholdRate2: 2200 });
+      expect(Number(ls[0]!.stt)).toBeGreaterThan(Number(ls[1]!.stt));
+    });
+
+    it('đổi nhóm, tập loại khách và ngày đều ghi vào ảnh sau', async () => {
+      const { ma } = await khai();
+      const { groupCode: g2 } = await makeProduct();
+      await patch(`/catalog/discount-rules/${ma}`, {
+        thresholdRate2: 1500, productGroupCode: g2, customerTypes: [2, 3], effectiveFrom: '2023-05-06',
+      });
+      const sua = ((await lichSu(ma)).body as DongLs[])[0]!;
+      expect(sua.after).toMatchObject({ productGroupCode: g2, customerTypes: [2, 3], effectiveFrom: '2023-05-06' });
+      expect(sua.before).toMatchObject({ customerTypes: [1], effectiveFrom: '2020-01-01' });
+    });
+
+    it('"mọi nhóm" và "mọi loại" ghi là null, không phải chuỗi rỗng hay mảng rỗng', async () => {
+      const { ma } = await khai();
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, productGroupCode: '', customerTypes: [] });
+      const sua = ((await lichSu(ma)).body as DongLs[])[0]!;
+      expect(sua.after).toMatchObject({ productGroupCode: null, customerTypes: null });
+      // Dọn ngay: một dòng "mọi nhóm, mọi loại" khớp mọi sản phẩm của các ca sau.
+      await tat(ma);
+    });
+
+    it('lượt sửa KHÔNG đổi gì thì KHÔNG ghi dòng lịch sử rỗng', async () => {
+      const { ma } = await khai();
+      expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500 })).status).toBe(200);
+      expect(await soLichSu(ma)).toBe(1);
+    });
+
+    it('lượt sửa HỎNG (409 trùng mã, 404 nhóm, 400) không để lại dòng nào', async () => {
+      const a = await khai();
+      const b = await khai();
+      await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 1, code: b.ma });
+      await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 1, productGroupCode: 'KHONG-CO-NHOM' });
+      await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: -5 });
+      expect(await soLichSu(a.ma)).toBe(1);
+    });
+
+    it('tắt ghi VO_HIEU, mở lại ghi MO_LAI — before/after khác nhau đúng ở `isActive`', async () => {
+      const { ma } = await khai();
+      await tat(ma);
+      await mo(ma);
+      const ls = (await lichSu(ma)).body as DongLs[];
+      expect(ls.map((x) => x.action)).toEqual(['MO_LAI', 'VO_HIEU', 'TAO']);
+      expect(ls[1]).toMatchObject({ before: { isActive: true }, after: { isActive: false } });
+      expect(ls[0]).toMatchObject({ before: { isActive: false }, after: { isActive: true } });
+    });
+
+    it('đổi mã: lịch sử đi theo `id`, liền một mạch qua mọi tên; tra bằng mã MỚI, mã cũ thì 404', async () => {
+      const { ma } = await khai();
+      const moi = code('CK-LS');
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi });
+      const ls = (await lichSu(moi)).body as DongLs[];
+      expect(ls.map((x) => x.action)).toEqual(['SUA', 'TAO']);
+      expect(ls[0]!.before).toMatchObject({ code: ma });
+      expect(ls[0]!.after).toMatchObject({ code: moi });
+      expect(ls[1]!.after).toMatchObject({ code: ma });
+      expect((await lichSu(ma)).status).toBe(404);
+    });
+
+    it('chuỗi dòng nối khít: `before` của dòng sau = `after` của dòng liền trước', async () => {
+      const { ma } = await khai();
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1600 });
+      await tat(ma);
+      await mo(ma);
+      await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1700 });
+      const ls = ((await lichSu(ma)).body as DongLs[]).slice().reverse(); // cũ → mới
+      for (let i = 1; i < ls.length; i++) {
+        expect(ls[i]!.before, `dòng ${i}`).toEqual(ls[i - 1]!.after);
+      }
+    });
+
+    it('hai lượt sửa SONG SONG vẫn nối khít (khoá hàng): không có hai dòng cùng `before`', async () => {
+      const { ma } = await khai();
+      await Promise.all([
+        patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1800 }),
+        patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1900 }),
+      ]);
+      const ls = ((await lichSu(ma)).body as DongLs[]).slice().reverse();
+      expect(ls.map((x) => x.action)).toEqual(['TAO', 'SUA', 'SUA']);
+      expect(ls[2]!.before).toEqual(ls[1]!.after);
+      expect(ls[1]!.before).toEqual(ls[0]!.after);
+    });
+
+    it('mã không biết → 404 RULE_NOT_FOUND', async () => {
+      const r = await lichSu('KHONG-CO-THAT');
+      expect(r.status).toBe(404);
+      expect(r.body.code).toBe('RULE_NOT_FOUND');
+    });
+
+    it('ai đăng nhập cũng ĐỌC được lịch sử (chỉ đọc), kể cả TDV; không đăng nhập → 401', async () => {
+      const { ma } = await khai();
+      expect((await lichSu(ma, tdvT)).status).toBe(200);
+      expect((await (await http(app)).get(`/catalog/discount-rules/${encodeURIComponent(ma)}/history`)).status).toBe(401);
+    });
+
+    it('KHÔNG có đường ghi nào cho lịch sử (POST/PATCH/DELETE vào /history đều không có)', async () => {
+      const { ma } = await khai();
+      const u = `/catalog/discount-rules/${encodeURIComponent(ma)}/history`;
+      expect((await (await http(app)).post(u).set('Authorization', `Bearer ${adminT}`).send({})).status).toBe(404);
+      expect((await (await http(app)).patch(u).set('Authorization', `Bearer ${adminT}`).send({})).status).toBe(404);
+      expect((await (await http(app)).delete(u).set('Authorization', `Bearer ${adminT}`).send({})).status).toBe(404);
+    });
+
+    it('lịch sử của quy định này không lẫn sang quy định khác', async () => {
+      const a = await khai();
+      const b = await khai();
+      await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 2100 });
+      expect(await soLichSu(a.ma)).toBe(2);
+      expect(await soLichSu(b.ma)).toBe(1);
+    });
   });
 });

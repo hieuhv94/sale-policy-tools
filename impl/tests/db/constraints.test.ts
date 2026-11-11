@@ -478,12 +478,20 @@ describe('0024 · mã quy định chiết khấu', () => {
     });
   });
 
-  it('cột id cũ KHÔNG còn tồn tại', async () => {
-    const r = await db.query(
-      `SELECT column_name FROM information_schema.columns
+  it('`0289` ĐẢO câu cũ: cột `id` (khoá riêng) CÓ MẶT, mã thôi là khoá chính', async () => {
+    // Tới `0287` mã là khoá chính nên không sửa được mà không vỡ liên kết; `0289` trả lại một
+    // khoá riêng và để mã chỉ còn là TÊN. Ca này ghim cả hai vế — thiếu vế sau thì sửa mã vỡ.
+    const cot = await db.query<{ data_type: string; is_nullable: string }>(
+      `SELECT data_type, is_nullable FROM information_schema.columns
         WHERE table_schema = 'cat' AND table_name = 'discount_rule' AND column_name = 'id'`,
     );
-    expect(r.rowCount).toBe(0);
+    expect(cot.rows).toEqual([{ data_type: 'uuid', is_nullable: 'NO' }]);
+    const pk = await db.query<{ cot: string }>(
+      `SELECT a.attname AS cot FROM pg_index i
+         JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+        WHERE i.indrelid = 'cat.discount_rule'::regclass AND i.indisprimary`,
+    );
+    expect(pk.rows.map((x) => x.cot)).toEqual(['id']);
   });
 });
 
@@ -982,5 +990,191 @@ describe('0283 · rpt.policy_line.product_name_norm', () => {
       const r = await db.query<{ n: string }>(`SELECT sys.khong_dau($1) AS n`, [ten]);
       expect(r.rows[0]!.n, ten).toBe(norm(ten));
     }
+  });
+});
+
+/**
+ * `0289` (migration `0135`) — quy định chiết khấu: khoá riêng, vô hiệu hoá, lịch sử.
+ *
+ * Kiểm ở tầng CSDL vì ba thứ này là RÀNG BUỘC chứ không phải hành vi của một đường API: một script
+ * chèn thẳng bằng SQL vẫn phải gặp đúng chúng.
+ */
+describe('0289 · quy định chiết khấu: khoá riêng, vô hiệu hoá, lịch sử', () => {
+  const mkRule = async (
+    c: Client,
+    v: { code?: string; customerTypes?: string | null; from?: string; groupId?: string | null; active?: boolean } = {},
+  ) => {
+    const r = await c.query<{ id: string }>(
+      `INSERT INTO cat.discount_rule (code, product_group_id, customer_types, effective_from, threshold_rate2, is_active)
+       VALUES ($1,$2,$3::smallint[],$4,1500,$5) RETURNING id`,
+      [
+        v.code ?? `ZZ-CK-${crypto.randomUUID().slice(0, 8)}`,
+        v.groupId ?? null,
+        v.customerTypes === undefined ? '{1}' : v.customerTypes,
+        v.from ?? '2020-01-01',
+        v.active ?? true,
+      ],
+    );
+    return r.rows[0]!.id;
+  };
+  const mkGroup = async (c: Client) =>
+    (
+      await c.query<{ id: string }>(
+        `INSERT INTO cat.product_group (code, name) VALUES ($1, 'Nhom 0289') RETURNING id`,
+        [`ZZ-G-${crypto.randomUUID().slice(0, 8)}`],
+      )
+    ).rows[0]!.id;
+
+  it('mỗi quy định tự có `id` riêng, KHÁC nhau, không phải mã', async () => {
+    await inRollback(db, async () => {
+      const a = await mkRule(db, { customerTypes: '{1}' });
+      const b = await mkRule(db, { customerTypes: '{2}' });
+      expect(a).not.toBe(b);
+      expect(a).toMatch(/^[0-9a-f-]{36}$/);
+    });
+  });
+
+  it('đổi MÃ không đổi `id` — cả hai đều là khoá, nhưng chỉ `id` đứng yên', async () => {
+    await inRollback(db, async () => {
+      const id = await mkRule(db, { code: 'ZZ-TEN-CU' });
+      await db.query(`UPDATE cat.discount_rule SET code = 'ZZ-TEN-MOI' WHERE id = $1`, [id]);
+      const r = await db.query<{ id: string; code: string }>(
+        `SELECT id, code FROM cat.discount_rule WHERE id = $1`, [id]);
+      expect(r.rows[0]).toEqual({ id, code: 'ZZ-TEN-MOI' });
+    });
+  });
+
+  it('đổi mã vào mã của dòng khác (kể cả khác hoa thường) → 23505 trên `uq_rule_code_norm`', async () => {
+    await inRollback(db, async () => {
+      await mkRule(db, { code: 'ZZ-DA-CO', customerTypes: '{2}' });
+      const id = await mkRule(db, { code: 'ZZ-KHAC', customerTypes: '{3}' });
+      const err = await expectSqlErrorInTx(db, () =>
+        db.query(`UPDATE cat.discount_rule SET code = ' zz-da-co ' WHERE id = $1`, [id]));
+      expect(err.code).toBe('23505');
+      expect(err.message).toContain('uq_rule_code_norm');
+    });
+  });
+
+  it('mã của quy định ĐÃ VÔ HIỆU vẫn chiếm chỗ — không ai lấy lại mã ấy', async () => {
+    await inRollback(db, async () => {
+      await mkRule(db, { code: 'ZZ-MA-TAT', active: false });
+      const err = await expectSqlErrorInTx(db, () => mkRule(db, { code: 'zz-ma-tat', customerTypes: '{2}' }));
+      expect(err.code).toBe('23505');
+      expect(err.message).toContain('uq_rule_code_norm');
+    });
+  });
+
+  it('`is_active` mặc định TRUE và không nhận NULL', async () => {
+    await inRollback(db, async () => {
+      const r = await db.query<{ is_active: boolean }>(
+        `INSERT INTO cat.discount_rule (code, effective_from, threshold_rate2)
+         VALUES ('ZZ-MD', '2020-01-01', 1) RETURNING is_active`);
+      expect(r.rows[0]!.is_active).toBe(true);
+      const err = await expectSqlErrorInTx(db, () =>
+        db.query(`UPDATE cat.discount_rule SET is_active = NULL WHERE code = 'ZZ-MD'`));
+      expect(err.code).toBe('23502');
+    });
+  });
+
+  it('quy định đã tắt KHÔNG chiếm phạm vi: cùng nhóm, loại, ngày với một dòng đang áp dụng vẫn chèn được', async () => {
+    await inRollback(db, async () => {
+      const g = await mkGroup(db);
+      await mkRule(db, { groupId: g, customerTypes: '{1}', active: false });
+      await mkRule(db, { groupId: g, customerTypes: '{1}', active: true });
+      const r = await db.query(`SELECT count(*)::int n FROM cat.discount_rule WHERE product_group_id = $1`, [g]);
+      expect(r.rows[0].n).toBe(2);
+    });
+  });
+
+  it('…và ngược lại: hai dòng ĐANG ÁP DỤNG cùng phạm vi vẫn 23505', async () => {
+    await inRollback(db, async () => {
+      const g = await mkGroup(db);
+      await mkRule(db, { groupId: g, customerTypes: '{1}' });
+      const err = await expectSqlErrorInTx(db, () => mkRule(db, { groupId: g, customerTypes: '{1}' }));
+      expect(err.code).toBe('23505');
+      expect(err.message).toContain('uq_rule_pham_vi_l1');
+    });
+  });
+
+  it('MỞ LẠI một dòng đã tắt đâm vào dòng đang áp dụng cùng phạm vi → 23505', async () => {
+    await inRollback(db, async () => {
+      const g = await mkGroup(db);
+      const tat = await mkRule(db, { groupId: g, customerTypes: '{2}', active: false });
+      await mkRule(db, { groupId: g, customerTypes: '{2}', active: true });
+      const err = await expectSqlErrorInTx(db, () =>
+        db.query(`UPDATE cat.discount_rule SET is_active = true WHERE id = $1`, [tat]));
+      expect(err.code).toBe('23505');
+    });
+  });
+
+  it('cả bốn chỉ mục phạm vi đều có vị từ `is_active` — gỡ ở MỘT chỉ mục là loại khách ấy lệch luật', async () => {
+    const r = await db.query<{ indexname: string; indexdef: string }>(
+      `SELECT indexname, indexdef FROM pg_indexes
+        WHERE schemaname = 'cat' AND tablename = 'discount_rule' AND indexname LIKE 'uq_rule_pham_vi%'`,
+    );
+    expect(r.rows).toHaveLength(4);
+    for (const x of r.rows) expect(x.indexdef, x.indexname).toContain('is_active');
+  });
+
+  describe('bảng lịch sử', () => {
+    const ghi = (c: Client, ruleId: string, action: string) =>
+      c.query(
+        `INSERT INTO cat.discount_rule_history (rule_id, action, sau) VALUES ($1,$2,'{}'::jsonb)`,
+        [ruleId, action],
+      );
+
+    it('chỉ nhận bốn hành động TAO · SUA · VO_HIEU · MO_LAI', async () => {
+      await inRollback(db, async () => {
+        const id = await mkRule(db);
+        for (const a of ['TAO', 'SUA', 'VO_HIEU', 'MO_LAI']) await ghi(db, id, a);
+        const err = await expectSqlErrorInTx(db, () => ghi(db, id, 'XOA'));
+        expect(err.code).toBe('23514');
+      });
+    });
+
+    it('khoá ngoại theo `id`: không ghi được lịch sử cho quy định không có thật', async () => {
+      await inRollback(db, async () => {
+        const err = await expectSqlErrorInTx(db, () =>
+          ghi(db, '00000000-0000-0000-0000-00000000dead', 'SUA'));
+        expect(err.code).toBe('23503');
+      });
+    });
+
+    it('đổi MÃ không cắt lịch sử (lịch sử trỏ bằng `id`, không bằng mã)', async () => {
+      await inRollback(db, async () => {
+        const id = await mkRule(db, { code: 'ZZ-LS-CU' });
+        await ghi(db, id, 'TAO');
+        await db.query(`UPDATE cat.discount_rule SET code = 'ZZ-LS-MOI' WHERE id = $1`, [id]);
+        const r = await db.query(`SELECT count(*)::int n FROM cat.discount_rule_history WHERE rule_id = $1`, [id]);
+        expect(r.rows[0].n).toBe(1);
+      });
+    });
+
+    it('xoá quy định (chỉ còn qua xoá NHÓM sản phẩm) thì lịch sử đi theo, không mồ côi', async () => {
+      await inRollback(db, async () => {
+        const g = await mkGroup(db);
+        const id = await mkRule(db, { groupId: g });
+        await ghi(db, id, 'TAO');
+        await db.query(`DELETE FROM cat.product_group WHERE id = $1`, [g]);
+        const r = await db.query(`SELECT count(*)::int n FROM cat.discount_rule_history WHERE rule_id = $1`, [id]);
+        expect(r.rows[0].n).toBe(0);
+      });
+    });
+
+    it('`stt` tăng đơn điệu kể cả trong MỘT transaction — nó phân xử thứ tự, không phải `changed_at`', async () => {
+      await inRollback(db, async () => {
+        const id = await mkRule(db);
+        await ghi(db, id, 'TAO');
+        await ghi(db, id, 'SUA');
+        const r = await db.query<{ stt: string; changed_at: Date; action: string }>(
+          `SELECT stt::text, changed_at, action FROM cat.discount_rule_history WHERE rule_id = $1 ORDER BY stt`,
+          [id],
+        );
+        expect(r.rows.map((x) => x.action)).toEqual(['TAO', 'SUA']);
+        expect(BigInt(r.rows[1]!.stt)).toBeGreaterThan(BigInt(r.rows[0]!.stt));
+        // Cùng transaction ⇒ `now()` giống hệt nhau: nếu xếp theo giờ thì hai dòng không phân xử được.
+        expect(r.rows[0]!.changed_at.getTime()).toBe(r.rows[1]!.changed_at.getTime());
+      });
+    });
   });
 });

@@ -4975,3 +4975,12 @@ svg.bd-nho { width: 62px; margin: 0; }
   .bang-xuat-xem-truoc th { white-space: normal; }
   .bang-xuat-xem-truoc th, .bang-xuat-xem-truoc td { padding-inline: var(--k2); }
 }
+
+/* `0289` — quy định chiết khấu đã vô hiệu hoá: các ô dữ liệu lùi lại, nhưng ô THAO TÁC không mờ.
+   `opacity` của ô cha nhân lên mọi thứ bên trong (bài học `0228`), nên nút *Mở lại* mà nằm trong ô
+   mờ thì đọc như một nút đã tắt — đúng thứ làm dòng này thoát khỏi trạng thái tắt. */
+.dong-quy-dinh-tat > td:not(.o-thao-tac-re-chuot) { opacity: 0.55; }
+
+/* Danh sách ngắn trong ô bảng (lịch sử quy định, `0289`): không chấm đầu dòng, không thụt lề. */
+.ds-gon { margin: 0; padding: 0; list-style: none; }
+.ds-gon > li { margin: 0; }

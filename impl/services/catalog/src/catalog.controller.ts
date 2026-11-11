@@ -284,16 +284,27 @@ export class CatalogController {
   listRules(
     @Query('groupCode') groupCode?: string,
     @Query('customerType') customerType?: string,
+    @Query('status') status?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
     const b = validate(
-      { groupCode: groupCode?.trim() || undefined, customerType: customerType?.trim() || undefined },
-      { groupCode: opt(str(1, 60)), customerType: opt(oneOf('1', '2', '3')) },
+      {
+        groupCode: groupCode?.trim() || undefined,
+        customerType: customerType?.trim() || undefined,
+        status: status?.trim() || undefined,
+      },
+      {
+        groupCode: opt(str(1, 60)),
+        customerType: opt(oneOf('1', '2', '3')),
+        // `0289` — vắng mặt = cả quy định đang áp dụng lẫn đã vô hiệu hoá.
+        status: opt(oneOf('active', 'inactive')),
+      },
     );
     return this.rules.list(pageOf({ limit, offset }), {
       groupCode: b.groupCode,
       customerType: b.customerType === undefined ? undefined : Number(b.customerType),
+      status: b.status,
     });
   }
 
@@ -335,15 +346,22 @@ export class CatalogController {
       effectiveFrom: opt(ngayIso()),
       productGroupCode: opt(str(1, 40)),
       customerTypes: opt(danhSach(int(1, 3), 3)),
+      // `0289` — mã MỚI; vắng mặt là giữ nguyên. `str()` tự cắt khoảng trắng nên chuỗi toàn dấu
+      // cách là rỗng và bị chặn ở đây (bẫy `0175`).
+      code: opt(str(1, 40)),
     });
     // `opt()` gộp "vắng" và "rỗng" làm một; ở đây hai thứ khác nghĩa, nên hỏi
     // thân thô xem khoá có được gửi không.
     const gui = (k: string) => (body as Record<string, unknown>)[k] !== undefined;
+    // `0289` — `opt()` coi chuỗi RỖNG là vắng mặt (bẫy `0154`), nên `code: ''` lặng lẽ giữ mã cũ
+    // thay vì báo lỗi. Khoá `code` CÓ MẶT thì phải là một mã thật.
+    if (gui('code')) validate({ code: (body as Record<string, unknown>)['code'] }, { code: str(1, 40) });
     return this.rules.update(
       code,
       {
         thresholdRate2: b.thresholdRate2,
         effectiveFrom: b.effectiveFrom,
+        code: b.code,
         ...(gui('productGroupCode') ? { productGroupCode: b.productGroupCode ?? null } : {}),
         ...(gui('customerTypes') ? { customerTypes: b.customerTypes ?? [] } : {}),
       },
@@ -351,12 +369,30 @@ export class CatalogController {
     );
   }
 
-  /** Xoá một quy định — đòi gõ lại MÃ QUY ĐỊNH (`0036`). Xem `deleteGroup`. */
+  /**
+   * Vô hiệu hoá một quy định — THAY CHO lệnh xoá (`0289`). Đòi gõ lại MÃ như lệnh xoá cũ (`0036`).
+   * Không còn đường xoá nào: hồ sơ đã đóng băng giữ mã của quy định, nên quy định không biến mất.
+   */
   @Roles('QUAN_TRI')
-  @Delete('discount-rules/:code')
-  removeRule(@CurrentUser() me: AuthUser, @Param('code') code: string, @Body() body: unknown) {
+  @Post('discount-rules/:code/deactivate')
+  @HttpCode(200)
+  deactivateRule(@CurrentUser() me: AuthUser, @Param('code') code: string, @Body() body: unknown) {
     const b = validate(body ?? {}, { confirm: opt(str(1, 60)) });
-    return this.rules.remove(code, b.confirm, me.id);
+    return this.rules.voHieuHoa(code, b.confirm, me.id);
+  }
+
+  /** Mở lại một quy định đã vô hiệu hoá. Không đòi gõ lại mã: lùi được bằng một cú bấm. */
+  @Roles('QUAN_TRI')
+  @Post('discount-rules/:code/reactivate')
+  @HttpCode(200)
+  reactivateRule(@CurrentUser() me: AuthUser, @Param('code') code: string) {
+    return this.rules.moLai(code, me.id);
+  }
+
+  /** Lịch sử thay đổi của một quy định (`0289`) — chỉ đọc, ai xem được danh mục đều xem được. */
+  @Get('discount-rules/:code/history')
+  ruleHistory(@Param('code') code: string) {
+    return this.rules.history(code);
   }
 
   @Get('thresholds/resolve')

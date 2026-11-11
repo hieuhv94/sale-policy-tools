@@ -669,7 +669,18 @@ là **đỏ** — vượt ngưỡng là thứ phải xử lý — và dấu `?` 
 Mỗi dòng hồ sơ ghi lại **đúng quy định nào** đã cho ra ngưỡng của nó, và mã ấy hiện thành cột
 **QĐCK** trong bảng dòng sản phẩm — ô trống khi không có quy định nào. Bảng *Quy định chiết khấu*
 có cột **Id** mang cùng mã đó, và **ô tìm kiếm khớp cả mã**: chép mã từ hồ sơ, dán vào ô tìm, ra
-thẳng dòng quy định cần xem. Xoá quy định không xoá dấu vết ấy trong hồ sơ đã lập.
+thẳng dòng quy định cần xem. Mã ghi trên hồ sơ là **chữ đã chụp lúc gửi duyệt**: đổi tên hay vô hiệu hoá
+quy định không viết lại dấu vết ấy trong hồ sơ đã lập.
+
+**Mã quy định là tên, đổi được; quy định không xoá, chỉ vô hiệu hoá; có lịch sử** `sửa 11/11`. Mỗi quy
+định có một **khoá riêng** mà người dùng không thấy; mã (cột *Id*) chỉ là tên của nó nên Quản trị đổi
+được ở hộp *Sửa* — vẫn duy nhất, không phân biệt hoa thường và khoảng trắng thừa, kể cả với quy định đã
+vô hiệu hoá. **Không có lệnh xoá**: quy định có thể được hồ sơ đã đóng băng nhắc tới, nên nó phải còn đó
+để mã ấy tra lại được. Thay vào đó **vô hiệu hoá** (đòi gõ lại mã) — quy định ngừng được chọn khi tra
+ngưỡng cho hồ sơ lập từ lúc đó, hồ sơ đã lập không đổi — và **mở lại** (không đòi gì), có thể bị từ chối
+nếu đã có quy định khác đang áp dụng cùng nhóm, loại khách, ngày hiệu lực. Quy định đã vô hiệu hoá **không
+chiếm phạm vi** nhưng **vẫn giữ chỗ mã**. Mỗi lần tạo · sửa · vô hiệu hoá · mở lại ghi một dòng *Lịch sử
+thay đổi* (giá trị trước và sau), đọc được ở cuối hộp *Sửa*; sửa mà không đổi giá trị nào thì không ghi.
 
 Cột **“Độ cụ thể”** đã **gỡ khỏi bảng** quy định. Nó là con số nội bộ để xếp thứ tự, và bày ra thì
 người đọc phải tự học luật trọng số mới hiểu — trong khi cột *Áp dụng cho* ngay bên cạnh đã
@@ -1281,7 +1292,7 @@ kèm con số thì người đọc phải mở hồ sơ ra, mở danh mục ra r
 | Loại | Sinh ra khi |
 |---|---|
 | `Giá` | Giá bán Công ty của sản phẩm đổi |
-| `Ngưỡng` | Quy định chiết khấu áp cho dòng đó đổi — **ngưỡng khác, hoặc quy định khác dù cùng ngưỡng** `sửa 29/09` (ví dụ sau khi **đổi nhóm sản phẩm**) — **hoặc bị xoá**, khi đó ngưỡng mới là rỗng |
+| `Ngưỡng` | Quy định chiết khấu áp cho dòng đó đổi — **ngưỡng khác, hoặc quy định khác dù cùng ngưỡng** `sửa 29/09` (ví dụ sau khi **đổi nhóm sản phẩm**) — **hoặc bị vô hiệu hoá**, khi đó ngưỡng mới là rỗng (trừ khi còn quy định rộng hơn phủ) |
 | `Sản phẩm` | Sản phẩm **bị vô hiệu hoá**, hoặc **bị xoá** khỏi danh mục |
 
 Loại thứ ba là bổ sung của `17/08`. Trước đó vô hiệu hoá một sản phẩm lọt qua sạch — nó không đổi giá
@@ -3726,7 +3737,7 @@ ai"*, thì *Lịch sử hồ sơ* trong chính hồ sơ kể đủ và họ vẫ
 mục 2.6 từ nay hiểu là toàn quyền đọc **dữ liệu nghiệp vụ**.
 
 **Xoá đối tượng trong danh mục** `17/08` — mọi thao tác phá huỷ đòi **gõ lại mã nghiệp vụ** của
-chính đối tượng ấy: mã nhóm khi xoá nhóm sản phẩm, mã quy định khi xoá quy định chiết khấu, mã vật tư
+chính đối tượng ấy: mã nhóm khi xoá nhóm sản phẩm, mã quy định khi **vô hiệu hoá** quy định chiết khấu (`0289`: quy định không còn đường xoá), mã vật tư
 khi **vô hiệu hoá** sản phẩm (sản phẩm không có đường xoá hẳn, nên vô hiệu hoá là thao tác phá huỷ
 của nó), tên đăng nhập khi vô hiệu hoá tài khoản · dùng **mã nghiệp vụ chứ không dùng uuid**: uuid
 không ai gõ, người dùng sẽ sao chép, mà sao chép cũng phản xạ y như bấm nút · phép kiểm nằm ở **máy
@@ -3866,6 +3877,14 @@ một dòng mang cả tập (đắt) — và **chọn đổi mô hình**, vì m�
 gõ không dấu vẫn ra; Excel danh sách CSBH **bỏ hai cột cấp hồ sơ** *Nhóm sản phẩm* và *Chiết khấu cao nhất* (đã
 có số liệu của riêng từng dòng).
 
+
+**Quy định chiết khấu: mã là tên đổi được · vô hiệu hoá thay xoá · lịch sử thay đổi** (11/11) — mã quy định
+**sửa được** (đảo câu *"mã vẫn không sửa được"* của 12/11 ở trên): mỗi quy định có khoá riêng người dùng không
+thấy, mã chỉ là tên · hồ sơ đã đóng băng **vẫn ghi mã cũ** (chữ đã chụp, như ngưỡng) · **không xoá quy định**,
+chỉ **vô hiệu hoá** — để hồ sơ đã đóng băng không bao giờ nhắc tới một quy định không còn tồn tại — và quy
+định đã vô hiệu hoá **mở lại được** · quy định đã tắt không chiếm phạm vi nhưng giữ chỗ mã · mỗi quy định có
+**lịch sử thay đổi** như sản phẩm có lịch sử giá. Cái giá đã nêu: đổi mã một quy định vẫn làm hồ sơ đang chờ duyệt
+hiện trong khối *Yêu cầu cập nhật* khi tính năng ấy bật (luật `29/09`: mã đổi cũng là lệch).
 
 **Lọc theo tỷ lệ chiết khấu và bản xem trước khi xuất Excel** (12/11) — thêm tiêu chí thứ mười *tỷ lệ chiết khấu*
 (khoảng từ–đến, một đầu cũng được, hai đầu bao gồm) · ý nghĩa là *"có ít nhất một sản phẩm trong khoảng"* · khách
