@@ -22715,3 +22715,10 @@ Khách hàng xem `0286` và nói tô xanh cả ô khi tích *"nhìn không cân 
 ## P330 — Phiên bản `1.4.1`
 
 `VERSION` → `1.4.1` (gói `P328`–`P329`: gọn chữ hai hộp quy định chiết khấu, ô tích loại khách hàng không viền, xếp dọc). Chỉ giao diện: không migration, không tệp triển khai đổi. Dựng ba ảnh (`make anh`) và đẩy thẻ số cùng `-latest` (`make day-anh`) — **thẻ `1.4.0` giữ nguyên trên registry**, không ghi đè. Máy chủ chạy thẻ `-latest` nên chỉ cần `sudo csbh cap-nhat`. Chưa dựng gói tệp nén (không có tệp cài nào đổi). Chưa chạy `make test` đầy đủ.
+
+
+## P331 — `0288` Chụp lại ảnh *Hướng dẫn* của hộp *Thêm quy định chiết khấu* — CHỈ ẢNH
+
+Sau `0286`/`0287` hộp đổi (ghi chú gọn, ô tích loại khách dọc không viền), ảnh `quan-tri/them-quy-dinh.png` còn là hộp cũ. Chụp lại trên `make demo-mau` bằng Chrome không giao diện 1440×900, tích loại 1 và 3, ngưỡng 18 — khớp câu *"tích loại 1 và loại 3 là một quy định"* trong bước. **Chỉ MỘT ảnh bị ảnh hưởng**: `quan-tri/chiet-khau.png` là trang danh sách, không đổi; hộp *Sửa* không có ảnh; chữ hướng dẫn vẫn đúng. Ảnh nằm trong ảnh `csbh-web` nên **muốn tới tay khách phải dựng và đẩy lại ảnh** — chưa làm.
+
+**1245/1245 ca giao diện xanh.**
