@@ -9,6 +9,8 @@
  * mỗi 3 giây tới khi việc xong. Tác tử mất liên lạc thì nút xám VÀ có một dòng chữ nói vì
  * sao — `title` một mình không tới được trình đọc màn hình trên nút `disabled` (`0160`).
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongTai, BieuTuongThung } from '../BieuTuong.js';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { dang, layJson, taiVe, xoa } from '../../lib/api.js';
 import { useBaoLoi } from '../../lib/bao-loi.js';
@@ -194,25 +196,22 @@ export function TheSaoLuu() {
                     <td>{b.coBanSaoNgoai ? <span className="nhan nhan-tot">có</span> : <span className="nhan nhan-thuong">không</span>}</td>
                     <td>
                       <div className="nhom-nut nhom-nut-hang">
-                        <button
-                          type="button"
-                          className="nut nut-nhe"
+                        <NutThaoTac
+                          nhan="Tải"
+                          hinh={<BieuTuongTai />}
                           onClick={() => void taiVe(`/van-hanh/sao-luu/csdl/${b.ten}/tai`, `csbh-sao-luu.backup`).catch(bao)}
-                        >
-                          Tải
-                        </button>
-                        {b.moiNhat ? (
-                          <span className="ghi-chu">mới nhất</span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="nut nut-nhe"
+                        />
+                        {/* Bản mới nhất KHÔNG có nút Xoá (luôn còn ít nhất một bản phục hồi) và cũng không
+                            ghi chữ "mới nhất": dòng đầu bảng xếp theo thời gian, người dùng tự hiểu. */}
+                        {!b.moiNhat && (
+                          <NutThaoTac
+                            nhan="Xoá"
+                            hinh={<BieuTuongThung />}
+                            nguy
                             onClick={() =>
                               moHoi({ loai: 'CSDL', ten: b.ten, nhan: ngayGio(b.luc), coBanSaoNgoai: b.coBanSaoNgoai, co: coTep(b.co) })
                             }
-                          >
-                            Xoá
-                          </button>
+                          />
                         )}
                       </div>
                     </td>
@@ -252,18 +251,15 @@ export function TheSaoLuu() {
                     <td className="so">{coTep(b.chiemThem)}</td>
                     <td>{b.coBanSaoNgoai ? <span className="nhan nhan-tot">có</span> : <span className="nhan nhan-thuong">không</span>}</td>
                     <td>
-                      {b.moiNhat ? (
-                        <span className="ghi-chu">mới nhất</span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="nut nut-nhe"
+                      {!b.moiNhat && (
+                        <NutThaoTac
+                          nhan="Xoá"
+                          hinh={<BieuTuongThung />}
+                          nguy
                           onClick={() =>
                             moHoi({ loai: 'KHO_TEP', ten: b.moc, nhan: ngayGio(b.luc), coBanSaoNgoai: b.coBanSaoNgoai, co: coTep(b.chiemThem) })
                           }
-                        >
-                          Xoá
-                        </button>
+                        />
                       )}
                     </td>
                   </tr>

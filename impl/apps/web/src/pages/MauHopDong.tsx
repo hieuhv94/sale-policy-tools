@@ -16,6 +16,8 @@
  * gắn vào hồ sơ đã ký là sửa chính văn bản đã duyệt. Thêm mẫu mới, vô hiệu mẫu
  * cũ: hồ sơ cũ giữ nguyên bản của nó, hồ sơ mới dùng bản mới.
  */
+import { NutThaoTac } from '../components/NutThaoTac.js';
+import { BieuTuongMat, BieuTuongMoLai, BieuTuongVoHieu } from '../components/BieuTuong.js';
 import { useCallback, useEffect, useState } from 'react';
 import { dang, layJson } from '../lib/api.js';
 import { ngayGio } from '../lib/format.js';
@@ -228,31 +230,22 @@ function MauVanBan({ loai }: { loai: LoaiMau }) {
                         xếp theo thứ tự người dùng thật sự làm: mở ra xem mẫu
                         này là mẫu nào, RỒI mới quyết định có vô hiệu hay không.
                       */}
-                      <button
-                        type="button"
-                        className="nut nut-nhe"
-                        onClick={() => datDangXem(t)}
-                      >
-                        Xem
-                      </button>
+                      <NutThaoTac nhan="Xem" hinh={<BieuTuongMat />} onClick={() => datDangXem(t)} />
                       {voHieu ? (
-                        <button
-                          type="button"
-                          className="nut nut-nhe"
+                        <NutThaoTac
+                          nhan="Dùng lại"
+                          hinh={<BieuTuongMoLai />}
                           disabled={dangChay === t.id}
                           onClick={() => void doiTrangThai(t, 'mo-lai')}
-                        >
-                          Dùng lại
-                        </button>
+                        />
                       ) : (
-                        <button
-                          type="button"
-                          className="nut nut-nhe nut-canh-bao"
+                        <NutThaoTac
+                          nhan="Vô hiệu hoá"
+                          hinh={<BieuTuongVoHieu />}
+                          nguy
                           disabled={dangChay === t.id}
                           onClick={() => datHoiVoHieu(t)}
-                        >
-                          Vô hiệu hoá
-                        </button>
+                        />
                       )}
                     </td>
                   </tr>

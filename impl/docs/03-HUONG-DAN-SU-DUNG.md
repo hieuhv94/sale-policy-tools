@@ -301,6 +301,26 @@ Mục **Hướng dẫn** ở **cuối thanh bên của mọi vai trò**. Mỗi n
   *"đang được biên soạn"* chứ không để trống.
 - Trang này **chỉ đọc**: không gọi máy chủ, nên mở được cả khi hệ thống đang bận.
 
+### Nút biểu tượng ở cột thao tác `mới 11/11`
+
+Ở cột thao tác của các bảng (Người dùng, Văn bản mẫu, Sản phẩm, Nhóm sản phẩm, Chiết khấu, Sao lưu, Tệp
+log, Thư & hàng đợi, Lịch tự động, và bảng sản phẩm của hồ sơ) nút là **biểu tượng**, không còn chữ:
+
+| Biểu tượng | Việc |
+|---|---|
+| Mắt | Xem · Xem chi tiết |
+| Bút | Sửa |
+| Thùng rác | Xoá |
+| Vòng tròn gạch chéo | Vô hiệu hoá |
+| Mũi tên quay lại | Mở lại · Dùng lại · Kích hoạt lại · Thêm lại |
+| Mũi tên xuống | Tải |
+| Máy bay giấy | Gửi lại (thư mời, hoặc thư trong hàng đợi) |
+
+**Rê chuột** vào biểu tượng để xem tên. **Trên điện thoại và máy cảm ứng**, chạm vào biểu tượng thì tên
+hiện ngay cạnh trong chừng hai giây, và việc đó vẫn được làm như bình thường (Xoá và Vô hiệu hoá vẫn
+hỏi xác nhận trước). Ở bảng sản phẩm của hồ sơ, khi màn hình hẹp bảng đổi thành thẻ và nút trong thẻ
+vẫn là **chữ**. Bản sao lưu mới nhất không có nút Xoá, và hàng đó không ghi chữ "mới nhất" nữa.
+
 ### Hộp thoại `sửa 29/09`
 
 Hộp thoại (khung bật lên giữa màn hình — thêm sản phẩm, sửa khách hàng, xác nhận xoá…) **không đóng
@@ -641,6 +661,7 @@ trễ vài giây so với thực tế; riêng danh sách *Việc của tôi* th�
   đoạn cuối của nó mở đầu bằng *Thành phố*, *Tỉnh* hay *TP*. Điền nốt ở lượt sửa tiếp theo — ô ấy
   bắt buộc nên không lưu được khi còn trống.
 - **Nhãn ô Tỉnh/Thành phố** `sửa 12/11` đọc *Tỉnh/Thành phố (theo phân cách hành chính cũ)* — nói thẳng danh sách là 63 đơn vị trước sáp nhập.
+  Từ `11/11` phần **trong ngoặc đơn** của hai nhãn này — *(theo phân cách hành chính cũ)* ở ô Tỉnh/Thành phố và *(theo đăng ký kinh doanh)* ở ô Số nhà, Phường xã — hiện **đậm và màu đỏ** để không bị đọc lướt.
 - **Tỉnh/Thành phố là ô CHỌN, không gõ tay** `sửa 19/09` — bấm vào ô là sổ xuống **63 tỉnh, thành
   phố theo danh sách CŨ**, xếp A–Z. **Gõ để tìm** `sửa 12/11`: bấm vào ô rồi gõ vài chữ, danh sách thu hẹp ngay — gõ **không dấu** (*ha noi*) vẫn ra *Hà Nội*. Chữ gõ chỉ để tìm, không bao giờ thành giá trị: phải chọn một tên trong danh sách. Bàn phím: ↑ ↓ di chuyển, Enter chọn, Esc đóng danh sách.
   > Danh sách cũ chứ không phải 34 đơn vị sau sáp nhập: ô này khai địa chỉ **theo giấy đăng ký kinh
@@ -2783,7 +2804,7 @@ nó, nên quy định phải còn đó để mã ấy tra lại được. Thay v
 nhóm sản phẩm, loại khách hàng, ngưỡng, ngày hiệu lực). Sửa mà không đổi giá trị nào thì không ghi
 dòng nào. Quy định có từ trước có sẵn một dòng *Tạo quy định* mang trạng thái lúc bản mới được cài.
 
-**Cột Id và hai ô lọc.** Mã hiện ở cột *Id*. Phía trên bảng có **hai ô chọn** — *Nhóm sản phẩm* và
+**Cột Id và hai ô lọc.** Mã hiện ở cột *Id*, chữ **đậm, cỡ bằng cả bảng, màu chữ chính** `sửa 11/11` (trước đây nhỏ và xám nhạt nên dễ bị đọc lướt). Phía trên bảng có **hai ô chọn** — *Nhóm sản phẩm* và
 *Loại khách hàng* — thay cho ô gõ tự do trước đây.
 
 Hai ô ấy **giữ lại cả quy định chung**: chọn nhóm SUA thì danh sách gồm cả dòng riêng của SUA lẫn

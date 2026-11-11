@@ -5,6 +5,8 @@
  * Không có dòng chú thích kiểu *"dòng đỏ khi quá một chu kỳ…"* (chốt 05/11) — nhãn kết quả
  * tự nói lên.
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongBut, BieuTuongMat } from '../BieuTuong.js';
 import { useState } from 'react';
 import { ngayGio } from '../../lib/format.js';
 import { GIU_TOI_DA, NHAN_VIEC, moTaLich, type DongLich, type LanChay, type Viec } from '../../lib/van-hanh.js';
@@ -64,9 +66,7 @@ export function TheLichTuDong() {
                         <NhanKetQua kq={d.lanGanNhat?.ketQua} />
                       </td>
                       <td>
-                        <button type="button" className="nut nut-nhe" onClick={() => datSua(d)}>
-                          Sửa
-                        </button>
+                        <NutThaoTac nhan="Sửa" hinh={<BieuTuongBut />} onClick={() => datSua(d)} />
                       </td>
                     </tr>
                   );
@@ -122,9 +122,7 @@ export function TheLichTuDong() {
                     </td>
                     <td>
                       {l.chiTiet && (
-                        <button type="button" className="nut nut-nhe" onClick={() => datDauRa(l)}>
-                          Xem chi tiết
-                        </button>
+                        <NutThaoTac nhan="Xem chi tiết" hinh={<BieuTuongMat />} onClick={() => datDauRa(l)} />
                       )}
                     </td>
                   </tr>

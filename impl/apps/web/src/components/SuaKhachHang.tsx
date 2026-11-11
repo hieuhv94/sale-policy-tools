@@ -550,7 +550,7 @@ export function BieuMauKhachHang({
           duyệt tự chọn mục đầu tiên — biểu mẫu lập mới sẽ mở ra với *An Giang*
           đã điền sẵn, và người dùng không đọc kỹ sẽ lưu đúng cái tên ấy.
         */}
-        <Truong id="kh-tinh" nhan="Tỉnh/Thành phố (theo phân cách hành chính cũ)" bắtBuộc>
+        <Truong id="kh-tinh" nhan="Tỉnh/Thành phố" chuThich="(theo phân cách hành chính cũ)" bắtBuộc>
           {(p) => (
             <ChonCoGo
               {...p}
@@ -567,7 +567,7 @@ export function BieuMauKhachHang({
             />
           )}
         </Truong>
-        <Truong id="kh-so-nha" nhan="Số nhà, Phường xã (theo đăng ký kinh doanh)" bắtBuộc>
+        <Truong id="kh-so-nha" nhan="Số nhà, Phường xã" chuThich="(theo đăng ký kinh doanh)" bắtBuộc>
           {(p) => (
             <input
               {...p}

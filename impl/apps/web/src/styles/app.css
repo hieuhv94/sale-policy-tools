@@ -4984,3 +4984,39 @@ svg.bd-nho { width: 62px; margin: 0; }
 /* Danh sách ngắn trong ô bảng (lịch sử quy định, `0289`): không chấm đầu dòng, không thụt lề. */
 .ds-gon { margin: 0; padding: 0; list-style: none; }
 .ds-gon > li { margin: 0; }
+
+/* `0291` — chú thích khi CHẠM một nút biểu tượng ở cột thao tác (NutDong). Cảm ứng không rê chuột
+   được nên `title` không bao giờ hiện. `position: fixed` + portal vào body: đặt trong ô bảng thì khung
+   `.khung-cuon` (overflow) cắt mất nó ở dòng đầu và dòng cuối. `z-index` dưới lớp phủ hộp thoại (50):
+   chạm một nút mở hộp thoại thì bong bóng nằm DƯỚI hộp, không đè lên nó. */
+.chu-thich-cham {
+  position: fixed;
+  z-index: 40;
+  transform: translate(-50%, calc(-100% - 6px));
+  max-width: min(18rem, calc(100vw - 16px));
+  padding: var(--k1) var(--k3);
+  border-radius: var(--bo-goc-nho);
+  background: var(--mau-chu);
+  color: var(--mau-nen);
+  font-size: var(--chu-nho, 0.8125rem);
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--bong-menu);
+}
+.chu-thich-cham-duoi { transform: translate(-50%, 6px); }
+
+/* `0292` — cột Id của bảng Quy định chiết khấu: cùng cỡ chữ với cả bảng, màu chữ chính, đậm vừa. Mã
+   là thứ người dùng tìm, chép và đối chiếu với cột QĐCK của hồ sơ — 12px xám nhạt (`.ma-quy-dinh`)
+   bị đọc lướt. CHỈ ô này: chính `.ma-quy-dinh` còn nằm trong dấu `?` của hồ sơ, nơi cỡ nhỏ là chủ ý. */
+.ma-quy-dinh.ma-quy-dinh-bang {
+  font-size: var(--chu-thuong);
+  font-weight: 600;
+  color: var(--mau-chu);
+}
+
+/* `0292` — phần trong ngoặc đơn của nhãn ô (Truong `chuThich`): đậm và đỏ, màu lỗi của phần mềm. */
+.truong label .chu-thich-nhan {
+  color: var(--mau-loi);
+  font-weight: 700;
+}

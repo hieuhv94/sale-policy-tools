@@ -22763,3 +22763,24 @@ Ba yêu cầu cùng một câu chuyện. `0024` biến mã thành khoá chính n
 **Phá lại:** so mã thay khoá → 3 đỏ; so khoá khi chỉ một vế có → 3 đỏ; bỏ chép khoá ở phiên bản mới → 1 đỏ; `lamMoiDong` không ghi khoá mới → 1 đỏ.
 
 **3688/3688 xanh** (`make test` đầy đủ; ca đếm migration sửa rồi chạy lại riêng, 4/4).
+
+
+## P334 — `0291` Nút ở cột thao tác của các bảng đổi sang biểu tượng — CHỈ FRONTEND
+
+Khách hàng: *"đổi hết thành biểu tượng ở các bảng"*, *Gửi lại thư mời* cũng đổi (chú thích rút còn *Gửi lại*), trên điện thoại chạm vào biểu tượng thì hiện chú thích, và bỏ chữ *mới nhất* cạnh nút Tải ở bảng Sao lưu. Mockup duyệt trước: https://claude.ai/artifact/L3H4BALERQx53pn75ZS8rt.
+
+**`NutThaoTac`** (`components/NutThaoTac.tsx`) — một component cho mười bảng (Người dùng · Văn bản mẫu · Sản phẩm · Nhóm sản phẩm · Chiết khấu · Sao lưu · Tệp log · Thư & hàng đợi · Lịch tự động · bảng sản phẩm của hồ sơ). Dùng lại lớp `nut-bieu-tuong nut-bt-dong` có sẵn nên kích thước cảm ứng 44px do `app.css` lo, không thêm luật nào. Năm hình mới ở `BieuTuong.tsx` (vô hiệu hoá · mở lại · tải · gửi); *Xem* dùng con mắt sẵn có, *Sửa*/*Xoá* dùng bút/thùng rác. **Tên nút không mất**: `aria-label` giữ nguyên chữ cũ (`tenDayDu` khi chú thích ngắn hơn, vd. *Gửi lại thư mời*), nên mọi `getByRole('button', { name })` cũ chạy tiếp.
+
+**Chú thích khi chạm**: `pointerdown` loại `touch`/`pen` hiện bong bóng ~1,8 giây; chuột dùng `title`. Bong bóng vẽ `position: fixed` qua `createPortal` vì khung `.khung-cuon` cắt mất mọi thứ đặt trong ô bảng ở dòng đầu và dòng cuối. **Chạm không chặn hành động** — chọn có chủ ý thay vì "chạm hai lần" (chậm với việc hằng ngày); hai thao tác nguy hiểm đều đi qua hộp xác nhận ở chỗ gọi. `z-index` 40 dưới lớp phủ hộp thoại (50).
+
+**Tên trùng**: `BangSanPham.tsx` đã có hàm nội bộ `NutDong` (dải nút của một dòng) — bản đầu đặt cùng tên và `tsc` báo thuộc tính lạ; đổi thành `NutThaoTac`.
+
+**Cái giữ nguyên, nói ra**: thẻ điện thoại của bảng sản phẩm hồ sơ vẫn nút chữ (`0267`); nút *Xem chi tiết* của SaoLuu nằm ngoài bảng nên còn chữ (ca quét có ngoại lệ ghi rõ); bản sao lưu mới nhất vẫn không có nút Xoá, chỉ bỏ chữ.
+
+**Test**: `nut-thao-tac.test.tsx` (32 ca: tên nút · chạm/chuột/bút · tự tắt · đếm lại · portal · kẹp mép · hai nút cạnh nhau) và một ca QUÉT MÃ NGUỒN cấm nút chữ quay lại ở chín tệp bảng. jsdom không có `PointerEvent` nên ca chạm phải dựng lớp giả có `pointerType` — thiếu nó cả ca "chuột" lẫn "chạm" đều thấy `undefined`. Ba ca cũ của `nguoi-dung-ui` đọc `textContent` của ô → đọc `aria-label` của nút. Phá lại: bỏ lọc loại con trỏ · bỏ portal · `aria-label` = chú thích → đỏ; **dọn hẹn giờ khi gỡ nút không phá lại được** (React 18 không báo lỗi `setState` sau khi gỡ).
+
+## P335 — `0292` Cột Id của bảng Quy định chiết khấu đậm, to; phần trong ngoặc của hai nhãn địa chỉ đỏ đậm — CHỈ FRONTEND
+
+Mockup duyệt: https://claude.ai/artifact/2DGe6erPA1SVs7ynDDjmFk (khách hàng chọn **đỏ**, thử cam đậm rồi bỏ). Cột Id: `.ma-quy-dinh` 12px xám nhạt → lớp phụ `.ma-quy-dinh-bang` (14px, `--mau-chu`, 600) CHỈ ở ô Id; `.ma-quy-dinh` gốc giữ nguyên vì dấu `?` của hồ sơ dùng nó và cỡ nhỏ ở đó là chủ ý. Nhãn: `Truong` thêm thuộc tính `chuThich` (kèm dấu ngoặc) thay vì tách chuỗi `nhan` theo ngoặc — tách chuỗi sẽ tô đỏ cả đơn vị và "(bắt buộc)". Tên ô cho trình đọc màn hình vẫn đọc liền như cũ. Ca kiểm chốt đủ ba phạm vi: đúng hai nhãn có chú thích đỏ, không nhãn khác bị đỏ nhầm, `.ma-quy-dinh` gốc không đổi. Phá lại bốn lượt, bốn đỏ.
+
+**3732/3732 xanh** (`make test` đầy đủ). **Ảnh *Hướng dẫn* của các bảng trên chụp lại ở chặng sau.**

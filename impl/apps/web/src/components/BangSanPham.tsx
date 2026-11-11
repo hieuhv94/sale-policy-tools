@@ -26,8 +26,9 @@
  * `window.innerWidth` thì xoay ngang điện thoại giữa lúc đang gõ sẽ tháo và dựng
  * lại ô nhập — mất nội dung và mất tiêu điểm (`FE-06`).
  */
+import { NutThaoTac } from './NutThaoTac.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BieuTuongBut, BieuTuongGhiChu, BieuTuongThung } from './BieuTuong.js';
+import { BieuTuongBut, BieuTuongGhiChu, BieuTuongMoLai, BieuTuongThung } from './BieuTuong.js';
 import { ngay, tien, tyLe } from '../lib/format.js';
 import { COT_TRUOC, COT_SAU, NHAN_TRANG_THAI, nhanCpbh } from '../lib/bang-cot.js';
 import {
@@ -740,16 +741,24 @@ function NutDong({
   if (daXoa(d)) {
     return (
       <div className={lop}>
-        {themLaiDong && (
-          <button
-            type="button"
-            className="nut nut-nhe"
-            disabled={dangXoa === d.id}
-            onClick={() => themLaiDong(d.id)}
-          >
-            Thêm lại
-          </button>
-        )}
+        {themLaiDong &&
+          (hang ? (
+            <NutThaoTac
+              nhan="Thêm lại"
+              hinh={<BieuTuongMoLai />}
+              disabled={dangXoa === d.id}
+              onClick={() => themLaiDong(d.id)}
+            />
+          ) : (
+            <button
+              type="button"
+              className="nut nut-nhe"
+              disabled={dangXoa === d.id}
+              onClick={() => themLaiDong(d.id)}
+            >
+              Thêm lại
+            </button>
+          ))}
       </div>
     );
   }
@@ -764,27 +773,17 @@ function NutDong({
     return (
       <div className={lop}>
         {suaDong && (
-          <button
-            type="button"
-            className="nut-bieu-tuong nut-bt-dong"
-            aria-label="Sửa"
-            title="Sửa dòng"
-            onClick={() => suaDong(d)}
-          >
-            <BieuTuongBut />
-          </button>
+          <NutThaoTac nhan="Sửa dòng" tenDayDu="Sửa" hinh={<BieuTuongBut />} onClick={() => suaDong(d)} />
         )}
         {xoaDong && (
-          <button
-            type="button"
-            className="nut-bieu-tuong nut-bt-dong nut-bt-xoa"
-            aria-label="Xoá"
-            title="Xoá dòng"
+          <NutThaoTac
+            nhan="Xoá dòng"
+            tenDayDu="Xoá"
+            hinh={<BieuTuongThung />}
+            nguy
             disabled={dangXoa === d.id}
             onClick={() => xoaDong(d.id)}
-          >
-            <BieuTuongThung />
-          </button>
+          />
         )}
       </div>
     );

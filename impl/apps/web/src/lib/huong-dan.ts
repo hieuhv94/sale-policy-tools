@@ -89,6 +89,7 @@ export const HUONG_DAN_CHUNG: MucChung[] = [
       'Chuông ở thanh trên báo việc mới: số trên chuông là số việc đang chờ bạn xử lý, dấu chấm nghĩa là có tin để bạn biết. Bấm vào một dòng để mở thẳng hồ sơ liên quan.',
       'Giao diện sáng hoặc tối đổi ở menu tài khoản. Trên điện thoại, thanh bên là ngăn kéo mở bằng nút ba gạch.',
       'Các ô chọn có danh sách dài (tỉnh/thành phố, sản phẩm, nhóm sản phẩm, người duyệt…) cho gõ để tìm: bấm vào ô, gõ vài chữ rồi bấm hoặc dùng mũi tên và Enter để chọn. Gõ không dấu cũng ra, ví dụ “ha noi” ra Hà Nội. Esc đóng danh sách. Chữ gõ chỉ để tìm, bạn vẫn phải chọn một mục trong danh sách.',
+      'Ở cột thao tác của các bảng, nút là biểu tượng: mắt là Xem, bút là Sửa, thùng rác là Xoá, vòng tròn gạch chéo là Vô hiệu hoá, mũi tên quay lại là Mở lại hoặc Dùng lại, mũi tên xuống là Tải, máy bay giấy là Gửi lại. Rê chuột vào biểu tượng để xem tên; trên điện thoại, chạm vào biểu tượng thì tên hiện ra ngay cạnh trong chốc lát.',
       'Trong hộp thoại, bấm ra ngoài không đóng hộp. Muốn thoát thì bấm Huỷ, nút × hoặc phím Esc, để không mất dở dang những gì đang gõ.',
     ],
   },

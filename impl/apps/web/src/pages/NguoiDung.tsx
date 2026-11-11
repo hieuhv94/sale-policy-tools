@@ -9,6 +9,8 @@
  * ba thao tác quản trị cho một quan hệ mà nghiệp vụ chỉ nhìn thấy là "TDV này do
  * ai duyệt". Giờ nó là một ô chọn trên chính biểu mẫu tạo TDV.
  */
+import { NutThaoTac } from '../components/NutThaoTac.js';
+import { BieuTuongGui, BieuTuongMat, BieuTuongMoLai, BieuTuongVoHieu } from '../components/BieuTuong.js';
 import { useEffect, useState } from 'react';
 import { dang, layJson, va } from '../lib/api.js';
 import { VAI_TRO, type VaiTro } from '../lib/can.js';
@@ -191,18 +193,13 @@ function TheNguoiDung() {
                 <td>{NHAN_VAI_TRO[u.role] ?? u.role}</td>
                 <td>{trangThaiTaiKhoan(u)}</td>
                 <td className="o-thao-tac o-thao-tac-re-chuot">
-                  <button
-                    type="button"
-                    className="nut nut-nhe"
-                    onClick={() => datMo({ kieu: 'xem', u })}
-                  >
-                    Xem
-                  </button>
+                  <NutThaoTac nhan="Xem" hinh={<BieuTuongMat />} onClick={() => datMo({ kieu: 'xem', u })} />
                 </td>
                 <td className="o-thao-tac o-thao-tac-re-chuot">
-                    <button
-                      type="button"
-                      className={u.isActive ? 'nut nut-canh-bao' : 'nut nut-nhe'}
+                    <NutThaoTac
+                      nhan={u.isActive ? 'Vô hiệu hoá' : 'Kích hoạt lại'}
+                      hinh={u.isActive ? <BieuTuongVoHieu /> : <BieuTuongMoLai />}
+                      nguy={u.isActive}
                       disabled={dangChay === u.id}
                       onClick={() => {
                         // Vô hiệu hoá là thao tác đá người khác ra khỏi hệ
@@ -224,9 +221,7 @@ function TheNguoiDung() {
                           }),
                         );
                       }}
-                    >
-                      {u.isActive ? 'Vô hiệu hoá' : 'Kích hoạt lại'}
-                    </button>
+                    />
                 </td>
                 <td className="o-thao-tac o-thao-tac-re-chuot">
                   {/*
@@ -237,14 +232,13 @@ function TheNguoiDung() {
                     *Xem* và *Vô hiệu hoá*, hai nút người quản trị dùng nhiều nhất.
                   */}
                   {u.activatedAt === null && (
-                    <button
-                      type="button"
-                      className="nut nut-nhe"
+                    <NutThaoTac
+                      nhan="Gửi lại"
+                      tenDayDu="Gửi lại thư mời"
+                      hinh={<BieuTuongGui />}
                       disabled={dangChay === u.id}
                       onClick={() => datHoi({ u, viec: 'moi' })}
-                    >
-                      Gửi lại thư mời
-                    </button>
+                    />
                   )}
                 </td>
               </tr>

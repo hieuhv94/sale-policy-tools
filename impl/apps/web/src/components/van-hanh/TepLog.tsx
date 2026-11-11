@@ -6,6 +6,8 @@
  * phép bày mã tra cứu (`loi.test.tsx` miễn đúng hai tệp này, `0244`). Bấm một mã là mở
  * Nhật ký lọc đúng mã ấy.
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongTai, BieuTuongThung } from '../BieuTuong.js';
 import { useState } from 'react';
 import { layJson, taiVe, xoa } from '../../lib/api.js';
 import { useBaoLoi } from '../../lib/bao-loi.js';
@@ -206,16 +208,17 @@ export function TheTepLog() {
                         <td className="so">{coTep(t.co)}</td>
                         <td>
                           <div className="nhom-nut nhom-nut-hang">
-                            <button
-                              type="button"
-                              className="nut nut-nhe"
+                            <NutThaoTac
+                              nhan="Tải"
+                              hinh={<BieuTuongTai />}
                               onClick={() => void taiVe(`/van-hanh/logs/${t.ten}/tai`, t.ten).catch(bao)}
-                            >
-                              Tải
-                            </button>
-                            <button type="button" className="nut nut-nhe" onClick={() => datHoi({ ten: t.ten, co: t.co })}>
-                              Xoá
-                            </button>
+                            />
+                            <NutThaoTac
+                              nhan="Xoá"
+                              hinh={<BieuTuongThung />}
+                              nguy
+                              onClick={() => datHoi({ ten: t.ten, co: t.co })}
+                            />
                           </div>
                         </td>
                       </tr>

@@ -7,6 +7,8 @@
  * việc này **không có màn hình nào**; trang tổng quan hiện con số thư hỏng từ P10 và giờ
  * dẫn tới đây.
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongGui } from '../BieuTuong.js';
 import { useEffect, useState } from 'react';
 import { dang, dat, layJson } from '../../lib/api.js';
 import { ngayGio } from '../../lib/format.js';
@@ -303,14 +305,13 @@ function ThuHongChuaXuLy() {
                       hiện gì, và đó là đúng: không còn việc để làm ở dòng ấy. */}
                   <td className="o-thao-tac-re-chuot">
                     {t.resolvedAt === null && (
-                      <button
-                        type="button"
-                        className="nut nut-nhe"
+                      <NutThaoTac
+                        nhan={dangChay === t.id ? 'Đang gửi…' : 'Gửi lại'}
+                        tenDayDu="Gửi lại"
+                        hinh={<BieuTuongGui />}
                         disabled={dangChay === t.id}
                         onClick={() => datHoiGui(t)}
-                      >
-                        {dangChay === t.id ? 'Đang gửi…' : 'Gửi lại'}
-                      </button>
+                      />
                     )}
                   </td>
                 </tr>

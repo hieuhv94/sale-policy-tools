@@ -6,6 +6,8 @@
  * KHÔNG ở tương lai (`CAT-05`). Nên màn hình không có ô "sửa giá"; nó có nút
  * "Đặt giá mới", và bảng lịch sử để thấy giá nào áp dụng từ bao giờ.
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongBut } from '../BieuTuong.js';
 import { useEffect, useState } from 'react';
 import { dang, guiTep, layJson, taiVe, va } from '../../lib/api.js';
 import { homNayVN, ngay, ngayGio, tien } from '../../lib/format.js';
@@ -175,9 +177,7 @@ export function TheSanPham({ nhom }: { nhom: NhomSanPham[] }) {
                     {/* Chỉ còn MỘT nút (`0123`). Giá sửa ngay trong hộp thoại
                         Sửa, nên một nút riêng cho nó là chia đôi cùng một việc
                         thành hai chỗ bấm. */}
-                    <button type="button" className="nut nut-nhe" onClick={() => datMo({ kieu: 'sua', sp: s })}>
-                      Sửa
-                    </button>
+                    <NutThaoTac nhan="Sửa" hinh={<BieuTuongBut />} onClick={() => datMo({ kieu: 'sua', sp: s })} />
                   </td>
                 </tr>
               ))}

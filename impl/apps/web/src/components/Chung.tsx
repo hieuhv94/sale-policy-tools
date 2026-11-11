@@ -264,6 +264,7 @@ export function ChuThichBatBuoc() {
 
 export function Truong({
   nhan,
+  chuThich,
   bắtBuộc,
   donVi,
   loi,
@@ -271,6 +272,13 @@ export function Truong({
   id,
 }: {
   nhan: string;
+  /**
+   * Phần trong ngoặc đơn của nhãn (`0292`), vd. *(theo đăng ký kinh doanh)* — viết CẢ dấu ngoặc.
+   * Hiện đậm và đỏ ngay sau tên ô để không bị đọc lướt. Là một thuộc tính riêng chứ không tách
+   * chuỗi `nhan` theo dấu ngoặc: tách chuỗi sẽ tô đỏ cả những nhãn có ngoặc vì lý do khác (đơn vị,
+   * "bắt buộc"). Tên ô cho trình đọc màn hình vẫn đọc liền: *nhan + chuThich*.
+   */
+  chuThich?: string | undefined;
   bắtBuộc?: boolean;
   /**
    * Đơn vị của con số, hiện ngay TRÊN ô nhập.
@@ -291,6 +299,7 @@ export function Truong({
       {/* Nhãn gắn ĐÚNG vào ô nhập bằng htmlFor — `FE-34` quét chính chỗ này. */}
       <label htmlFor={id}>
         {nhan}
+        {chuThich && <span className="chu-thich-nhan"> {chuThich}</span>}
         {bắtBuộc && <span className="sao" aria-hidden="true"> *</span>}
         {bắtBuộc && <span className="chi-doc-man-hinh"> (bắt buộc)</span>}
         {donVi && <span className="don-vi"> ({donVi})</span>}

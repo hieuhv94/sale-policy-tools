@@ -307,3 +307,45 @@ export function BieuTuongDangXuat() {
     </Hinh>
   );
 }
+
+/**
+ * Năm biểu tượng cho nút ở cột thao tác của các bảng (`0291`): vô hiệu hoá, mở lại, tải xuống,
+ * gửi lại. *Xem* dùng lại con mắt `BieuTuongMat`, *Sửa* / *Xoá* dùng bút và thùng rác ở trên.
+ * Cùng nét 1,75 và lưới 24 với mọi hình khác trong bộ.
+ */
+export function BieuTuongVoHieu() {
+  return (
+    <Hinh>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6l12.8 12.8" />
+    </Hinh>
+  );
+}
+
+/** Mũi tên quay lại: *Mở lại* · *Dùng lại* · *Kích hoạt lại* · *Thêm lại* — đưa về trạng thái đang dùng. */
+export function BieuTuongMoLai() {
+  return (
+    <Hinh>
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </Hinh>
+  );
+}
+
+export function BieuTuongTai() {
+  return (
+    <Hinh>
+      <path d="M12 4v11M7 11l5 5 5-5M4 20h16" />
+    </Hinh>
+  );
+}
+
+/** Máy bay giấy: *Gửi lại* · *Gửi lại thư mời*. */
+export function BieuTuongGui() {
+  return (
+    <Hinh>
+      <path d="M21 3 10 14" />
+      <path d="M21 3l-7 18-4-7-7-4z" />
+    </Hinh>
+  );
+}

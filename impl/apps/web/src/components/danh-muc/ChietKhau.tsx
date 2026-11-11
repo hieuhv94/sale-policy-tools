@@ -15,6 +15,8 @@
  * cột **Id**: mỗi dòng hồ sơ mang mã của đúng quy định đã cho ra ngưỡng của nó,
  * dán mã ấy vào ô tìm kiếm ở đây là ra thẳng dòng cần xem.
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongBut, BieuTuongMoLai, BieuTuongVoHieu } from '../BieuTuong.js';
 import { useEffect, useState } from 'react';
 import { dang, layJson, va } from '../../lib/api.js';
 import { homNayVN, ngay, ngayGio } from '../../lib/format.js';
@@ -233,7 +235,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
             <tbody>
               {ds.map((q) => (
                 <tr key={q.id} className={q.isActive ? undefined : 'dong-quy-dinh-tat'}>
-                  <td className="ma-quy-dinh">{q.code}</td>
+                  <td className="ma-quy-dinh ma-quy-dinh-bang">{q.code}</td>
                   <td>{phamViChietKhau(q)}</td>
                   <td className="so">{phanTramTuNguong(q.thresholdRate2)}%</td>
                   {/* CHỈ ngày bắt đầu (`0028`). Chữ "– vô thời hạn" lặp lại y
@@ -247,27 +249,22 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
                   {!chiXem && (
                     <td className="o-thao-tac-re-chuot">
                       <div className="nhom-nut nhom-nut-gon">
-                        <button type="button" className="nut nut-nhe" onClick={() => datSua(q)}>
-                          Sửa
-                        </button>
+                        <NutThaoTac nhan="Sửa" hinh={<BieuTuongBut />} onClick={() => datSua(q)} />
                         {q.isActive ? (
-                          <button
-                            type="button"
-                            className="nut nut-canh-bao"
+                          <NutThaoTac
+                            nhan="Vô hiệu hoá"
+                            hinh={<BieuTuongVoHieu />}
+                            nguy
                             disabled={dangDoi === q.code}
                             onClick={() => datHoiTat(q)}
-                          >
-                            Vô hiệu hoá
-                          </button>
+                          />
                         ) : (
-                          <button
-                            type="button"
-                            className="nut nut-nhe"
+                          <NutThaoTac
+                            nhan="Mở lại"
+                            hinh={<BieuTuongMoLai />}
                             disabled={dangDoi === q.code}
                             onClick={() => void moLai(q)}
-                          >
-                            Mở lại
-                          </button>
+                          />
                         )}
                       </div>
                     </td>

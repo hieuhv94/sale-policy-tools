@@ -337,7 +337,10 @@ describe('`0255` Sao lưu', () => {
     const b = await bangCsdl();
     const dong = within(b).getAllByRole('row').slice(1);
     expect(within(dong[0]!).queryByRole('button', { name: 'Xoá' })).toBeNull();
-    expect(within(dong[0]!).getByText('mới nhất')).toBeDefined();
+    // `0291` — KHÔNG ghi chữ "mới nhất" cạnh nút Tải nữa (khách hàng: người dùng tự hiểu); dòng đầu
+    // vẫn có nút Tải, chỉ thiếu nút Xoá.
+    expect(within(dong[0]!).queryByText('mới nhất')).toBeNull();
+    expect(within(dong[0]!).getByRole('button', { name: 'Tải' })).toBeDefined();
     expect(within(dong[1]!).getByRole('button', { name: 'Xoá' })).toBeDefined();
     const kho = screen.getByRole('region', { name: 'Bản chụp kho tệp' });
     expect(within(kho).queryByRole('button', { name: 'Tải' })).toBeNull();

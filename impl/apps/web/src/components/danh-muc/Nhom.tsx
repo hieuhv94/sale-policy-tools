@@ -6,6 +6,8 @@
  * sản phẩm mới có thể chèn vào. Cứ gọi và dịch mã lỗi `GROUP_IN_USE` ra câu
  * người dùng đọc được.
  */
+import { NutThaoTac } from '../NutThaoTac.js';
+import { BieuTuongThung } from '../BieuTuong.js';
 import { useState } from 'react';
 import { dang, xoa } from '../../lib/api.js';
 import { LoiApi } from '../../lib/api.js';
@@ -84,14 +86,13 @@ export function TheNhom({ nhom, taiLai }: { nhom: NhomSanPham[]; taiLai: () => v
                   <td className="ma-phu">{n.code}</td>
                   <td>{n.name}</td>
                   <td className="o-thao-tac-re-chuot">
-                    <button
-                      type="button"
-                      className="nut nut-canh-bao"
+                    <NutThaoTac
+                      nhan="Xoá"
+                      hinh={<BieuTuongThung />}
+                      nguy
                       disabled={dangXoa === n.id}
                       onClick={() => datHoiXoa(n)}
-                    >
-                      Xoá
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}

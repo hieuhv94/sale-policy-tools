@@ -67,6 +67,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * `0291` — nút ở cột thao tác là BIỂU TƯỢNG, không còn chữ trong ô: tên của ô là `aria-label` của nút
+ * nằm trong nó. Ô không có nút thì tên là chuỗi rỗng, đúng như khi nó rỗng chữ.
+ */
+const tenNut = (td: Element | undefined) => td?.querySelector('button')?.getAttribute('aria-label') ?? '';
+
 describe('`0070` cột thao tác thẳng hàng', () => {
   it('mỗi dòng có ĐÚNG ba ô thao tác, kể cả dòng thiếu nút', async () => {
     await bay();
@@ -81,13 +87,14 @@ describe('`0070` cột thao tác thẳng hàng', () => {
     await bay();
     const cot = (i: number) =>
       [...document.querySelectorAll('tbody tr')].map(
-        (tr) => tr.querySelectorAll('td.o-thao-tac')[i]?.textContent?.trim() ?? '',
+        (tr) => tenNut(tr.querySelectorAll('td.o-thao-tac')[i]),
       );
 
     expect(cot(0).every((t) => t === 'Xem')).toBe(true);
     // `0236` — *Vô hiệu hoá* NGAY SAU *Xem*, không ô nào chen giữa.
     expect(cot(1).every((t) => t === 'Vô hiệu hoá' || t === 'Kích hoạt lại')).toBe(true);
     // Ô TRỐNG vẫn giữ chỗ — đó là cả điểm của việc tách cột — và nó đứng CUỐI.
+    // `0291` — chú thích rút ngắn thành *Gửi lại*, nhưng TÊN cho trình đọc màn hình vẫn đủ chữ.
     expect(cot(2).every((t) => t === '' || t === 'Gửi lại thư mời')).toBe(true);
     // Và phải CÓ một ô trống ở cột ấy, nếu không ca này chẳng kiểm gì cả.
     expect(cot(2).some((t) => t === '')).toBe(true);
@@ -98,8 +105,8 @@ describe('`0070` cột thao tác thẳng hàng', () => {
     // ô không mang lớp `o-thao-tac`) là đúng cái khách hàng vừa bảo bỏ.
     await bay();
     for (const tr of document.querySelectorAll('tbody tr')) {
-      const xem = [...tr.querySelectorAll('td')].find((td) => td.textContent?.trim() === 'Xem')!;
-      expect(xem.nextElementSibling?.textContent?.trim()).toMatch(/^(Vô hiệu hoá|Kích hoạt lại)$/);
+      const xem = [...tr.querySelectorAll('td')].find((td) => tenNut(td) === 'Xem')!;
+      expect(tenNut(xem.nextElementSibling ?? undefined)).toMatch(/^(Vô hiệu hoá|Kích hoạt lại)$/);
     }
   });
 
