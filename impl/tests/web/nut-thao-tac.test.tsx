@@ -244,6 +244,7 @@ describe('`0291` các bảng thao tác đều dùng NutThaoTac', () => {
     ['Người dùng', 'pages/NguoiDung.tsx'],
     ['Văn bản mẫu', 'pages/MauHopDong.tsx'],
     ['Sản phẩm', 'components/danh-muc/SanPham.tsx'],
+    ['Sản phẩm (chỉ xem, `0293`)', 'pages/DanhMuc.tsx'],
     ['Nhóm sản phẩm', 'components/danh-muc/Nhom.tsx'],
     ['Chiết khấu', 'components/danh-muc/ChietKhau.tsx'],
     ['Sao lưu', 'components/van-hanh/SaoLuu.tsx'],

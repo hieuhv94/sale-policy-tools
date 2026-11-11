@@ -3053,3 +3053,163 @@ describe('`0289` quy định chiết khấu: đổi mã · vô hiệu hoá · l�
     });
   });
 });
+
+// =============================================================================
+// `0293` — tìm quy định theo MÃ (Id), cùng phép tìm với ô tìm sản phẩm (`0049`).
+// Khớp chuỗi con, bỏ dấu, không phân biệt hoa thường — và khớp cả MÃ ĐÃ TỪNG DÙNG (lấy từ lịch sử):
+// mã trên hồ sơ cũ là chữ đã chụp, nên sau khi một quy định đổi tên, gõ mã cũ vẫn phải ra nó.
+// =============================================================================
+
+describe('`0293` GET /discount-rules?q= tìm theo mã quy định', () => {
+  /** Khai một quy định mã `ma` trên nhóm riêng. */
+  const khai = async (ma: string, over: Record<string, unknown> = {}) => {
+    const { groupCode } = await makeProduct();
+    const r = await post('/catalog/discount-rules', {
+      code: ma,
+      productGroupCode: groupCode,
+      customerTypes: [1],
+      effectiveFrom: '2020-01-01',
+      thresholdRate2: 1500,
+      ...over,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return { ma, groupCode, id: r.body.id as string };
+  };
+  const tim = async (q: string, them = '', token = adminT) =>
+    ((await get(`/catalog/discount-rules?limit=200&q=${encodeURIComponent(q)}${them}`, token)).body.items as {
+      code: string;
+      isActive: boolean;
+    }[]).map((x) => x.code);
+
+  it('khớp CHUỖI CON của mã, không cần gõ đủ', async () => {
+    const dau = code('TIMQ');
+    const { ma } = await khai(`${dau}-SUA-L1`);
+    expect(await tim(dau)).toContain(ma);
+    expect(await tim('SUA-L1')).toContain(ma);
+    expect(await tim(`${dau}-SUA-L1`)).toContain(ma);
+  });
+
+  it('KHÔNG phân biệt hoa thường', async () => {
+    const { ma } = await khai(code('TimHoa'));
+    expect(await tim(ma.toLowerCase())).toContain(ma);
+    expect(await tim(ma.toUpperCase())).toContain(ma);
+  });
+
+  it('bỏ dấu tiếng Việt: mã có dấu tìm được bằng chữ không dấu và ngược lại', async () => {
+    const goc = code('Sữa');
+    const { ma } = await khai(`${goc}-ĐẶC-BIỆT`);
+    expect(await tim('dac-biet')).toContain(ma);
+    expect(await tim('ĐẶC-BIỆT')).toContain(ma);
+  });
+
+  it('mã không chứa chuỗi thì KHÔNG ra', async () => {
+    const { ma } = await khai(code('TimKhong'));
+    expect(await tim('khong-co-chuoi-nay-dau-xyz')).not.toContain(ma);
+    expect(await tim('khong-co-chuoi-nay-dau-xyz')).toEqual([]);
+  });
+
+  it('chuỗi rỗng hoặc toàn dấu cách KHÔNG phải điều kiện lọc: ra mọi quy định', async () => {
+    const { ma } = await khai(code('TimRong'));
+    expect(await tim('')).toContain(ma);
+    expect(await tim('   ')).toContain(ma);
+  });
+
+  it('`%` và `_` gõ vào là KÝ TỰ THƯỜNG, không phải ký tự đại diện của LIKE', async () => {
+    const { ma } = await khai(code('TimLike'));
+    // `%` mà là đại diện thì khớp mọi mã.
+    expect(await tim('%')).not.toContain(ma);
+    expect(await tim('_')).not.toContain(ma);
+    const co = await khai(`${code('TimDau')}_X`);
+    expect(await tim('_x')).toContain(co.ma);
+  });
+
+  it('khớp cả MÃ CŨ sau khi quy định đổi tên (lấy từ lịch sử), và mã mới cũng ra', async () => {
+    const cu = code('TimCu');
+    const { ma } = await khai(cu);
+    const moi = code('TimMoi');
+    expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi })).status).toBe(200);
+    expect(await tim(cu)).toContain(moi);
+    expect(await tim(moi)).toContain(moi);
+    // Đổi tên hai lần: mã đầu tiên vẫn tìm được.
+    const moi2 = code('TimMoi2');
+    await patch(`/catalog/discount-rules/${moi}`, { thresholdRate2: 1500, code: moi2 });
+    expect(await tim(cu)).toContain(moi2);
+    expect(await tim(moi)).toContain(moi2);
+  });
+
+  it('tìm bằng mã cũ KHÔNG trả quy định khác: mã cũ của A không làm B lọt vào', async () => {
+    const a = await khai(code('TimA'));
+    const b = await khai(code('TimB'));
+    await patch(`/catalog/discount-rules/${a.ma}`, { thresholdRate2: 1500, code: code('TimA-MOI') });
+    const kq = await tim(a.ma);
+    expect(kq).not.toContain(b.ma);
+    expect(kq).toHaveLength(1);
+  });
+
+  it('kết hợp với bộ lọc trạng thái: tìm trong quy định ĐÃ TẮT', async () => {
+    const { ma } = await khai(code('TimTat'));
+    await tat(ma);
+    expect(await tim(ma, '&status=inactive')).toContain(ma);
+    expect(await tim(ma, '&status=active')).not.toContain(ma);
+  });
+
+  it('kết hợp với bộ lọc nhóm và loại khách', async () => {
+    const { ma, groupCode } = await khai(code('TimNhom'), { customerTypes: [1, 3] });
+    expect(await tim(ma, `&groupCode=${groupCode}&customerType=3`)).toContain(ma);
+    expect(await tim(ma, `&groupCode=${groupCode}&customerType=2`)).not.toContain(ma);
+  });
+
+  it('`total` đếm theo bộ lọc, không theo cả bảng', async () => {
+    const dau = code('TimDem');
+    await khai(`${dau}-1`);
+    await khai(`${dau}-2`, { customerTypes: [2] });
+    await khai(code('TimKhacHan'));
+    const r = await get(`/catalog/discount-rules?limit=1&q=${encodeURIComponent(dau)}`);
+    expect(r.body.total).toBe(2);
+    expect(r.body.items).toHaveLength(1);
+  });
+
+  it('chuỗi quá 60 ký tự → 400', async () => {
+    expect((await get(`/catalog/discount-rules?q=${'x'.repeat(61)}`)).status).toBe(400);
+  });
+
+  it('mọi vai trò đăng nhập đều tìm được (chỉ đọc), kể cả TDV; không đăng nhập → 401', async () => {
+    const { ma } = await khai(code('TimQuyen'));
+    expect(await tim(ma, '', tdvT)).toContain(ma);
+    expect((await (await http(app)).get(`/catalog/discount-rules?q=${ma}`)).status).toBe(401);
+  });
+
+  it('đã xoá lịch sử (xoá nhóm kéo theo) thì mã cũ thôi tìm được — không rò sang quy định khác', async () => {
+    const cu = code('TimMat');
+    const { ma } = await khai(cu);
+    const moi = code('TimMat-MOI');
+    await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi });
+    await withAdminDb((c) => c.query(`DELETE FROM cat.discount_rule_history WHERE (truoc->>'code') = $1 OR (sau->>'code') = $1`, [cu]));
+    expect(await tim(cu)).not.toContain(moi);
+    expect(await tim(moi)).toContain(moi);
+  });
+});
+
+describe('`0293` đường đọc của người không phải Quản trị: lịch sử quy định và lịch sử giá sản phẩm', () => {
+  it('TDV đọc được GET /discount-rules/:code/history và /products/:id/prices (chỉ đọc)', async () => {
+    const { groupCode } = await makeProduct();
+    const ma = code('XemQ');
+    await post('/catalog/discount-rules', { code: ma, productGroupCode: groupCode, customerTypes: [1], effectiveFrom: '2020-01-01', thresholdRate2: 1500 });
+    const sp = await post('/catalog/products', { code: code('P'), name: 'SP xem', groupCode, price: '100000' });
+    expect((await get(`/catalog/discount-rules/${ma}/history`, tdvT)).status).toBe(200);
+    const gia = await get(`/catalog/products/${sp.body.id}/prices`, tdvT);
+    expect(gia.status).toBe(200);
+    expect((gia.body as unknown[]).length).toBeGreaterThan(0);
+  });
+
+  it('…nhưng KHÔNG ghi được gì: sửa · tắt · mở lại quy định, sửa sản phẩm đều 403', async () => {
+    const { groupCode } = await makeProduct();
+    const ma = code('XemGhi');
+    await post('/catalog/discount-rules', { code: ma, productGroupCode: groupCode, customerTypes: [1], effectiveFrom: '2020-01-01', thresholdRate2: 1500 });
+    const sp = await post('/catalog/products', { code: code('P'), name: 'SP xem', groupCode, price: '100000' });
+    expect((await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1 }, tdvT)).status).toBe(403);
+    expect((await tat(ma, tdvT)).status).toBe(403);
+    expect((await mo(ma, tdvT)).status).toBe(403);
+    expect((await patch(`/catalog/products/${sp.body.id}`, { name: 'x', confirm: sp.body.code }, tdvT)).status).toBe(403);
+  });
+});

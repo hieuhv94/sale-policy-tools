@@ -505,6 +505,39 @@ function HopThoaiSua({
  * CHỈ ĐỌC. Đường ghi duy nhất là ô *Giá bán Công ty* ở trên, và nó luôn ghi cho
  * ngày hôm nay — nên bảng này không có nút nào.
  */
+/**
+ * Hộp XEM một sản phẩm cho người không phải Quản trị (`0293`): thông tin cộng lịch sử giá, CHỈ ĐỌC.
+ *
+ * Cùng `LichSuGia` với hộp Sửa của Quản trị — một bản, nên hai bên không thể kể hai lịch sử khác nhau.
+ * Đường `/products/:id/prices` không gắn `@Roles`, nên vai trò nào đăng nhập cũng đọc được.
+ */
+export function HopThoaiXemSanPham({ sp, dong }: { sp: SanPham; dong: () => void }) {
+  return (
+    <HopThoai tieuDe={`Sản phẩm ${sp.code}`} dong={dong}>
+      <dl className="bang-doc">
+        <dt>Mã vật tư</dt>
+        <dd className="ma-phu">{sp.code}</dd>
+        <dt>Tên sản phẩm</dt>
+        <dd>{sp.name}</dd>
+        <dt>Nhóm</dt>
+        <dd>{sp.groupCode}</dd>
+        <dt>Giá bán Công ty</dt>
+        <dd className="so">{sp.price === null ? '—' : tien(sp.price)}</dd>
+        <dt>Trạng thái</dt>
+        <dd>
+          <NhanSanPham trangThai={sp.status} />
+        </dd>
+      </dl>
+      <LichSuGia id={sp.id} />
+      <div className="nhom-nut">
+        <button type="button" className="nut nut-nhe" onClick={dong}>
+          Đóng
+        </button>
+      </div>
+    </HopThoai>
+  );
+}
+
 function LichSuGia({ id }: { id: string }) {
   const [ls, datLs] = useState<DongGia[] | null>(null);
   const [loi, datLoi] = useState<unknown>(null);

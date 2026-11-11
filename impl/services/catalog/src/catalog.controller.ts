@@ -285,6 +285,7 @@ export class CatalogController {
     @Query('groupCode') groupCode?: string,
     @Query('customerType') customerType?: string,
     @Query('status') status?: string,
+    @Query('q') q?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
@@ -293,9 +294,12 @@ export class CatalogController {
         groupCode: groupCode?.trim() || undefined,
         customerType: customerType?.trim() || undefined,
         status: status?.trim() || undefined,
+        // Chuỗi rỗng KHÔNG phải điều kiện lọc (cùng bẫy `products`): ô tìm vừa xoá hết gửi `q=`.
+        q: q?.trim() || undefined,
       },
       {
         groupCode: opt(str(1, 60)),
+        q: opt(str(1, 60)),
         customerType: opt(oneOf('1', '2', '3')),
         // `0289` — vắng mặt = cả quy định đang áp dụng lẫn đã vô hiệu hoá.
         status: opt(oneOf('active', 'inactive')),
@@ -305,6 +309,7 @@ export class CatalogController {
       groupCode: b.groupCode,
       customerType: b.customerType === undefined ? undefined : Number(b.customerType),
       status: b.status,
+      q: b.q,
     });
   }
 

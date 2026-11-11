@@ -16,7 +16,7 @@
  * dán mã ấy vào ô tìm kiếm ở đây là ra thẳng dòng cần xem.
  */
 import { NutThaoTac } from '../NutThaoTac.js';
-import { BieuTuongBut, BieuTuongMoLai, BieuTuongVoHieu } from '../BieuTuong.js';
+import { BieuTuongBut, BieuTuongMat, BieuTuongMoLai, BieuTuongVoHieu } from '../BieuTuong.js';
 import { useEffect, useState } from 'react';
 import { dang, layJson, va } from '../../lib/api.js';
 import { homNayVN, ngay, ngayGio } from '../../lib/format.js';
@@ -42,6 +42,7 @@ import {
   HopThoaiXacNhan,
   NhanSanPham,
   ONhapNgay,
+  OTimKiem,
   ONhapPhanTram,
   Trong,
   Truong,
@@ -57,6 +58,10 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
   const [sua, datSua] = useState<QuyDinhChietKhau | null>(null);
   const [dangDoi, datDangDoi] = useState<string | null>(null);
   const [hoiTat, datHoiTat] = useState<QuyDinhChietKhau | null>(null);
+  // `0293` — người không phải Quản trị chỉ XEM: mở hộp thông tin + lịch sử, không sửa được gì.
+  const [xem, datXem] = useState<QuyDinhChietKhau | null>(null);
+  // `0293` — ô tìm theo MÃ quy định, như ô tìm của danh sách sản phẩm (`0049`).
+  const [tim, datTim] = useState('');
   const [locNhom, datLocNhom] = useState('');
   const [locLoai, datLocLoai] = useState('');
   // `0289` — mặc định bày CẢ quy định đã vô hiệu hoá, để chỗ mở lại luôn tìm thấy được.
@@ -75,6 +80,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
    * đúng. Cả hai là cột thật, lọc bằng phép so bằng, chạy trên toàn bảng.
    */
   const truyVan = new URLSearchParams();
+  if (tim.trim() !== '') truyVan.set('q', tim.trim());
   if (locNhom !== '') truyVan.set('groupCode', locNhom);
   if (locLoai !== '') truyVan.set('customerType', locLoai);
   if (locTrangThai !== '') truyVan.set('status', locTrangThai);
@@ -90,7 +96,7 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
     taiLai,
   } = useTrangMay<QuyDinhChietKhau>(`/catalog/discount-rules${duoi ? `?${duoi}` : ''}`);
 
-  const dangLoc = locNhom !== '' || locLoai !== '' || locTrangThai !== '';
+  const dangLoc = tim.trim() !== '' || locNhom !== '' || locLoai !== '' || locTrangThai !== '';
 
   /*
    * KHÔNG CÒN NÚT XOÁ (`0289`). Hồ sơ đã đóng băng giữ mã của quy định, nên quy định không biến
@@ -149,6 +155,14 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
       {loiGo !== null && <BaoLoi loi={loiGo} />}
 
       <div className="hang-tim">
+        <OTimKiem
+          id="tim-quy-dinh"
+          // Nhãn nói ĐÚNG phạm vi tìm (`0049`): theo MÃ, và cả mã đã từng dùng — một ô tìm im lặng về
+          // phạm vi khiến người dùng kết luận sai rằng quy định không tồn tại.
+          nhan="Tìm theo mã quy định (Id)"
+          giaTri={tim}
+          doi={datTim}
+        />
         <Truong id="loc-nhom-ck" nhan="Nhóm sản phẩm">
           {(p) => (
             <ChonCoGo {...p} giaTri={locNhom} doi={datLocNhom} mucRong="— Mọi nhóm —" ds={nhom.map((x) => ({ gia: x.code, nhan: `${x.name} (${x.code})` }))} />
@@ -225,11 +239,9 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
                 {/* Tiêu đề KHÔNG hiện ra mắt (`0132`), nhưng vẫn phải có: một
                     `<th>` rỗng thì trình đọc màn hình đọc ô nút là "cột trống",
                     và người dùng bàn phím không biết mình vừa Tab vào đâu. */}
-                {!chiXem && (
-                  <th>
-                    <span className="chi-doc-man-hinh">Thao tác</span>
-                  </th>
-                )}
+                <th>
+                  <span className="chi-doc-man-hinh">Thao tác</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -246,7 +258,13 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
                   <td>
                     <NhanSanPham trangThai={q.isActive ? 'DANG_AP_DUNG' : 'DA_VO_HIEU_HOA'} />
                   </td>
-                  {!chiXem && (
+                  {chiXem ? (
+                    <td className="o-thao-tac-re-chuot">
+                      <div className="nhom-nut nhom-nut-gon">
+                        <NutThaoTac nhan="Xem" hinh={<BieuTuongMat />} onClick={() => datXem(q)} />
+                      </div>
+                    </td>
+                  ) : (
                     <td className="o-thao-tac-re-chuot">
                       <div className="nhom-nut nhom-nut-gon">
                         <NutThaoTac nhan="Sửa" hinh={<BieuTuongBut />} onClick={() => datSua(q)} />
@@ -282,6 +300,8 @@ export function TheChietKhau({ nhom, chiXem = false }: { nhom: NhomSanPham[]; ch
         doiTrang={doiTrang}
         nhan="quy định"
       />
+
+      {xem && <HopThoaiXemQuyDinh q={xem} dong={() => datXem(null)} />}
 
       {hoiTat && (
         /* `goLai` — gõ lại MÃ quy định (`0036`). Máy chủ đòi đúng chuỗi ấy
@@ -511,6 +531,38 @@ function HopThoaiSuaQuyDinh({
         </div>
       </form>
       <LichSuQuyDinh ma={q.code} />
+    </HopThoai>
+  );
+}
+
+/**
+ * Hộp XEM một quy định cho người không phải Quản trị (`0293`): thông tin cộng lịch sử thay đổi,
+ * CHỈ ĐỌC. Không có ô nhập, không có nút ghi — chỉ *Đóng*. Máy chủ cũng không mở đường ghi nào cho
+ * họ (`@Roles('QUAN_TRI')`), nên đây là hình thức của một quyền đã có ở máy chủ, không phải chốt chặn.
+ */
+function HopThoaiXemQuyDinh({ q, dong }: { q: QuyDinhChietKhau; dong: () => void }) {
+  return (
+    <HopThoai tieuDe={`Quy định ${q.code}`} dong={dong}>
+      <dl className="bang-doc">
+        <dt>Mã quy định</dt>
+        <dd className="ma-quy-dinh ma-quy-dinh-bang">{q.code}</dd>
+        <dt>Áp dụng cho</dt>
+        <dd>{phamViChietKhau(q)}</dd>
+        <dt>Ngưỡng chiết khấu</dt>
+        <dd>{phanTramTuNguong(q.thresholdRate2)}%</dd>
+        <dt>Hiệu lực từ</dt>
+        <dd>{ngay(q.effectiveFrom)}</dd>
+        <dt>Trạng thái</dt>
+        <dd>
+          <NhanSanPham trangThai={q.isActive ? 'DANG_AP_DUNG' : 'DA_VO_HIEU_HOA'} />
+        </dd>
+      </dl>
+      <LichSuQuyDinh ma={q.code} />
+      <div className="nhom-nut">
+        <button type="button" className="nut nut-nhe" onClick={dong}>
+          Đóng
+        </button>
+      </div>
     </HopThoai>
   );
 }

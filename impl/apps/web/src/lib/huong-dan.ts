@@ -397,6 +397,7 @@ const TDV: HuongDanVaiTro = {
           tieuDe: 'Tra khi lập hồ sơ',
           noiDung: [
             'Hai trang này chỉ để xem. Bạn tra giá bán Công ty của sản phẩm và ngưỡng chiết khấu áp cho từng loại khách hàng. Muốn đổi danh mục thì nhờ Quản trị hệ thống.',
+            'Ở mỗi dòng của hai bảng có biểu tượng con mắt: bấm vào để xem chi tiết một sản phẩm (kèm lịch sử giá) hoặc một quy định (kèm lịch sử thay đổi), chỉ để đọc. Ô tìm ở trang Chiết khấu tìm theo mã quy định, kể cả mã đã đổi tên.',
             'Lịch sử giá cho biết giá đã đổi lúc nào; nhãn Đang áp dụng đánh dấu dòng giá hiện hành.',
           ],
           anh: ANH('tdv/san-pham.png', 'Trang Sản phẩm.'),
@@ -662,6 +663,7 @@ const TBP: HuongDanVaiTro = {
           tieuDe: 'Tra khi duyệt',
           noiDung: [
             'Hai trang này chỉ để xem. Khi một dòng vượt ngưỡng, bạn mở Chiết khấu để đọc quy định đang áp dụng cho nhóm sản phẩm và loại khách hàng đó.',
+            'Ở mỗi dòng của hai bảng có biểu tượng con mắt: bấm vào để xem chi tiết một sản phẩm (kèm lịch sử giá) hoặc một quy định (kèm lịch sử thay đổi), chỉ để đọc. Ô tìm ở trang Chiết khấu tìm theo mã quy định, kể cả mã đã đổi tên.',
             'Muốn đổi danh mục hoặc quy định thì nhờ Quản trị hệ thống.',
           ],
         },
@@ -955,6 +957,7 @@ const KE_TOAN: HuongDanVaiTro = {
           tieuDe: 'Tra khi tiếp nhận',
           noiDung: [
             'Hai trang này chỉ để xem. Khi một dòng vượt ngưỡng, bạn mở Chiết khấu để đọc quy định đang áp dụng cho nhóm sản phẩm và loại khách hàng đó.',
+            'Ở mỗi dòng của hai bảng có biểu tượng con mắt: bấm vào để xem chi tiết một sản phẩm (kèm lịch sử giá) hoặc một quy định (kèm lịch sử thay đổi), chỉ để đọc. Ô tìm ở trang Chiết khấu tìm theo mã quy định, kể cả mã đã đổi tên.',
             'Muốn đổi danh mục hoặc quy định thì nhờ Quản trị hệ thống.',
           ],
         },
@@ -1256,6 +1259,7 @@ const SALE_ADMIN: HuongDanVaiTro = {
           tieuDe: 'Tra cứu',
           noiDung: [
             'Hai trang này chỉ để xem. Muốn đổi danh mục hoặc quy định thì nhờ Quản trị hệ thống.',
+            'Ở mỗi dòng của hai bảng có biểu tượng con mắt: bấm vào để xem chi tiết một sản phẩm (kèm lịch sử giá) hoặc một quy định (kèm lịch sử thay đổi), chỉ để đọc. Ô tìm ở trang Chiết khấu tìm theo mã quy định, kể cả mã đã đổi tên.',
           ],
         },
       ],
@@ -1437,6 +1441,7 @@ const BAN_LANH_DAO: HuongDanVaiTro = {
           tieuDe: 'Tra cứu',
           noiDung: [
             'Hai trang này chỉ để xem. Khi cần hiểu vì sao một dòng bị đánh dấu vượt ngưỡng, mở Chiết khấu để đọc quy định áp cho nhóm sản phẩm và loại khách hàng đó.',
+            'Ở mỗi dòng của hai bảng có biểu tượng con mắt: bấm vào để xem chi tiết một sản phẩm (kèm lịch sử giá) hoặc một quy định (kèm lịch sử thay đổi), chỉ để đọc. Ô tìm ở trang Chiết khấu tìm theo mã quy định, kể cả mã đã đổi tên.',
             'Muốn đổi danh mục hoặc quy định thì nhờ Quản trị hệ thống.',
           ],
         },
@@ -1677,7 +1682,7 @@ const QUAN_TRI: HuongDanVaiTro = {
       duong: '/chiet-khau',
       ten: 'Chiết khấu',
       mucDich: 'Khai ngưỡng chiết khấu để cảnh báo khi lập hồ sơ.',
-      khoi: ['Bảng quy định chiết khấu với ba ô lọc: Nhóm sản phẩm, Loại khách hàng và Trạng thái.', 'Nút Thêm quy định, và Sửa, Vô hiệu hoá (hoặc Mở lại) ở mỗi dòng.'],
+      khoi: ['Bảng quy định chiết khấu với ô tìm theo mã (Id) và ba ô lọc: Nhóm sản phẩm, Loại khách hàng và Trạng thái.', 'Nút Thêm quy định, và Sửa, Vô hiệu hoá (hoặc Mở lại) ở mỗi dòng.'],
       chiTiet: true,
       buoc: [
         {
@@ -1709,6 +1714,7 @@ const QUAN_TRI: HuongDanVaiTro = {
         {
           tieuDe: 'Lịch sử thay đổi',
           noiDung: [
+            'Ô Tìm theo mã quy định (Id) ở đầu bảng tìm theo mã, không cần gõ đủ và không cần gõ dấu. Mã quy định từng đổi tên vẫn tìm được bằng tên cũ, nên mã ghi trên hồ sơ cũ luôn dẫn được tới quy định hiện tại.',
             'Cuối hộp Sửa có bảng Lịch sử thay đổi, mới nhất ở trên: mỗi lần tạo, sửa, vô hiệu hoá hay mở lại là một dòng, kèm giờ ghi và những giá trị đã đổi dạng cũ → mới. Bảng chỉ để đọc.',
             'Cần biết mã ghi trên một hồ sơ cũ từng là quy định nào sau khi đã đổi tên thì mở Lịch sử thay đổi của quy định đó: lịch sử đi theo quy định chứ không theo tên, nên liền một mạch qua mọi lần đổi tên.',
           ],

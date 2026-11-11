@@ -27,7 +27,9 @@ import { ChonCoGo } from '../components/ChonCoGo.js';
 import { tien } from '../lib/format.js';
 import { PhanTrang } from '../components/PhanTrang.js';
 import { useTrangMay } from '../lib/phan-trang.js';
-import { TheSanPham } from '../components/danh-muc/SanPham.js';
+import { HopThoaiXemSanPham, TheSanPham } from '../components/danh-muc/SanPham.js';
+import { NutThaoTac } from '../components/NutThaoTac.js';
+import { BieuTuongMat } from '../components/BieuTuong.js';
 import { TheNhom } from '../components/danh-muc/Nhom.js';
 import { TheChietKhau } from '../components/danh-muc/ChietKhau.js';
 
@@ -88,7 +90,7 @@ export function TrangSanPham() {
         moTa={
           quanTri
             ? 'Danh mục sản phẩm, giá bán Công ty và nhóm sản phẩm.'
-            : 'Chỉ xem. Việc thêm và sửa thuộc Quản trị hệ thống.'
+            : 'Chỉ xem. Bấm biểu tượng con mắt ở mỗi dòng để xem chi tiết và lịch sử giá. Việc thêm và sửa thuộc Quản trị hệ thống.'
         }
       />
 
@@ -136,7 +138,7 @@ export function TrangChietKhau() {
         moTa={
           quanTri
             ? 'Ngưỡng chiết khấu quy định theo nhóm sản phẩm và loại khách hàng.'
-            : 'Ngưỡng chiết khấu quy định. Chỉ xem.'
+            : 'Ngưỡng chiết khấu quy định. Chỉ xem: bấm biểu tượng con mắt ở mỗi dòng để xem chi tiết và lịch sử thay đổi.'
         }
       />
 
@@ -157,6 +159,8 @@ export function TrangChietKhau() {
 function BangSanPhamChiXem({ nhom }: { nhom: NhomSanPham[] }) {
   const [tim, datTim] = useState('');
   const [locNhom, datLocNhom] = useState('');
+  // `0293` — nút Xem: hộp thông tin + lịch sử giá, chỉ đọc.
+  const [xem, datXem] = useState<SanPham | null>(null);
 
   // Cùng phép sửa như thẻ Sản phẩm của Quản trị (`0049`): máy chủ tìm, máy chủ
   // cắt trang. Bảng này là màn hình Sản phẩm của NĂM vai trò còn lại, nên bỏ sót
@@ -216,6 +220,9 @@ function BangSanPhamChiXem({ nhom }: { nhom: NhomSanPham[] }) {
                 <th>Nhóm</th>
                 <th className="so">Giá bán Công ty</th>
                 <th>Trạng thái</th>
+                <th>
+                  <span className="chi-doc-man-hinh">Thao tác</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -230,6 +237,9 @@ function BangSanPhamChiXem({ nhom }: { nhom: NhomSanPham[] }) {
                   <td>
                     <NhanSanPham trangThai={s.status} />
                   </td>
+                  <td className="o-thao-tac-re-chuot">
+                    <NutThaoTac nhan="Xem" hinh={<BieuTuongMat />} onClick={() => datXem(s)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -237,6 +247,7 @@ function BangSanPhamChiXem({ nhom }: { nhom: NhomSanPham[] }) {
         </div>
       )}
       <PhanTrang trang={trang} soTrang={soTrang} tong={tong} doiTrang={doiTrang} nhan="sản phẩm" />
+      {xem && <HopThoaiXemSanPham sp={xem} dong={() => datXem(null)} />}
     </>
   );
 }

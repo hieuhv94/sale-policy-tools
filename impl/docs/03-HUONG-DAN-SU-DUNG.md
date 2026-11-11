@@ -2804,6 +2804,16 @@ nó, nên quy định phải còn đó để mã ấy tra lại được. Thay v
 nhóm sản phẩm, loại khách hàng, ngưỡng, ngày hiệu lực). Sửa mà không đổi giá trị nào thì không ghi
 dòng nào. Quy định có từ trước có sẵn một dòng *Tạo quy định* mang trạng thái lúc bản mới được cài.
 
+**Ô tìm theo mã (Id)** `mới 11/11`. Đầu bảng *Chiết khấu* có ô *Tìm theo mã quy định (Id)*, giống ô tìm của
+bảng sản phẩm: gõ một đoạn mã là ra các dòng khớp, **không cần gõ đủ, không phân biệt hoa thường, gõ không dấu
+cũng ra**. Ô này còn khớp **mã đã từng dùng**: quy định đã đổi tên vẫn tìm được bằng tên cũ — đúng thứ bạn cần
+khi một hồ sơ cũ ghi mã cũ mà bảng không còn dòng mang mã ấy. Kết hợp được với ba ô lọc bên cạnh.
+
+**Người không phải Quản trị cũng xem được** `mới 11/11`. Ở bảng *Chiết khấu* và bảng *Sản phẩm*, mỗi dòng có
+nút **con mắt**: bấm để mở hộp thông tin kèm **Lịch sử thay đổi** của quy định, hoặc **Lịch sử giá** của sản
+phẩm. Hộp **chỉ để đọc** — không ô nhập, không nút ghi, chỉ *Đóng* — và máy chủ cũng không cho họ ghi. Quản trị
+không có nút này vì hộp *Sửa* của họ đã chứa sẵn lịch sử.
+
 **Cột Id và hai ô lọc.** Mã hiện ở cột *Id*, chữ **đậm, cỡ bằng cả bảng, màu chữ chính** `sửa 11/11` (trước đây nhỏ và xám nhạt nên dễ bị đọc lướt). Phía trên bảng có **hai ô chọn** — *Nhóm sản phẩm* và
 *Loại khách hàng* — thay cho ô gõ tự do trước đây.
 

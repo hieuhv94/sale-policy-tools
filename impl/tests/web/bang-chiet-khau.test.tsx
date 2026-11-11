@@ -112,14 +112,14 @@ describe('0023 cột Id thay cho Độ cụ thể', () => {
     expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực', 'Trạng thái', 'Thao tác']);
   });
 
-  it('chế độ chỉ xem không có cột Thao tác, nhưng vẫn có Id', async () => {
+  it('chế độ chỉ xem có cột Thao tác (chỉ nút Xem, `0293`) và vẫn có Id', async () => {
     chanFetch();
     render(<TheChietKhau nhom={[]} chiXem />);
     const bang = await waitFor(() => screen.getByRole('table'));
     const tieuDe = within(bang)
       .getAllByRole('columnheader')
       .map((t) => t.textContent);
-    expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực', 'Trạng thái']);
+    expect(tieuDe).toEqual(['Id', 'Áp dụng cho', 'Ngưỡng', 'Hiệu lực', 'Trạng thái', 'Thao tác']);
   });
 });
 
@@ -135,9 +135,11 @@ describe('`0049` lọc bằng hai ô chọn, không còn ô gõ tự do', () => 
   const oNhom = () => screen.getByLabelText(/Nhóm sản phẩm/);
   const oLoai = () => screen.getByLabelText(/Loại khách hàng/);
 
-  it('KHÔNG còn ô tìm chữ nào', async () => {
+  it('`0293` có MỘT ô tìm chữ, và nó tìm theo MÃ (Id) — đảo câu "không còn ô tìm" của `0049`', async () => {
     await bay();
-    expect(screen.queryByRole('searchbox')).toBeNull();
+    const o = screen.getAllByRole('searchbox');
+    expect(o).toHaveLength(1);
+    expect(screen.getByLabelText('Tìm theo mã quy định (Id)')).toBe(o[0]);
   });
 
   it('có đủ hai ô chọn, mỗi ô mở đầu bằng lựa chọn "mọi"', async () => {
@@ -719,6 +721,181 @@ describe('`0289` lịch sử thay đổi trong hộp Sửa', () => {
     await waitFor(() => screen.getByLabelText(/Hiệu lực từ/));
     // Hộp không sập: nút Lưu vẫn có mặt.
     expect(trongHop().getByRole('button', { name: 'Lưu' })).toBeDefined();
+    await waitFor(() => expect(trongHop().queryByText('Chưa có thay đổi nào.')).toBeNull());
+  });
+});
+
+/**
+ * `0293` — ô tìm theo MÃ (Id) và nút Xem cho người không phải Quản trị.
+ *
+ * Ô tìm chạy ở MÁY CHỦ (như ô tìm sản phẩm, `0049`): màn hình chỉ gửi `?q=`. Nó khớp cả mã đã từng dùng
+ * của quy định, nhưng phép khớp ấy nằm trong SQL — ở đây chỉ canh cái màn hình gửi đi và bày ra.
+ */
+describe('`0293` ô tìm theo mã quy định (Id)', () => {
+  const oTim = () => screen.getByLabelText('Tìm theo mã quy định (Id)') as HTMLInputElement;
+  const cuoi = () => daGoi[daGoi.length - 1] ?? '';
+
+  it('KHÔNG gửi `q` khi ô trống — chuỗi rỗng không phải một điều kiện lọc', async () => {
+    await bay();
+    expect(daGoi.every((d) => !d.includes('q='))).toBe(true);
+  });
+
+  it('gõ chữ → gửi `?q=` đúng chữ đó, đã cắt khoảng trắng hai đầu', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    await nguoi.type(oTim(), '  ck-sua ');
+    await waitFor(() => expect(daGoi.some((d) => d.includes('q=ck-sua'))).toBe(true), { timeout: 3000 });
+    expect(daGoi.some((d) => /[?&]q=(%20|\+)/.test(d))).toBe(false);
+  });
+
+  it('gõ liền một chuỗi chỉ ra MỘT lượt gọi cho cả chuỗi (đợi gõ xong), không mỗi phím một lượt', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    const truoc = daGoi.length;
+    await nguoi.type(oTim(), 'sua');
+    await waitFor(() => expect(daGoi.some((d) => d.includes('q=sua'))).toBe(true), { timeout: 3000 });
+    const moi = daGoi.slice(truoc).filter((d) => d.includes('q='));
+    expect(moi.every((d) => d.includes('q=sua'))).toBe(true);
+  });
+
+  it('kết hợp được với ba ô lọc: `q` cùng `status` trong một lượt gọi', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    await nguoi.selectOptions(screen.getByLabelText('Trạng thái'), 'inactive');
+    await nguoi.type(oTim(), 'cu');
+    await waitFor(() => expect(cuoi()).toMatch(/q=cu/), { timeout: 3000 });
+    expect(cuoi()).toContain('status=inactive');
+  });
+
+  it('có chữ tìm thì hiện "n quy định khớp"; xoá hết chữ thì thôi hiện và bỏ `q`', async () => {
+    const nguoi = userEvent.setup();
+    await bay();
+    expect(screen.queryByText(/quy định khớp/)).toBeNull();
+    await nguoi.type(oTim(), 'sua');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/quy định khớp/), { timeout: 3000 });
+    await nguoi.clear(oTim());
+    await waitFor(() => expect(screen.queryByText(/quy định khớp/)).toBeNull(), { timeout: 3000 });
+    expect(cuoi()).not.toContain('q=');
+  });
+
+  it('không dòng nào khớp → nói KHÔNG KHỚP (không nói "chưa có quy định")', async () => {
+    const nguoi = userEvent.setup();
+    await bay((d) => (d.includes('q=zzz') ? [] : QUY_DINH));
+    await nguoi.type(oTim(), 'zzz');
+    await waitFor(() => expect(screen.getByText(/Không có quy định nào khớp/)).toBeDefined(), { timeout: 3000 });
+    expect(screen.queryByText(/Chưa có quy định chiết khấu nào/)).toBeNull();
+  });
+
+  it('nhãn nói ĐÚNG phạm vi tìm: theo mã (Id)', async () => {
+    await bay();
+    expect(screen.getByText('Tìm theo mã quy định (Id)')).toBeDefined();
+  });
+
+  it('ô tìm có ở cả chế độ chỉ xem', async () => {
+    chanFetch();
+    render(<TheChietKhau nhom={[]} chiXem />);
+    await waitFor(() => screen.getByRole('table'));
+    expect(screen.getByLabelText('Tìm theo mã quy định (Id)')).toBeDefined();
+  });
+});
+
+describe('`0293` nút Xem cho người không phải Quản trị', () => {
+  const trongHop = () => within(screen.getByRole('dialog'));
+  const bayXem = async (ds: unknown[] = QUY_DINH) => {
+    daGoi = [];
+    lichSu = [];
+    chanFetch(() => ds);
+    render(<TheChietKhau nhom={NHOM} chiXem />);
+    return waitFor(() => screen.getByRole('table'));
+  };
+  const LS_MAU = [
+    {
+      stt: '2',
+      action: 'SUA',
+      changedAt: '2026-11-10T03:00:00Z',
+      before: { code: 'CK-CU', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2000, isActive: true },
+      after: { code: 'CK-SUA-L1', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2500, isActive: true },
+    },
+    {
+      stt: '1',
+      action: 'TAO',
+      changedAt: '2026-11-08T03:00:00Z',
+      before: null,
+      after: { code: 'CK-CU', productGroupCode: 'SUA', customerTypes: [1], effectiveFrom: '2026-01-01', thresholdRate2: 2000, isActive: true },
+    },
+  ];
+
+  it('mỗi dòng có nút Xem — và KHÔNG có nút ghi nào (Sửa · Vô hiệu hoá · Mở lại · Thêm quy định)', async () => {
+    await bayXem();
+    expect(screen.getAllByRole('button', { name: 'Xem' })).toHaveLength(QUY_DINH.length);
+    expect(screen.queryByRole('button', { name: /^(Sửa|Vô hiệu hoá|Mở lại)$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Thêm quy định/ })).toBeNull();
+  });
+
+  it('Quản trị (không chiXem) thì KHÔNG có nút Xem — đã có Sửa chứa sẵn lịch sử', async () => {
+    await bay();
+    expect(screen.queryByRole('button', { name: 'Xem' })).toBeNull();
+  });
+
+  it('bấm Xem → hộp mang mã, phạm vi, ngưỡng, ngày hiệu lực, trạng thái của ĐÚNG dòng ấy', async () => {
+    const nguoi = userEvent.setup();
+    await bayXem();
+    await nguoi.click(screen.getAllByRole('button', { name: 'Xem' })[1]!);
+    const hop = screen.getByRole('dialog');
+    expect(within(hop).getByRole('heading', { name: 'Quy định CK-BOT-CHUNG' })).toBeDefined();
+    expect(hop.textContent).toContain('nhóm BOT');
+    expect(hop.textContent).toContain('30,00%');
+    expect(hop.textContent).toContain('01/01/2026');
+    expect(hop.textContent).toContain('Đang áp dụng');
+  });
+
+  it('hộp CHỈ ĐỌC: không ô nhập, không Lưu, chỉ Đóng', async () => {
+    const nguoi = userEvent.setup();
+    await bayXem();
+    await nguoi.click(screen.getAllByRole('button', { name: 'Xem' })[0]!);
+    expect(trongHop().queryAllByRole('textbox')).toHaveLength(0);
+    expect(trongHop().queryAllByRole('checkbox')).toHaveLength(0);
+    expect(trongHop().queryByRole('button', { name: 'Lưu' })).toBeNull();
+    expect(trongHop().queryByRole('button', { name: /Vô hiệu hoá|Xoá|Mở lại/ })).toBeNull();
+    expect(trongHop().getByRole('button', { name: 'Đóng' })).toBeDefined();
+  });
+
+  it('gọi đúng đường lịch sử của mã đang xem, và bày bảng Lịch sử thay đổi mới nhất trước', async () => {
+    const nguoi = userEvent.setup();
+    await bayXem();
+    lichSu = LS_MAU;
+    await nguoi.click(screen.getAllByRole('button', { name: 'Xem' })[0]!);
+    const vung = await waitFor(() => trongHop().getByRole('region', { name: 'Lịch sử thay đổi quy định' }));
+    expect(daGoi.some((d) => d.endsWith('/discount-rules/CK-SUA-L1/history'))).toBe(true);
+    const hang = within(vung).getAllByRole('row').slice(1);
+    expect(hang.map((h) => within(h).getAllByRole('cell')[1]!.textContent)).toEqual(['Sửa', 'Tạo quy định']);
+    expect(within(vung).getByText('Mã: CK-CU → CK-SUA-L1')).toBeDefined();
+  });
+
+  it('quy định đã vô hiệu hoá: hộp nói "Đã vô hiệu hoá"', async () => {
+    const nguoi = userEvent.setup();
+    await bayXem([{ ...QUY_DINH[0], id: 'tat', code: 'CK-TAT', isActive: false }]);
+    await nguoi.click(screen.getByRole('button', { name: 'Xem' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Đã vô hiệu hoá');
+  });
+
+  it('Đóng đóng hộp; mở dòng khác thì hiện dòng ấy, không dính dữ liệu dòng trước', async () => {
+    const nguoi = userEvent.setup();
+    await bayXem();
+    await nguoi.click(screen.getAllByRole('button', { name: 'Xem' })[0]!);
+    await nguoi.click(trongHop().getByRole('button', { name: 'Đóng' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await nguoi.click(screen.getAllByRole('button', { name: 'Xem' })[1]!);
+    expect(screen.getByRole('dialog').textContent).toContain('CK-BOT-CHUNG');
+    expect(screen.getByRole('dialog').textContent).not.toContain('CK-SUA-L1');
+  });
+
+  it('lịch sử trả SAI hình dạng: hộp vẫn mở, chỉ khối lịch sử báo lỗi', async () => {
+    const nguoi = userEvent.setup();
+    await bayXem();
+    lichSu = { items: [] };
+    await nguoi.click(screen.getAllByRole('button', { name: 'Xem' })[0]!);
+    expect(trongHop().getByRole('button', { name: 'Đóng' })).toBeDefined();
     await waitFor(() => expect(trongHop().queryByText('Chưa có thay đổi nào.')).toBeNull());
   });
 });

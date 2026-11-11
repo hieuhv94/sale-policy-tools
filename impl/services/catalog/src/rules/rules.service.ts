@@ -3,7 +3,7 @@
  */
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
-import { paged, PG, pgCode, xacNhanGoLai, type Page } from '@csbh/http-kit';
+import { contains, paged, PG, pgCode, xacNhanGoLai, type Page } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { changeEvent, emit } from '../infra/outbox.js';
 import { chuanLoaiKhach } from './loai-khach.js';
@@ -337,6 +337,12 @@ export class RulesService {
       customerType?: number | undefined;
       /** `active` · `inactive`; vắng mặt = cả hai (`0289`). */
       status?: 'active' | 'inactive' | undefined;
+      /**
+       * Tìm theo MÃ quy định (`0293`), bỏ dấu, không phân biệt hoa thường, khớp chuỗi con — cùng
+       * phép tìm với ô tìm sản phẩm (`0049`). Khớp cả mã ĐÃ TỪNG DÙNG của quy định (lấy từ lịch sử):
+       * mã trên hồ sơ cũ là chữ đã chụp, nên sau khi một quy định đổi tên, gõ mã cũ vẫn phải ra nó.
+       */
+      q?: string | undefined;
     } = {},
   ) {
     const rows = await this.db.q<Record<string, unknown> & { total_count: string }>(
@@ -347,6 +353,14 @@ export class RulesService {
         WHERE ($3::text IS NULL OR g.code = $3 OR r.product_group_id IS NULL)
           AND ($4::int IS NULL OR r.customer_types IS NULL OR $4 = ANY(r.customer_types))
           AND ($5::text IS NULL OR r.is_active = ($5 = 'active'))
+          AND ($6::text IS NULL
+               OR sys.khong_dau(r.code) LIKE $6
+               -- Mã cũ: mọi mã từng xuất hiện ở ảnh TRƯỚC hoặc SAU trong lịch sử của quy định này.
+               OR EXISTS (
+                    SELECT 1 FROM cat.discount_rule_history h
+                     WHERE h.rule_id = r.id
+                       AND (sys.khong_dau(coalesce(h.truoc ->> 'code', '')) LIKE $6
+                            OR sys.khong_dau(coalesce(h.sau ->> 'code', '')) LIKE $6)))
         -- Quy định đang áp dụng đứng trước quy định đã vô hiệu hoá (0289): dòng tắt không tham
         -- gia xếp hạng ưu tiên nào, nên để nó xen giữa là bày ra một thứ tự không có nghĩa.
         -- Mã là khoá phá hoà: cột specificity chỉ có bốn giá trị và nhiều quy
@@ -354,7 +368,14 @@ export class RulesService {
         -- khác nhau, và trang 2 lặp lại một dòng của trang 1.
         ORDER BY r.is_active DESC, r.specificity DESC, r.effective_from DESC, r.code
         LIMIT $1 OFFSET $2`,
-      [page.limit, page.offset, loc.groupCode ?? null, loc.customerType ?? null, loc.status ?? null],
+      [
+        page.limit,
+        page.offset,
+        loc.groupCode ?? null,
+        loc.customerType ?? null,
+        loc.status ?? null,
+        loc.q ? contains(loc.q) : null,
+      ],
     );
     return paged(rows, page);
   }

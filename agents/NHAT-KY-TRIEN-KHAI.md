@@ -22802,3 +22802,18 @@ Chạy lại `make demo` rồi `make demo-mau` (demo đã tắt từ lúc chạy
 ## P337 — Phiên bản `1.5.0`
 
 `VERSION` → `1.5.0` (gói `P332`–`P336`: quy định chiết khấu đổi mã · vô hiệu hoá thay xoá · lịch sử; khoá quy định trên dòng hồ sơ; nút biểu tượng ở cột thao tác kèm chú thích khi chạm; cột Id đậm, hai nhãn địa chỉ đỏ; ảnh *Hướng dẫn* chụp lại). Hai migration (`0135`, `0136`) chỉ THÊM nhưng khiến `lui-lai` từ chối; không tệp nào của bộ cài đổi, nên máy chạy `1.3.1` trở lên chỉ cần `sudo csbh cap-nhat`; `04-TRIEN-KHAI` §8 có đoạn riêng. `make test` đầy đủ chạy 3732/3732 xanh ở P335; từ đó chỉ đổi ảnh, `huong-dan.ts` (một ảnh gắn thêm), `VERSION` và tài liệu — chạy lại riêng `tests/web` (1320), `tests/version`, `tai-lieu`, `cai-dat`, `dong-goi`, `gateway`.
+
+
+## P338 — `0293` Tìm quy định theo mã (Id), và nút Xem cho người không phải Quản trị
+
+Hai yêu cầu, cùng một nỗi bối rối: sau `0289`, mã trên hồ sơ cũ có thể là mã CŨ của một quy định đã đổi tên, và người xem không có cách nào lần ra nó (bảng Chiết khấu không có ô tìm nào).
+
+**1. Ô tìm theo mã.** `GET /discount-rules?q=` — cùng phép tìm với ô tìm sản phẩm (`0049`): `sys.khong_dau` + `contains()` (thoát `%` và `_`), bỏ dấu, không phân biệt hoa thường, chuỗi con; chuỗi rỗng không phải điều kiện lọc; quá 60 ký tự là 400. **Khớp cả MÃ ĐÃ TỪNG DÙNG**: `EXISTS` trên `discount_rule_history` đọc `truoc->>'code'` và `sau->>'code'` — thêm ngoài chữ yêu cầu (*"tìm theo id giống sản phẩm"*) vì nó chính là cách gỡ nỗi bối rối trên; đã nêu với khách hàng. Không dùng cột chuẩn hoá có chỉ mục như `product.name_norm`: bảng quy định vài chục dòng. **Hai lỗi nhìn thấy được nếu làm sai**: quên thoát `%`/`_` (gõ `%` ra mọi dòng — lượt phá lại đỏ 11 ca) và bỏ nhánh lịch sử (đỏ 2 ca).
+
+**2. Nút Xem.** Năm vai trò không phải Quản trị: biểu tượng con mắt ở mỗi dòng bảng Chiết khấu (`TheChietKhau` với `chiXem`) và bảng Sản phẩm (`BangSanPhamChiXem` ở `DanhMuc.tsx`). Hộp **chỉ đọc**: thông tin + `LichSuQuyDinh` / `LichSuGia` — dùng CHÍNH hai khối của hộp Sửa của Quản trị, một bản nên hai bên không thể kể hai lịch sử khác nhau. Quản trị **không** có nút Xem (hộp Sửa đã chứa lịch sử). **Không thêm đường máy chủ nào**: `/products/:id/prices` và `/discount-rules/:code/history` không gắn `@Roles`, còn các đường ghi vẫn `QUAN_TRI` — có ca gọi thật bằng TDV khẳng định cả hai vế.
+
+**Cái giá**: cột *Thao tác* của bảng Chiết khấu giờ có ở MỌI vai trò (trước đó chỉ Quản trị) — ca cũ đòi *"chế độ chỉ xem không có cột Thao tác"* và ca *"KHÔNG còn ô tìm chữ nào"* (`0049`) phải **đảo chiều**, không sửa số. `DanhMuc.tsx` cần một mục `exports` mới (`./trang-danh-muc`) để dựng cả trang dưới `PhienProvider` — quyết định hiện nút nằm ở `can(role, 'quanTriDanhMuc')` của TRANG chứ không của bảng.
+
+**Test**: 12 ca ô tìm + 7 ca nút Xem ở bảng (`bang-chiet-khau`), 17 ca cấp trang cho đủ năm vai trò (`xem-danh-muc.test.tsx`), 15 ca tìm + 2 ca đường đọc ở `catalog.test.ts`; `DanhMuc.tsx` vào ca quét cấm nút chữ. Phá lại web 4 lượt, server 2 lượt, đều đỏ đúng chỗ. **Không đổi `VERSION`** (khách hàng: chưa nâng vội); ảnh *Hướng dẫn* của TDV chụp lại ở chặng sau.
+
+**3782/3782 xanh.**
