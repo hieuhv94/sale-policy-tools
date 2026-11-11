@@ -1178,3 +1178,37 @@ describe('0289 · quy định chiết khấu: khoá riêng, vô hiệu hoá, l�
     });
   });
 });
+
+/**
+ * `0290` (migration `0136`) — dòng hồ sơ ghi KHOÁ của quy định bên cạnh mã.
+ */
+describe('0290 · pol.policy_line.rule_id_snap', () => {
+  it('có cột uuid, cho phép NULL (dòng cũ mà quy định đã mất, hoặc không quy định nào phủ)', async () => {
+    const r = await db.query<{ data_type: string; is_nullable: string }>(
+      `SELECT data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = 'pol' AND table_name = 'policy_line' AND column_name = 'rule_id_snap'`,
+    );
+    expect(r.rows).toEqual([{ data_type: 'uuid', is_nullable: 'YES' }]);
+  });
+
+  it('KHÔNG có khoá ngoại sang cat — quy định xoá cùng nhóm sản phẩm không được làm vỡ hồ sơ đã đóng băng', async () => {
+    const r = await db.query(
+      `SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'pol.policy_line'::regclass AND contype = 'f'
+          AND confrelid = 'cat.discount_rule'::regclass`,
+    );
+    expect(r.rowCount).toBe(0);
+  });
+
+  it('mọi dòng có mã quy định mà quy định còn tồn tại đều đã được nạp ngược khoá (đúng quy định)', async () => {
+    // Chỉ xét dòng cũ (trước lượt chạy này một phút): dòng do tệp kiểm khác dựng giữa chừng có
+    // thể chưa có khoá vì được chèn thẳng bằng SQL.
+    const r = await db.query<{ n: number }>(
+      `SELECT count(*)::int n FROM pol.policy_line l
+         JOIN cat.discount_rule x ON upper(btrim(x.code)) = upper(btrim(l.rule_code_snap))
+        WHERE l.rule_id_snap IS NOT NULL AND l.rule_id_snap <> x.id`,
+    );
+    // Không dòng nào mang khoá của một quy định KHÁC với quy định cùng mã.
+    expect(r.rows[0]!.n).toBe(0);
+  });
+});

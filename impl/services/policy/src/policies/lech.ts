@@ -46,6 +46,11 @@ export type DongDaChup = {
    * `0143`, để `tsc` chỉ ra đủ mọi chỗ dựng kiểu này.
    */
   ruleCode: string | null;
+  /**
+   * `0290` — KHOÁ quy định đã chụp (`rule_id_snap`). BẮT BUỘC, cùng lối `ruleCode`. `null` với dòng
+   * lập trước `0290` mà quy định đã mất, và dòng không có quy định nào phủ.
+   */
+  ruleId: string | null;
 };
 
 /**
@@ -166,7 +171,18 @@ export function soSanhLech(
    */
   const maMoi = s.ruleCode ?? null;
   const maCu = d.ruleCode ?? null;
-  if (maMoi !== maCu && nguongMoi !== null) {
+  /*
+   * `0290` — "CÓ PHẢI CÙNG MỘT QUY ĐỊNH" trả lời bằng KHOÁ khi cả hai vế có khoá, và chỉ rơi về MÃ
+   * khi một vế thiếu. Từ `0289` mã là TÊN và đổi được: so mã thì đổi tên một quy định làm mọi hồ sơ
+   * đang dùng nó hiện lệch, dù quy định vẫn là chính nó và ngưỡng không đổi. Đổi NHÓM sản phẩm (ca
+   * `0238`) vẫn lệch như cũ — quy định áp cho nhóm mới là một quy định KHÁC, khoá khác.
+   *
+   * Rơi về mã khi thiếu khoá giữ nguyên hành vi `0238` cho dòng cũ không nạp ngược được khoá.
+   */
+  const idMoi = s.ruleId ?? null;
+  const idCu = d.ruleId ?? null;
+  const khacQuyDinh = idMoi !== null && idCu !== null ? idMoi !== idCu : maMoi !== maCu;
+  if (khacQuyDinh && nguongMoi !== null) {
     ra.push({
       kind: 'RULE',
       productCode: d.productCode,

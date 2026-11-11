@@ -59,6 +59,11 @@ export type ProductSnapshot = {
   thresholdSource: 'RULE' | 'KHONG_CO';
   /** Mã quy định đã thắng. `null` khi `KHONG_CO` — xem `0022`, `0024`. */
   ruleCode: string | null;
+  /**
+   * Khoá quy định (`0290`). BẮT BUỘC chứ không tuỳ chọn: bên dựng ảnh chụp quên truyền thì mọi
+   * dòng mất khoá mà `tsc` im. `catalog` bản cũ không trả trường này — người đọc dùng `?? null`.
+   */
+  ruleId: string | null;
 };
 
 const svc = () => ({ 'X-Service-Token': mintServiceToken('policy') });

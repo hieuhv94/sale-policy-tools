@@ -2756,8 +2756,12 @@ dòng hồ sơ.
   đổi tên quy định không viết lại một tờ giấy đã đóng băng. Muốn biết mã cũ từng là quy định nào,
   xem **Lịch sử thay đổi** ở cuối hộp *Sửa* (đọc theo khoá riêng nên liền một mạch qua mọi lần đổi
   tên).
-- Đổi mã một quy định mà hồ sơ đang chờ duyệt còn dùng nó thì hồ sơ ấy hiện trong khối *Yêu cầu cập
-  nhật* (nếu tính năng đang bật) như mọi lần đổi mã quy định khác.
+- **Đổi tên không làm hồ sơ nào thành "lệch"** `sửa 11/11`. Mỗi dòng hồ sơ ghi cả **khoá riêng** của
+  quy định lẫn mã lúc đó, nên hệ thống vẫn biết đó là *cùng một quy định* dù tên đã đổi: đổi tên
+  một mình không đưa hồ sơ vào khối *Yêu cầu cập nhật*. Khối ấy chỉ báo khi **ngưỡng** đổi, hoặc
+  khi dòng hồ sơ nay thuộc một quy định **khác** (ví dụ đổi nhóm sản phẩm, hay quy định cũ bị vô
+  hiệu hoá và quy định rộng hơn thế chỗ). Hồ sơ vẫn hiện tên cũ cho tới khi bạn bấm *Tự động cập
+  nhật* (khi hồ sơ còn sửa được) hoặc lập phiên bản mới.
 
 **Không xoá, chỉ vô hiệu hoá** `sửa 11/11`. Quy định **không còn nút Xoá**: hồ sơ đã lập ghi lại mã của
 nó, nên quy định phải còn đó để mã ấy tra lại được. Thay vào đó:

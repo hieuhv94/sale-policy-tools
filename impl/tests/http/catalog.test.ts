@@ -2633,12 +2633,16 @@ describe('`0289` quy định chiết khấu: đổi mã · vô hiệu hoá · l�
     });
 
     it('đổi mã KHÔNG đổi ngưỡng đang áp: `resolve` trả đúng ngưỡng cũ kèm mã MỚI', async () => {
-      const { ma, groupCode } = await khai({ thresholdRate2: 1750 });
+      const { ma, id, groupCode } = await khai({ thresholdRate2: 1750 });
       const sp = await post('/catalog/products', { code: code('P'), name: 'SP', groupCode, price: '100000' });
+      const truocDoi = await get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
+      expect(truocDoi.body.ruleId).toBe(id);
       const moi = code('CK-RES');
       await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1750, code: moi });
       const tra = await get(`/catalog/thresholds/resolve?productId=${sp.body.id}&customerType=1`);
       expect(tra.body).toMatchObject({ source: 'RULE', thresholdRate2: 1750, ruleCode: moi });
+      // `0290` — KHOÁ không đổi theo tên: đây là thứ `policy` dùng để biết "vẫn là quy định ấy".
+      expect(tra.body.ruleId).toBe(id);
     });
 
     it('đổi mã phát `catalog.changed` mang mã cũ ở `before`, mã mới ở `after`', async () => {
@@ -2723,6 +2727,7 @@ describe('`0289` quy định chiết khấu: đổi mã · vô hiệu hoá · l�
       expect(sau.body.source).toBe('KHONG_CO');
       expect(sau.body.thresholdRate2).toBeNull();
       expect(sau.body.ruleCode).toBeNull();
+      expect(sau.body.ruleId).toBeNull();
     });
 
     it('tắt dòng cụ thể thì `resolve` rơi về dòng RỘNG HƠN đang áp dụng, không về KHONG_CO', async () => {

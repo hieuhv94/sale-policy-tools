@@ -49,6 +49,7 @@ type DongLamMoi = {
   company_price_snap: string;
   threshold_snap: string | null;
   rule_code_snap: string | null;
+  rule_id_snap: string | null;
   wholesale_price: string;
   cpbh: string[];
 };
@@ -74,6 +75,7 @@ const soSanhMotDong = (
       companyPrice: String(d.company_price_snap),
       threshold: d.threshold_snap === null ? null : String(d.threshold_snap),
       ruleCode: d.rule_code_snap,
+      ruleId: d.rule_id_snap,
     },
     dat.anh.get(d.product_id),
     dat.loi.get(d.product_id),
@@ -1276,11 +1278,11 @@ export class PoliciesService {
           `INSERT INTO pol.policy_line
              (policy_id, product_id, product_code_snap, product_name_snap,
               company_price_snap, wholesale_price, cpbh, cpbh_noi_dung,
-              discount_rate, threshold_snap, rule_code_snap, threshold_source, note,
+              discount_rate, threshold_snap, rule_code_snap, rule_id_snap, threshold_source, note,
               ngay_ap_dung)
            SELECT $1, product_id, product_code_snap, product_name_snap,
                   company_price_snap, wholesale_price, cpbh, cpbh_noi_dung,
-                  discount_rate, threshold_snap, rule_code_snap, threshold_source, note,
+                  discount_rate, threshold_snap, rule_code_snap, rule_id_snap, threshold_source, note,
                   ngay_ap_dung
              FROM pol.policy_line WHERE policy_id = $2`,
           [policy.id, active.id],
@@ -1495,8 +1497,8 @@ export class PoliciesService {
            (policy_id, product_id, product_code_snap, product_name_snap,
             company_price_snap, wholesale_price, cpbh,
             discount_rate, threshold_snap, rule_code_snap, threshold_source, note,
-            ngay_ap_dung, cpbh_noi_dung)
-         VALUES ($1,$2,$3,$4,$5,$6,$7::bigint[],$8,$9,$10,$11,$12,$13,$14::text[])
+            ngay_ap_dung, cpbh_noi_dung, rule_id_snap)
+         VALUES ($1,$2,$3,$4,$5,$6,$7::bigint[],$8,$9,$10,$11,$12,$13,$14::text[],$15)
          ON CONFLICT (policy_id, product_id) DO UPDATE SET
             wholesale_price = EXCLUDED.wholesale_price,
             cpbh = EXCLUDED.cpbh,
@@ -1505,6 +1507,7 @@ export class PoliciesService {
             discount_rate = EXCLUDED.discount_rate,
             threshold_snap = EXCLUDED.threshold_snap,
             rule_code_snap = EXCLUDED.rule_code_snap,
+            rule_id_snap = EXCLUDED.rule_id_snap,
             threshold_source = EXCLUDED.threshold_source,
             ngay_ap_dung = EXCLUDED.ngay_ap_dung,
             -- Thiếu note trong thân request là XOÁ ghi chú, không phải "giữ
@@ -1542,6 +1545,8 @@ export class PoliciesService {
            */
           customer.on ?? ngayVN(),
           noiDung,
+          // `0290` — khoá quy định, chụp CÙNG LÚC với mã từ cùng một lời gọi `resolve`.
+          snap.ruleId ?? null,
         ],
       )
       .catch((e: unknown) => {
@@ -2085,6 +2090,7 @@ export class PoliciesService {
               company_price_snap::text AS company_price_snap,
               threshold_snap::text     AS threshold_snap,
               rule_code_snap,
+              rule_id_snap,
               wholesale_price::text    AS wholesale_price,
               cpbh::text[]             AS cpbh
          FROM pol.policy_line WHERE policy_id = $1 AND NOT da_xoa`,
@@ -2225,7 +2231,8 @@ export class PoliciesService {
                 discount_rate      = $6,
                 threshold_snap     = $7,
                 rule_code_snap     = $8,
-                threshold_source   = $9
+                threshold_source   = $9,
+                rule_id_snap       = $10
           WHERE policy_id = $1 AND product_id = $2`,
         [
           policyId,
@@ -2237,6 +2244,7 @@ export class PoliciesService {
           snap.thresholdRate2 === null ? null : rate2ToNumeric(snap.thresholdRate2),
           snap.ruleCode ?? null,
           snap.thresholdSource,
+          snap.ruleId ?? null,
         ],
       );
       daApDung.push(d.product_id);

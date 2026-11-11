@@ -5525,6 +5525,108 @@ describe('0029 box Yêu cầu cập nhật', () => {
     expect(sau.status).toBe(200);
     // Mã chụp là CHỮ lúc gửi: đổi tên quy định không viết lại một tờ giấy đã đóng băng.
     expect(sau.body.lines[0]).toMatchObject({ ruleCode: cu, threshold: '10.00' });
+    // `0290` — và đổi TÊN không phải một chênh lệch: quy định vẫn là chính nó (cùng khoá).
+    const h = (await lech()).find((x) => x.id === d.body.id);
+    expect(h?.lech.some((l) => l.kind === 'RULE') ?? false, JSON.stringify(h)).toBe(false);
+  });
+
+  const ruleIdCuaDong = (policyId: string) =>
+    withAdminDb(async (c) =>
+      (await c.query<{ id: string | null }>(
+        `SELECT rule_id_snap AS id FROM pol.policy_line WHERE policy_id = $1`, [policyId])).rows.map((x) => x.id),
+    );
+  const apDungRoiDoc = async (id: string) => {
+    const r = await post(`/policies/${id}/ap-dung-thay-doi`, {}, 'tdv01');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return get(`/policies/${id}`);
+  };
+  const idCuaQuyDinh = (ma: string) =>
+    withAdminDb(async (c) =>
+      (await c.query<{ id: string }>(`SELECT id FROM cat.discount_rule WHERE code = $1`, [ma])).rows[0]!.id);
+
+  it('0290 dòng hồ sơ GHI KHOÁ của quy định đã cho ra ngưỡng; không quy định nào thì khoá NULL', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const ma = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: ma, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1000,
+    })).status).toBe(201);
+    const customerId = await makeCustomer();
+    const d = await post('/policies', { customerId, lines: [line(productId)] });
+    expect(await ruleIdCuaDong(d.body.id as string)).toEqual([await idCuaQuyDinh(ma)]);
+
+    const { productId: troi } = await sanPhamNhomRieng('100000');
+    const d2 = await post('/policies', { customerId: await makeCustomer(), lines: [line(troi)] });
+    expect(await ruleIdCuaDong(d2.body.id as string)).toEqual([null]);
+  });
+
+  it('0290 đổi TÊN + đổi NGƯỠNG → lệch dạng số trần; bấm áp dụng cập nhật CẢ tên lẫn khoá', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const cu = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: cu, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1000,
+    })).status).toBe(201);
+    const id = await idCuaQuyDinh(cu);
+    const customerId = await makeCustomer();
+    const d = await post('/policies', { customerId, lines: [line(productId)] });
+
+    const moi = uniq('CK-MOI');
+    expect(
+      (await (await cat())
+        .patch(`/catalog/discount-rules/${cu}`)
+        .set('Authorization', `Bearer ${tok['admin01']}`)
+        .send({ thresholdRate2: 1500, code: moi })).status,
+    ).toBe(200);
+
+    // Hồ sơ còn Nháp tính chênh lệch tại chỗ: cùng quy định (khoá), nên chỉ NGƯỠNG đổi.
+    const truoc = await get(`/policies/${d.body.id}`);
+    expect(truoc.body.lech).toMatchObject([{ kind: 'RULE', snapValue: '10.00', newValue: '15.00' }]);
+
+    const lai = await apDungRoiDoc(d.body.id as string);
+    expect(lai.body.lines[0]).toMatchObject({ ruleCode: moi, threshold: '15.00' });
+    expect(await ruleIdCuaDong(d.body.id as string)).toEqual([id]);
+  });
+
+  it('0290 quy định bị vô hiệu hoá, dòng rơi sang quy định RỘNG HƠN: bấm áp dụng ghi KHOÁ của quy định mới', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const hep = uniq('CK-HEP');
+    const rong = uniq('CK-RONG');
+    // Quy định rộng áp cho mọi loại trong nhóm; quy định hẹp (loại 1) thắng nó.
+    expect((await khaiQuyDinh({
+      code: rong, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 800,
+    })).status).toBe(201);
+    expect((await khaiQuyDinh({
+      code: hep, productGroupCode: nhom, customerTypes: [1], effectiveFrom: '2020-01-01', thresholdRate2: 1200,
+    })).status).toBe(201);
+    const d = await draft({ productId });
+    const idHep = await idCuaQuyDinh(hep);
+    const idRong = await idCuaQuyDinh(rong);
+    expect(await ruleIdCuaDong(d.id)).toEqual([idHep]);
+
+    expect(
+      (await (await cat())
+        .post(`/catalog/discount-rules/${hep}/deactivate`)
+        .set('Authorization', `Bearer ${tok['admin01']}`)
+        .send({ confirm: hep })).status,
+    ).toBe(200);
+    const lai = await apDungRoiDoc(d.id);
+    expect(lai.body.lines[0]).toMatchObject({ ruleCode: rong, threshold: '8.00' });
+    expect(await ruleIdCuaDong(d.id)).toEqual([idRong]);
+  });
+
+  it('0290 phiên bản mới thừa kế KHOÁ quy định của dòng cũ', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const ma = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: ma, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1000,
+    })).status).toBe(201);
+    const id = await idCuaQuyDinh(ma);
+    const d = await draft({ productId });
+    expect(await ruleIdCuaDong(d.id)).toEqual([id]);
+    await runToActive(d);
+
+    const moi = await post('/policies', { customerId: d.customerId, mode: 'NEW_VERSION', lines: [] });
+    expect(moi.status, JSON.stringify(moi.body)).toBe(201);
+    expect(await ruleIdCuaDong(moi.body.id as string)).toEqual([id]);
   });
 
   it('0289 VÔ HIỆU HOÁ quy định rồi MỞ LẠI: hồ sơ đã gửi duyệt giữ nguyên mã và ngưỡng suốt cả hai bước', async () => {

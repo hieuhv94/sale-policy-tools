@@ -54,6 +54,8 @@ export class CatalogInternalController {
       // này ngưỡng 15% mà hồ sơ kia 20%" (0022, 0024). `null` khi không quy định
       // nào khớp.
       ruleCode: threshold.ruleCode,
+      // `0290` — khoá của quy định, để dòng hồ sơ so "cùng quy định không" mà không phụ thuộc mã.
+      ruleId: threshold.ruleId,
     };
   }
 

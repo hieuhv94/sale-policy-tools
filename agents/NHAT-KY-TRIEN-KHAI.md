@@ -22744,3 +22744,22 @@ Ba yêu cầu cùng một câu chuyện. `0024` biến mã thành khoá chính n
 **Không làm:** chụp lại ảnh *Hướng dẫn* `quan-tri/chiet-khau.png` và `them-quy-dinh.png` (bảng có thêm cột *Trạng thái* và ô lọc, hộp *Sửa* có ô mã) — phải dựng `make demo-mau` + Chrome; văn bản hướng dẫn đã cập nhật. Chưa xem giao diện bằng trình duyệt thật.
 
 **3673/3673 xanh.** (`tests/web` 1276; `make test` đầy đủ sau khi `make demo-down` — chạy lại `make demo` / `make demo-mau` để dựng lại demo.)
+
+
+## P333 — `0290` Dòng hồ sơ ghi KHOÁ quy định: đổi tên không còn là "lệch"
+
+`0289` để lại một cái giá đã nêu: phép so của *Yêu cầu cập nhật* (`0238`) hỏi *"mã đã đổi chưa"*, nên đổi TÊN một quy định làm mọi hồ sơ đang dùng nó hiện lệch dù quy định vẫn là chính nó. Khách hàng yêu cầu thêm khoá quy định vào QĐCK để tránh việc này.
+
+**Migration `0136`:** `pol.policy_line.rule_id_snap uuid` (NULL được; không khoá ngoại, cùng lý do `rule_code_snap`). Nạp ngược theo MÃ — đúng vì trước `0135` không có đường nào đổi mã. `rule_code_snap` ở lại làm cái HIỆN trên màn hình và tờ giấy (tên lúc đóng băng); `rule_id_snap` chỉ dùng để trả lời *"có phải cùng quy định không"*.
+
+**Dây đi:** `catalog.resolve` trả `ruleId` → `internal.controller` → `policy` (`ProductSnapshot.ruleId` **bắt buộc**, cùng lối `0143`: bên dựng ảnh chụp quên truyền là `tsc` chỉ ra) → ghi ở `upsertLine`, chép ở phiên bản mới thừa kế, cập nhật ở `lamMoiDong` → `DongDaChup.ruleId` → `soSanhLech`. Hai nơi gọi `soSanhLech` (consumer + đường đọc) cùng được nối.
+
+**Luật so (`lech.ts`):** cả hai vế có khoá → so khoá; thiếu khoá ở MỘT vế → rơi về so mã như `0238`. Hệ quả: đổi tên → khớp; đổi tên + đổi ngưỡng → một mục RULE dạng số trần; đổi nhóm sản phẩm / quy định bị vô hiệu hoá rồi rơi sang quy định rộng hơn → vẫn lệch; **mã cũ được dùng lại cho quy định khác → lệch** (thứ so mã không bao giờ thấy). Dòng cũ không nạp ngược được khoá không bao giờ so tệ hơn trước.
+
+**Cái không đổi, nói ra:** màn hình vẫn hiện tên CŨ cho tới khi bấm *Tự động cập nhật* hoặc lập phiên bản mới — chưa làm "hiện tên hiện tại" vì nó đòi policy hỏi catalog mỗi lần đọc.
+
+**Bẫy gặp:** (1) lượt phá lại đầu của việc thừa kế khoá làm hỏng cả câu SQL (lệch số cột) nên 6 ca đỏ không nói gì về khoá — tách thành hai lượt phá chỉ đổi đúng một thứ mới đọc được; (2) ca `lamMoiDong` cần một dòng thật sự rơi sang quy định KHÁC (đổi tên một mình không đổi khoá nên không chứng minh gì); (3) ca đếm migration trong tài liệu đỏ hai lần (`0135`, `0136`).
+
+**Phá lại:** so mã thay khoá → 3 đỏ; so khoá khi chỉ một vế có → 3 đỏ; bỏ chép khoá ở phiên bản mới → 1 đỏ; `lamMoiDong` không ghi khoá mới → 1 đỏ.
+
+**3688/3688 xanh** (`make test` đầy đủ; ca đếm migration sửa rồi chạy lại riêng, 4/4).

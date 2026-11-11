@@ -3883,8 +3883,10 @@ có số liệu của riêng từng dòng).
 thấy, mã chỉ là tên · hồ sơ đã đóng băng **vẫn ghi mã cũ** (chữ đã chụp, như ngưỡng) · **không xoá quy định**,
 chỉ **vô hiệu hoá** — để hồ sơ đã đóng băng không bao giờ nhắc tới một quy định không còn tồn tại — và quy
 định đã vô hiệu hoá **mở lại được** · quy định đã tắt không chiếm phạm vi nhưng giữ chỗ mã · mỗi quy định có
-**lịch sử thay đổi** như sản phẩm có lịch sử giá. Cái giá đã nêu: đổi mã một quy định vẫn làm hồ sơ đang chờ duyệt
-hiện trong khối *Yêu cầu cập nhật* khi tính năng ấy bật (luật `29/09`: mã đổi cũng là lệch).
+**lịch sử thay đổi** như sản phẩm có lịch sử giá. Đổi tên **không** làm hồ sơ nào lệch: dòng hồ sơ ghi cả **khoá**
+quy định lẫn mã lúc đóng băng, và phép so "mã đổi cũng là lệch" (`29/09`) hỏi *"có phải cùng quy
+định không"* bằng khoá — vẫn lệch khi dòng nay thuộc quy định **khác** (đổi nhóm sản phẩm, quy định
+bị vô hiệu hoá và quy định rộng hơn thế chỗ), thôi lệch khi chỉ đổi tên.
 
 **Lọc theo tỷ lệ chiết khấu và bản xem trước khi xuất Excel** (12/11) — thêm tiêu chí thứ mười *tỷ lệ chiết khấu*
 (khoảng từ–đến, một đầu cũng được, hai đầu bao gồm) · ý nghĩa là *"có ít nhất một sản phẩm trong khoảng"* · khách

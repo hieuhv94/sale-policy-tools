@@ -37,6 +37,11 @@ export type Resolved = {
    */
   source: 'RULE' | 'KHONG_CO';
   ruleCode: string | null;
+  /**
+   * KHOÁ của quy định đã thắng (`0290`). `policy` ghi nó cạnh mã để phép so "cùng quy định không"
+   * không vỡ khi mã đổi tên (`0289`). `null` đi cùng `KHONG_CO`.
+   */
+  ruleId: string | null;
 };
 
 @Injectable()
@@ -386,8 +391,8 @@ export class RulesService {
     );
     if (!p) throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND' });
 
-    const rule = await this.db.one<{ code: string; threshold_rate2: number }>(
-      `SELECT code, threshold_rate2 FROM cat.discount_rule
+    const rule = await this.db.one<{ id: string; code: string; threshold_rate2: number }>(
+      `SELECT id, code, threshold_rate2 FROM cat.discount_rule
         WHERE (product_group_id IS NULL OR product_group_id = $1)
           AND (customer_types   IS NULL OR $2 = ANY(customer_types))
           AND effective_from <= coalesce($3::date, current_date)
@@ -399,7 +404,12 @@ export class RulesService {
     );
 
     if (rule) {
-      return { thresholdRate2: rule.threshold_rate2, source: 'RULE', ruleCode: rule.code };
+      return {
+        thresholdRate2: rule.threshold_rate2,
+        source: 'RULE',
+        ruleCode: rule.code,
+        ruleId: rule.id,
+      };
     }
 
     /*
@@ -416,7 +426,7 @@ export class RulesService {
      * chặn gửi duyệt (muc 6.3). Không có ngưỡng chỉ có nghĩa là không đối chiếu
      * được — hồ sơ vẫn đủ mọi con số của nó.
      */
-    return { thresholdRate2: null, source: 'KHONG_CO', ruleCode: null };
+    return { thresholdRate2: null, source: 'KHONG_CO', ruleCode: null, ruleId: null };
   }
 }
 

@@ -28,6 +28,7 @@ const DONG: DongDaChup = {
   companyPrice: '100000',
   threshold: '15.00',
   ruleCode: 'QD-01',
+  ruleId: 'id-qd-01',
 };
 
 /**
@@ -44,6 +45,7 @@ const anh = (o: Partial<Parameters<typeof soSanhLech>[1] & object> = {}) =>
     thresholdRate2: 1500,
     thresholdSource: 'RULE',
     ruleCode: 'QD-01',
+    ruleId: 'id-qd-01',
     ...o,
   }) as NonNullable<Parameters<typeof soSanhLech>[1]>;
 
@@ -114,14 +116,14 @@ describe('`0194` lệch QUY ĐỊNH CHIẾT KHẤU', () => {
  */
 describe('`0238` lệch MÃ QUY ĐỊNH', () => {
   it('mã khác, ngưỡng BẰNG NHAU → một mục RULE, hai vế mang cả ngưỡng lẫn mã', () => {
-    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-02' }))).toEqual([
+    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-02', ruleId: 'id-qd-02' }))).toEqual([
       { kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00|QD-01', moi: '15.00|QD-02' },
     ]);
   });
 
   it('mã khác VÀ ngưỡng khác → vẫn ĐÚNG MỘT mục RULE, không phải hai', () => {
     // Một dòng một quy định; hai mục cho cùng một thay đổi là đếm đôi trong box.
-    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-02', thresholdRate2: 1750 }))).toEqual([
+    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-02', ruleId: 'id-qd-02', thresholdRate2: 1750 }))).toEqual([
       { kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00|QD-01', moi: '17.50|QD-02' },
     ]);
   });
@@ -134,7 +136,7 @@ describe('`0238` lệch MÃ QUY ĐỊNH', () => {
 
   it('dòng chưa có quy định nào, nay có → vế cũ là `—|—`', () => {
     expect(
-      soSanhLech({ ...DONG, threshold: null, ruleCode: null }, anh({ ruleCode: 'QD-02' })),
+      soSanhLech({ ...DONG, threshold: null, ruleCode: null, ruleId: null }, anh({ ruleCode: 'QD-02', ruleId: 'id-qd-02' })),
     ).toEqual([{ kind: 'RULE', productCode: 'NC-GOLD-900', snap: '—|—', moi: '15.00|QD-02' }]);
   });
 
@@ -142,17 +144,73 @@ describe('`0238` lệch MÃ QUY ĐỊNH', () => {
     // Mã đổi (QD-01 → không có) nhưng câu đúng là *"không còn quy định nào"*,
     // không phải một cặp mã — nhánh ngưỡng nói được điều ấy, nhánh mã thì không.
     expect(
-      soSanhLech(DONG, anh({ ruleCode: null, thresholdRate2: null, thresholdSource: 'KHONG_CO' })),
+      soSanhLech(DONG, anh({ ruleCode: null, ruleId: null, thresholdRate2: null, thresholdSource: 'KHONG_CO' })),
     ).toEqual([{ kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00', moi: null }]);
   });
 
   it('cả hai vế đều không có quy định → khớp', () => {
     expect(
       soSanhLech(
-        { ...DONG, threshold: null, ruleCode: null },
-        anh({ ruleCode: null, thresholdRate2: null, thresholdSource: 'KHONG_CO' }),
+        { ...DONG, threshold: null, ruleCode: null, ruleId: null },
+        anh({ ruleCode: null, ruleId: null, thresholdRate2: null, thresholdSource: 'KHONG_CO' }),
       ),
     ).toEqual([]);
+  });
+});
+
+/**
+ * `0290` — "cùng quy định không" trả lời bằng KHOÁ, không bằng mã.
+ *
+ * `0289` cho mã đổi được. Nếu phép so vẫn hỏi mã thì đổi TÊN một quy định làm mọi hồ sơ đang dùng nó
+ * hiện lệch — dù quy định vẫn là chính nó và ngưỡng không đổi.
+ */
+describe('`0290` so theo KHOÁ quy định khi cả hai vế có khoá', () => {
+  it('quy định đổi TÊN, ngưỡng giữ nguyên → KHÔNG lệch', () => {
+    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-DOI-TEN' }))).toEqual([]);
+  });
+
+  it('đổi tên VÀ đổi ngưỡng → một mục RULE dạng số trần (không phải cặp ngưỡng|mã)', () => {
+    // Cùng quy định: câu đúng là *"ngưỡng đổi"*, không phải *"quy định khác"*.
+    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-DOI-TEN', thresholdRate2: 1750 }))).toEqual([
+      { kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00', moi: '17.50' },
+    ]);
+  });
+
+  it('khoá KHÁC mà mã TRÙNG (mã cũ được dùng lại cho quy định khác) → vẫn lệch', () => {
+    // Đây là thứ so mã không bao giờ thấy: quy định cũ đổi tên, quy định mới nhận lại mã `QD-01`.
+    expect(soSanhLech(DONG, anh({ ruleId: 'id-khac' }))).toEqual([
+      { kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00|QD-01', moi: '15.00|QD-01' },
+    ]);
+  });
+
+  it('khoá khác, mã khác, ngưỡng bằng nhau → lệch (đúng ca đổi nhóm của `0238`)', () => {
+    expect(soSanhLech(DONG, anh({ ruleCode: 'QD-02', ruleId: 'id-qd-02' }))).toEqual([
+      { kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00|QD-01', moi: '15.00|QD-02' },
+    ]);
+  });
+});
+
+describe('`0290` thiếu khoá ở một vế thì RƠI VỀ so mã, đúng như `0238`', () => {
+  it('dòng cũ chưa có khoá, mã giống → khớp', () => {
+    expect(soSanhLech({ ...DONG, ruleId: null }, anh())).toEqual([]);
+  });
+
+  it('dòng cũ chưa có khoá, mã khác → lệch như trước', () => {
+    expect(soSanhLech({ ...DONG, ruleId: null }, anh({ ruleCode: 'QD-02', ruleId: 'id-qd-02' }))).toEqual([
+      { kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00|QD-01', moi: '15.00|QD-02' },
+    ]);
+  });
+
+  it('danh mục (catalog bản cũ) không trả khoá → so mã', () => {
+    expect(soSanhLech(DONG, anh({ ruleId: undefined as unknown as null }))).toEqual([]);
+    expect(
+      soSanhLech(DONG, anh({ ruleCode: 'QD-02', ruleId: undefined as unknown as null })),
+    ).toEqual([{ kind: 'RULE', productCode: 'NC-GOLD-900', snap: '15.00|QD-01', moi: '15.00|QD-02' }]);
+  });
+
+  it('khoá giống nhau nhưng thiếu ở dòng cũ KHÔNG bị coi là "cùng": phải có khoá cả hai vế mới so khoá', () => {
+    // Nếu code so khoá khi chỉ một vế có, `null !== 'id-qd-01'` sẽ báo lệch cho MỌI dòng cũ.
+    expect(soSanhLech({ ...DONG, ruleId: null }, anh({ ruleId: 'id-qd-01' }))).toEqual([]);
   });
 });
 
