@@ -400,7 +400,21 @@ const TDV: HuongDanVaiTro = {
             'Ở mỗi dòng của hai bảng có biểu tượng con mắt: bấm vào để xem chi tiết một sản phẩm (kèm lịch sử giá) hoặc một quy định (kèm lịch sử thay đổi), chỉ để đọc. Ô tìm ở trang Chiết khấu tìm theo mã quy định, kể cả mã đã đổi tên.',
             'Lịch sử giá cho biết giá đã đổi lúc nào; nhãn Đang áp dụng đánh dấu dòng giá hiện hành.',
           ],
-          anh: ANH('tdv/san-pham.png', 'Trang Sản phẩm.'),
+          anh: ANH('tdv/san-pham.png', 'Trang Sản phẩm với biểu tượng con mắt ở mỗi dòng.'),
+        },
+        {
+          tieuDe: 'Xem một sản phẩm và lịch sử giá',
+          noiDung: [
+            'Bấm biểu tượng con mắt ở cuối một dòng sản phẩm để mở hộp thông tin kèm Lịch sử giá. Hộp chỉ để đọc, bấm Đóng để quay lại.',
+          ],
+          anh: ANH('tdv/xem-san-pham.png', 'Hộp xem một sản phẩm với Lịch sử giá.'),
+        },
+        {
+          tieuDe: 'Tìm và xem một quy định chiết khấu',
+          noiDung: [
+            'Ở trang Chiết khấu, ô Tìm theo mã quy định (Id) thu hẹp bảng theo mã. Quy định đã đổi tên vẫn tìm được bằng tên cũ. Con mắt ở mỗi dòng mở hộp thông tin kèm Lịch sử thay đổi của quy định.',
+          ],
+          anh: ANH('tdv/xem-quy-dinh.png', 'Hộp xem một quy định chiết khấu sau khi tìm theo mã, với Lịch sử thay đổi.'),
         },
       ],
     },

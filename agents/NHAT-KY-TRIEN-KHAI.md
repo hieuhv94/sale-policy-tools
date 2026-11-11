@@ -22817,3 +22817,14 @@ Hai yêu cầu, cùng một nỗi bối rối: sau `0289`, mã trên hồ sơ c�
 **Test**: 12 ca ô tìm + 7 ca nút Xem ở bảng (`bang-chiet-khau`), 17 ca cấp trang cho đủ năm vai trò (`xem-danh-muc.test.tsx`), 15 ca tìm + 2 ca đường đọc ở `catalog.test.ts`; `DanhMuc.tsx` vào ca quét cấm nút chữ. Phá lại web 4 lượt, server 2 lượt, đều đỏ đúng chỗ. **Không đổi `VERSION`** (khách hàng: chưa nâng vội); ảnh *Hướng dẫn* của TDV chụp lại ở chặng sau.
 
 **3782/3782 xanh.**
+
+
+## P339 — Ảnh *Hướng dẫn* sau `0293` — CHỈ ẢNH và một chỉnh nhỏ
+
+Dựng lại `make demo` + `make demo-mau` sau khi `make test` đầy đủ (3782/3782 xanh) và `pnpm build:web`; chụp 1440×900 bằng Chrome không giao diện + CDP, đăng nhập `admin01` rồi `tdv01` (xoá `localStorage` giữa hai lượt).
+
+**Thay một ảnh:** `quan-tri/chiet-khau.png` (có ô *Tìm theo mã quy định (Id)*) và `tdv/san-pham.png` (có cột con mắt). **Thêm hai ảnh:** `tdv/xem-san-pham.png` (hộp xem sản phẩm + Lịch sử giá) và `tdv/xem-quy-dinh.png` (tìm `sua`, rồi hộp xem quy định + Lịch sử thay đổi) — mỗi ảnh một bước mới trong trang *Hướng dẫn* của TDV. Bốn vai trò còn lại có cùng bảng nhưng không có ảnh riêng nên chỉ cập nhật chữ ở `P338`.
+
+**Chỉnh nhỏ do ảnh lộ ra:** ô *Giá bán Công ty* của hộp xem sản phẩm có lớp `so` (căn phải) nên con số nằm tít mép phải hộp, cách xa nhãn của nó — gỡ lớp ấy. Ca kiểm không bắt được chuyện này vì nó chỉ thấy bằng mắt.
+
+**Không đổi `VERSION`** (vẫn `1.5.0`, khách hàng chưa muốn nâng); ảnh nằm trong ảnh `csbh-web` nên muốn tới khách phải nâng phiên bản rồi dựng và đẩy lại. **1354/1354 ca giao diện xanh.**

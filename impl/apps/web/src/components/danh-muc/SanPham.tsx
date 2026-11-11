@@ -522,7 +522,7 @@ export function HopThoaiXemSanPham({ sp, dong }: { sp: SanPham; dong: () => void
         <dt>Nhóm</dt>
         <dd>{sp.groupCode}</dd>
         <dt>Giá bán Công ty</dt>
-        <dd className="so">{sp.price === null ? '—' : tien(sp.price)}</dd>
+        <dd>{sp.price === null ? '—' : tien(sp.price)}</dd>
         <dt>Trạng thái</dt>
         <dd>
           <NhanSanPham trangThai={sp.status} />
