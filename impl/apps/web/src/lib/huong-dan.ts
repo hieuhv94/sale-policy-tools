@@ -1712,6 +1712,7 @@ const QUAN_TRI: HuongDanVaiTro = {
             'Cuối hộp Sửa có bảng Lịch sử thay đổi, mới nhất ở trên: mỗi lần tạo, sửa, vô hiệu hoá hay mở lại là một dòng, kèm giờ ghi và những giá trị đã đổi dạng cũ → mới. Bảng chỉ để đọc.',
             'Cần biết mã ghi trên một hồ sơ cũ từng là quy định nào sau khi đã đổi tên thì mở Lịch sử thay đổi của quy định đó: lịch sử đi theo quy định chứ không theo tên, nên liền một mạch qua mọi lần đổi tên.',
           ],
+          anh: ANH('quan-tri/lich-su-quy-dinh.png', 'Hộp Sửa quy định chiết khấu với bảng Lịch sử thay đổi: tạo, sửa mã và ngưỡng, vô hiệu hoá, mở lại.'),
         },
       ],
     },

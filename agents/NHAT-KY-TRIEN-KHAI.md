@@ -22784,3 +22784,16 @@ Khách hàng: *"đổi hết thành biểu tượng ở các bảng"*, *Gửi l�
 Mockup duyệt: https://claude.ai/artifact/2DGe6erPA1SVs7ynDDjmFk (khách hàng chọn **đỏ**, thử cam đậm rồi bỏ). Cột Id: `.ma-quy-dinh` 12px xám nhạt → lớp phụ `.ma-quy-dinh-bang` (14px, `--mau-chu`, 600) CHỈ ở ô Id; `.ma-quy-dinh` gốc giữ nguyên vì dấu `?` của hồ sơ dùng nó và cỡ nhỏ ở đó là chủ ý. Nhãn: `Truong` thêm thuộc tính `chuThich` (kèm dấu ngoặc) thay vì tách chuỗi `nhan` theo ngoặc — tách chuỗi sẽ tô đỏ cả đơn vị và "(bắt buộc)". Tên ô cho trình đọc màn hình vẫn đọc liền như cũ. Ca kiểm chốt đủ ba phạm vi: đúng hai nhãn có chú thích đỏ, không nhãn khác bị đỏ nhầm, `.ma-quy-dinh` gốc không đổi. Phá lại bốn lượt, bốn đỏ.
 
 **3732/3732 xanh** (`make test` đầy đủ). **Ảnh *Hướng dẫn* của các bảng trên chụp lại ở chặng sau.**
+
+
+## P336 — Chụp lại ảnh *Hướng dẫn* sau `0289`–`0292` — CHỈ ẢNH
+
+Chạy lại `make demo` rồi `make demo-mau` (demo đã tắt từ lúc chạy `make test`), dựng `pnpm build:web` (Caddy demo bind-mount `apps/web/dist`; dist do root tạo nên phải `chown`), rồi chụp 1440×900 bằng Chrome không giao diện + CDP. Kịch bản chụp không nằm trong repo — viết một lần bằng Node 22 chạy trong ảnh `csbh-test` với `--network host` (Node 22 có sẵn `WebSocket`/`fetch`, không cần thư viện).
+
+**Mười ảnh `quan-tri/` thay mới** (cột thao tác đổi sang biểu tượng, hoặc nội dung đổi): `nguoi-dung` · `nhom-san-pham` · `chiet-khau` (cột *Trạng thái*, cột Id đậm, ô lọc thứ ba) · `them-quy-dinh` (câu *"mã sửa được sau khi tạo"*) · `van-ban-mau` · `mau-hop-dong` · `van-hanh-sao-luu` (không còn chữ *mới nhất*) · `van-hanh-tep-log` · `van-hanh-thu-hang-doi` · `van-hanh-lich`. **Một ảnh mới `quan-tri/lich-su-quy-dinh.png`**, gắn vào bước *Lịch sử thay đổi*: chụp từ lịch sử THẬT — script đổi mã + ngưỡng một quy định, vô hiệu hoá rồi mở lại qua chính giao diện, nên ảnh có đủ bốn loại dòng.
+
+**Bẫy gặp:** (1) `const` trong `Runtime.evaluate` sống qua các lời gọi — khai lại là `SyntaxError`; dùng `window.set`/`var`. (2) Phiên đăng nhập sống trong hồ sơ Chrome qua các lượt chạy; sau `make demo-mau` tài khoản dựng lại nên phải xoá `localStorage` đầu mỗi lượt. (3) Quy định đã vô hiệu hoá xếp CUỐI bảng, rơi sang trang 2 — tìm nó phải lọc theo *Trạng thái*. (4) Lượt chạy hỏng giữa chừng vẫn đã GHI dữ liệu (đổi mã quy định) nên lượt sau thấy `…-V2-V2`; đã `demo-mau` lại trước lượt chụp cuối. `make demo-mau` in *"chờ 60 giây mà dấu vết lệch vẫn chưa đủ"* — đúng với tính năng *Yêu cầu cập nhật* đang TẮT (`0239`), không phải lỗi.
+
+**Không chụp lại, nói ra:** ảnh hộp Lập/Sửa khách hàng không tồn tại trong bộ ảnh (chưa từng có), nên hai nhãn đỏ ở `0292` không có ảnh; ảnh bảng sản phẩm của hồ sơ (`tdv/bang-san-pham.png`) giữ nguyên vì nút Sửa/Xoá ở đó đã là biểu tượng từ `0267`. Ảnh nằm trong ảnh `csbh-web` nên **muốn tới tay khách phải dựng và đẩy lại ảnh** — chưa làm.
+
+**1320/1320 ca giao diện xanh** (`tests/web`, ảnh rời).
