@@ -580,6 +580,25 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
+> **Từ `1.4.x` lên `1.5.0`** `mới 11/11`. Bản này gói `P332`–`P336`: quy định chiết khấu đổi mã được, vô hiệu
+> hoá thay xoá và có lịch sử; dòng hồ sơ ghi khoá quy định nên đổi tên không còn là "lệch"; nút ở cột thao
+> tác của các bảng đổi sang biểu tượng (chạm vào hiện chú thích); cột Id đậm và hai nhãn địa chỉ đỏ. **Có hai
+> migration (`0135`, `0136`)**, không tệp nào của bộ cài đổi, nên máy đang chạy `1.3.1` trở lên chỉ cần
+> **`sudo csbh cap-nhat`**. Ba điều cần biết trước khi chạy:
+>
+> - **Hai migration chỉ THÊM** (cột `id` và `is_active` cho quy định, bảng lịch sử, cột `rule_id_snap` trên dòng
+>   hồ sơ) nên không mất dữ liệu; mỗi quy định có sẵn được nạp một dòng lịch sử "Tạo quy định", và dòng hồ sơ cũ
+>   được gán khoá theo mã. Nhưng **`csbh lui-lai` từ chối** sau khi chúng chạy (đã có migration mới) — đường
+>   lùi duy nhất là phục hồi từ bản sao lưu `-truoc-cap-nhat` mà `cap-nhat` vừa tạo.
+> - **Quy định chiết khấu KHÔNG còn nút Xoá, cũng không còn đường xoá ở API** — chỉ *Vô hiệu hoá* / *Mở lại*.
+>   Báo trước cho Quản trị.
+> - **Có một khoảng ngắn** giữa lúc migration chạy xong và lúc service dựng lại, trong đó `catalog`/`policy`
+>   cũ còn chạy trên lược đồ mới (đường quy định chiết khấu và lập hồ sơ có thể báo lỗi). Không mất dữ liệu;
+>   nên cập nhật lúc ít người dùng.
+>
+> Kiểm sau khi xong: `./csbh phien-ban` ra `1.5.0`, chân trang web ghi `1.5.0`, trang *Chiết khấu* có ô lọc
+> *Trạng thái* và nút biểu tượng ở mỗi dòng, hộp *Sửa* quy định có ô mã và bảng *Lịch sử thay đổi*.
+
 > **Từ `1.3.2` lên `1.4.0`** `mới 12/11`. Bản này gói `P319`–`P326`: ô chọn có gõ để tìm, quy định
 > chiết khấu nhiều loại khách, lọc theo khoảng chiết khấu và bản xem trước khi xuất Excel. **Có hai
 > migration (`0133`, `0134`)**. Máy đang chạy `1.3.1` trở lên chỉ cần **`sudo csbh cap-nhat`** — lệnh

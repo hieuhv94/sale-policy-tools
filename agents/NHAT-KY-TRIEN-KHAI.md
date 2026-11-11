@@ -22797,3 +22797,8 @@ Chạy lại `make demo` rồi `make demo-mau` (demo đã tắt từ lúc chạy
 **Không chụp lại, nói ra:** ảnh hộp Lập/Sửa khách hàng không tồn tại trong bộ ảnh (chưa từng có), nên hai nhãn đỏ ở `0292` không có ảnh; ảnh bảng sản phẩm của hồ sơ (`tdv/bang-san-pham.png`) giữ nguyên vì nút Sửa/Xoá ở đó đã là biểu tượng từ `0267`. Ảnh nằm trong ảnh `csbh-web` nên **muốn tới tay khách phải dựng và đẩy lại ảnh** — chưa làm.
 
 **1320/1320 ca giao diện xanh** (`tests/web`, ảnh rời).
+
+
+## P337 — Phiên bản `1.5.0`
+
+`VERSION` → `1.5.0` (gói `P332`–`P336`: quy định chiết khấu đổi mã · vô hiệu hoá thay xoá · lịch sử; khoá quy định trên dòng hồ sơ; nút biểu tượng ở cột thao tác kèm chú thích khi chạm; cột Id đậm, hai nhãn địa chỉ đỏ; ảnh *Hướng dẫn* chụp lại). Hai migration (`0135`, `0136`) chỉ THÊM nhưng khiến `lui-lai` từ chối; không tệp nào của bộ cài đổi, nên máy chạy `1.3.1` trở lên chỉ cần `sudo csbh cap-nhat`; `04-TRIEN-KHAI` §8 có đoạn riêng. `make test` đầy đủ chạy 3732/3732 xanh ở P335; từ đó chỉ đổi ảnh, `huong-dan.ts` (một ảnh gắn thêm), `VERSION` và tài liệu — chạy lại riêng `tests/web` (1320), `tests/version`, `tai-lieu`, `cai-dat`, `dong-goi`, `gateway`.
