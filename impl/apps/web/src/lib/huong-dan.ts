@@ -89,6 +89,7 @@ export const HUONG_DAN_CHUNG: MucChung[] = [
       'Chuông ở thanh trên báo việc mới: số trên chuông là số việc đang chờ bạn xử lý, dấu chấm nghĩa là có tin để bạn biết. Bấm vào một dòng để mở thẳng hồ sơ liên quan.',
       'Giao diện sáng hoặc tối đổi ở menu tài khoản. Trên điện thoại, thanh bên là ngăn kéo mở bằng nút ba gạch.',
       'Các ô chọn có danh sách dài (tỉnh/thành phố, sản phẩm, nhóm sản phẩm, người duyệt…) cho gõ để tìm: bấm vào ô, gõ vài chữ rồi bấm hoặc dùng mũi tên và Enter để chọn. Gõ không dấu cũng ra, ví dụ “ha noi” ra Hà Nội. Esc đóng danh sách. Chữ gõ chỉ để tìm, bạn vẫn phải chọn một mục trong danh sách.',
+      'Trong bảng dòng sản phẩm của một hồ sơ, bấm vào tên sản phẩm để xem thông tin và lịch sử giá, hoặc bấm vào con số ở cột QĐCK để xem quy định chiết khấu đang áp dụng kèm lịch sử thay đổi. Hộp mở ra chỉ để đọc, bấm Đóng để quay lại bảng.',
       'Ở cột thao tác của các bảng, nút là biểu tượng: mắt là Xem, bút là Sửa, thùng rác là Xoá, vòng tròn gạch chéo là Vô hiệu hoá, mũi tên quay lại là Mở lại hoặc Dùng lại, mũi tên xuống là Tải, máy bay giấy là Gửi lại. Rê chuột vào biểu tượng để xem tên; trên điện thoại, chạm vào biểu tượng thì tên hiện ra ngay cạnh trong chốc lát.',
       'Trong hộp thoại, bấm ra ngoài không đóng hộp. Muốn thoát thì bấm Huỷ, nút × hoặc phím Esc, để không mất dở dang những gì đang gõ.',
     ],
@@ -278,8 +279,23 @@ const TDV: HuongDanVaiTro = {
             'Tỷ lệ chiết khấu đỏ nghĩa là vượt ngưỡng. Màu này chỉ đánh dấu để người duyệt nhìn thấy, không chặn bạn gửi.',
             'Mỗi dòng có một nhãn trạng thái: Bổ sung (mặt hàng mới), Đang áp dụng (giữ nguyên so với bản trước), Chỉnh sửa (đã đổi so với bản trước). Dòng chỉnh sửa có dấu tam giác cạnh giá trị đã đổi: xanh hướng lên là tăng, đỏ hướng xuống là giảm, rê chuột để xem giá trị cũ.',
             'Nút Sửa và Xoá ở cuối mỗi dòng. Sản phẩm của một dòng không đổi được: muốn đổi thì xoá dòng rồi thêm dòng mới.',
+            'Bấm vào tên sản phẩm để xem thông tin sản phẩm và lịch sử giá. Bấm vào con số ở cột QĐCK để xem quy định chiết khấu đã cho ra ngưỡng của dòng, kèm lịch sử thay đổi. Hai hộp chỉ để đọc.',
           ],
-          anh: ANH('tdv/bang-san-pham.png', 'Bảng dòng sản phẩm với tỷ lệ chiết khấu và nhãn trạng thái.'),
+          anh: ANH('tdv/bang-san-pham.png', 'Bảng dòng sản phẩm: tên sản phẩm và con số ở cột QĐCK có gạch chân chấm, bấm được.'),
+        },
+        {
+          tieuDe: 'Xem thông tin sản phẩm trong hồ sơ',
+          noiDung: [
+            'Bấm vào tên sản phẩm trong bảng để mở hộp thông tin: mã vật tư, nhóm, giá bán Công ty hiện hành và Lịch sử giá. Hộp cho biết dòng hồ sơ ghi giá nào và có trùng giá hiện hành không, nên bạn thấy ngay giá đã đổi chưa. Hộp chỉ để đọc.',
+          ],
+          anh: ANH('tdv/xem-san-pham-ho-so.png', 'Hộp thông tin sản phẩm mở từ bảng dòng sản phẩm, kèm Lịch sử giá.'),
+        },
+        {
+          tieuDe: 'Xem quy định chiết khấu của một dòng',
+          noiDung: [
+            'Bấm vào con số ở cột QĐCK để mở hộp thông tin quy định đã cho ra ngưỡng của dòng: mã, phạm vi áp dụng, ngưỡng, ngày hiệu lực, trạng thái và Lịch sử thay đổi. Hộp nói thêm dòng hồ sơ ghi ngưỡng bao nhiêu; nếu quy định đã đổi tên từ lúc hồ sơ đóng băng thì hộp nói rõ hồ sơ ghi mã cũ nào.',
+          ],
+          anh: ANH('tdv/xem-qdck.png', 'Hộp thông tin quy định chiết khấu mở từ cột QĐCK, kèm Lịch sử thay đổi.'),
         },
         {
           tieuDe: 'Số liệu lệch so với danh mục',
@@ -585,7 +601,7 @@ const TBP: HuongDanVaiTro = {
         {
           tieuDe: 'Rà bảng dòng sản phẩm',
           noiDung: [
-            'Tỷ lệ chiết khấu màu đỏ nghĩa là vượt ngưỡng chiết khấu của quy định. Màu này chỉ để bạn nhìn thấy, hệ thống không chặn. Rê chuột vào dấu ? ở cột QĐCK để xem quy định đang áp dụng.',
+            'Tỷ lệ chiết khấu màu đỏ nghĩa là vượt ngưỡng chiết khấu của quy định. Màu này chỉ để bạn nhìn thấy, hệ thống không chặn. Bấm vào con số ở cột QĐCK để xem quy định đang áp dụng, kèm lịch sử thay đổi của nó. Bấm vào tên sản phẩm để xem thông tin sản phẩm và lịch sử giá.',
             'Nhãn Trạng thái cho biết dòng so với phiên bản trước: Bổ sung (mặt hàng mới), Đang áp dụng (giữ nguyên) hoặc Chỉnh sửa (đã đổi). Dòng Chỉnh sửa có dấu tam giác cạnh giá trị đã đổi: xanh hướng lên là tăng, đỏ hướng xuống là giảm, rê chuột để xem giá trị cũ. Cột Tỷ lệ CK cũ cho bạn so ngay.',
             'Dòng bị mờ và ghi Đã xoá là mặt hàng Trình dược viên rút khỏi phiên bản mới. Mặt hàng ấy sẽ không còn trong CSBH khi hồ sơ có hiệu lực.',
           ],

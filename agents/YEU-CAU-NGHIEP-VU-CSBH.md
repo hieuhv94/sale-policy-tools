@@ -666,6 +666,11 @@ là **đỏ** — vượt ngưỡng là thứ phải xử lý — và dấu `?` 
 
 #### 6.3.3. Truy vết: cột QĐCK và cột Id `bổ sung 15/08`
 
+> **`sửa 12/11`** — bấm vào **con số ngưỡng** ở cột QĐCK mở hộp thông tin quy định chiết khấu đã cho ra ngưỡng (mã,
+> phạm vi, ngưỡng, hiệu lực, trạng thái, lịch sử thay đổi); bấm vào **tên sản phẩm** mở hộp thông tin sản phẩm (kèm lịch
+> sử giá). Dấu `?` cạnh con số QĐCK **bỏ**. Hộp đọc danh mục HIỆN TẠI và nói thêm dòng hồ sơ đã chụp gì; quy định tra
+> bằng khoá riêng nên đổi tên không làm lạc. Chỉ đọc, ở mọi vai trò xem được hồ sơ.
+
 Mỗi dòng hồ sơ ghi lại **đúng quy định nào** đã cho ra ngưỡng của nó, và mã ấy hiện thành cột
 **QĐCK** trong bảng dòng sản phẩm — ô trống khi không có quy định nào. Bảng *Quy định chiết khấu*
 có cột **Id** mang cùng mã đó, và **ô tìm kiếm khớp cả mã**: chép mã từ hồ sơ, dán vào ô tìm, ra
@@ -2247,7 +2252,8 @@ hiện tên QĐCK"*.
 
 > Con số phần trăm đọc được ngay cạnh *Tỷ lệ CK* ở cùng hàng; mã quy định thì phải mở màn hình khác
 > mới biết nó nghĩa là bao nhiêu. Mã KHÔNG mất — nó nằm trong câu của dấu `?`, và vẫn dán được vào ô
-> tìm kiếm ở màn hình Chiết khấu. Cột này **chỉ có trên màn hình**, không in ra giấy (chốt `19/08`).
+> tìm kiếm ở màn hình Chiết khấu. **`sửa 12/11`: dấu `?` bỏ** — con số tự là nút mở hộp thông tin quy định (kèm lịch sử
+> thay đổi), và tên sản phẩm là nút mở hộp thông tin sản phẩm (kèm lịch sử giá); cả hai chỉ đọc. Cột này **chỉ có trên màn hình**, không in ra giấy (chốt `19/08`).
 
 **BẤM NHÃN *Chỉnh sửa* THÌ THẤY DÒNG ẤY ĐỔI NHỮNG GÌ** `mới 12/09` `bỏ 21/09` — *"đề xuất cách hiển thị để
 người dùng thấy luôn được thông tin nào của sản phẩm bị thay đổi"*.
@@ -3887,6 +3893,13 @@ chỉ **vô hiệu hoá** — để hồ sơ đã đóng băng không bao giờ 
 quy định lẫn mã lúc đóng băng, và phép so "mã đổi cũng là lệch" (`29/09`) hỏi *"có phải cùng quy
 định không"* bằng khoá — vẫn lệch khi dòng nay thuộc quy định **khác** (đổi nhóm sản phẩm, quy định
 bị vô hiệu hoá và quy định rộng hơn thế chỗ), thôi lệch khi chỉ đổi tên.
+
+**Bảng sản phẩm của hồ sơ: bấm tên sản phẩm hoặc con số QĐCK để xem thông tin** (12/11) — bấm **tên sản phẩm** mở hộp
+thông tin sản phẩm kèm lịch sử giá; bấm **con số ở cột QĐCK** mở hộp thông tin quy định kèm lịch sử thay đổi · **bỏ dấu
+`?`** cạnh con số QĐCK (mã quy định nằm trong hộp) · hộp **chỉ đọc**, đọc danh mục HIỆN TẠI và nói dòng hồ sơ đã chụp gì
+· tra quy định theo **khoá riêng** (dòng hồ sơ ghi `rule_id_snap`), nên quy định đã đổi tên vẫn mở đúng; dòng cũ không có
+khoá thì tra theo mã khớp hệt · cùng đợt: **ô tìm theo mã (Id)** ở trang Chiết khấu (khớp cả mã đã từng dùng) và **nút
+Xem cho người không phải Quản trị** ở hai bảng danh mục.
 
 **Lọc theo tỷ lệ chiết khấu và bản xem trước khi xuất Excel** (12/11) — thêm tiêu chí thứ mười *tỷ lệ chiết khấu*
 (khoảng từ–đến, một đầu cũng được, hai đầu bao gồm) · ý nghĩa là *"có ít nhất một sản phẩm trong khoảng"* · khách

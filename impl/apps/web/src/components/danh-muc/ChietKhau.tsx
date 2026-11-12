@@ -540,7 +540,16 @@ function HopThoaiSuaQuyDinh({
  * CHỈ ĐỌC. Không có ô nhập, không có nút ghi — chỉ *Đóng*. Máy chủ cũng không mở đường ghi nào cho
  * họ (`@Roles('QUAN_TRI')`), nên đây là hình thức của một quyền đã có ở máy chủ, không phải chốt chặn.
  */
-function HopThoaiXemQuyDinh({ q, dong }: { q: QuyDinhChietKhau; dong: () => void }) {
+export function HopThoaiXemQuyDinh({
+  q,
+  dong,
+  ghiChu,
+}: {
+  q: QuyDinhChietKhau;
+  dong: () => void;
+  /** Câu thêm của chỗ gọi (`0294`: bảng sản phẩm của hồ sơ nói dòng ấy đã chụp gì), đặt trên lịch sử. */
+  ghiChu?: React.ReactNode;
+}) {
   return (
     <HopThoai tieuDe={`Quy định ${q.code}`} dong={dong}>
       <dl className="bang-doc">
@@ -557,6 +566,7 @@ function HopThoaiXemQuyDinh({ q, dong }: { q: QuyDinhChietKhau; dong: () => void
           <NhanSanPham trangThai={q.isActive ? 'DANG_AP_DUNG' : 'DA_VO_HIEU_HOA'} />
         </dd>
       </dl>
+      {ghiChu}
       <LichSuQuyDinh ma={q.code} />
       <div className="nhom-nut">
         <button type="button" className="nut nut-nhe" onClick={dong}>

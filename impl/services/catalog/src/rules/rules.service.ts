@@ -296,6 +296,26 @@ export class RulesService {
   }
 
   /**
+   * Một quy định theo KHOÁ (`0294`) — đường tra của hộp xem từ bảng sản phẩm của hồ sơ.
+   *
+   * Dòng hồ sơ ghi `rule_id_snap` (`0290`), không ghi mã hiện tại: tra theo mã chụp thì quy định đã
+   * đổi tên là 404 dù nó vẫn còn đó. Trả cả quy định ĐÃ VÔ HIỆU HOÁ — hồ sơ cũ trỏ vào nó và người
+   * xem phải thấy nó là gì.
+   */
+  async byId(id: string) {
+    const r = await this.db.one(
+      `SELECT r.id, r.code, g.code AS "productGroupCode", r.customer_types AS "customerTypes",
+              r.effective_from AS "effectiveFrom", r.threshold_rate2 AS "thresholdRate2",
+              r.is_active AS "isActive", r.specificity
+         FROM cat.discount_rule r LEFT JOIN cat.product_group g ON g.id = r.product_group_id
+        WHERE r.id = $1`,
+      [id],
+    );
+    if (!r) throw new NotFoundException({ code: 'RULE_NOT_FOUND' });
+    return r;
+  }
+
+  /**
    * Lịch sử thay đổi của một quy định, MỚI NHẤT TRƯỚC (`0289`).
    *
    * Tra theo mã HIỆN TẠI nhưng đọc theo `id`: quy định đổi tên bao nhiêu lần thì lịch sử vẫn liền

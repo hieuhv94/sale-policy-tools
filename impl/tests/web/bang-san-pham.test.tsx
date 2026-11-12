@@ -468,7 +468,7 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
     expect(dauTrongDuLieu('.ty-le.vuot')).toHaveLength(0);
   });
 
-  it('`0180` cột QĐCK hiện NGƯỠNG PHẦN TRĂM, mã nằm trong dấu ?', () => {
+  it('`0180` cột QĐCK hiện NGƯỠNG PHẦN TRĂM; `0294` bỏ dấu ?, con số là nút mở hộp quy định', () => {
     /*
      * Khách hàng chốt 07/09: *"nội dung của cột QĐCK hiển thị số phần trăm chứ
      * không hiển thị tên QĐCK, để dấu ? nhỏ bên cạnh để khi người dùng di chuột
@@ -492,10 +492,12 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
     expect(o.textContent).toContain('12,00%');
     // Mã KHÔNG còn là chữ nhìn thấy được...
     expect(o.textContent).not.toContain('CK-SUA-L1');
-    // ...nhưng đọc được từ dấu `?`, và bằng CẢ HAI đường (chuột và trình đọc
-    // màn hình) — `title` một mình không tới được người dùng bàn phím (`0027`).
-    const nut = o.querySelector('.dau-hoi') as HTMLElement;
-    expect(nut, 'ô QĐCK không có dấu ?').not.toBeNull();
+    // `0294` — KHÔNG còn dấu `?` (khách hàng chốt 12/11). Mã đọc được từ chính con số-là-nút, bằng CẢ
+    // HAI đường (chuột: `title`; trình đọc màn hình và bàn phím: `aria-label`).
+    expect(o.querySelector('.dau-hoi'), 'ô QĐCK còn dấu ?').toBeNull();
+    const nut = o.querySelector('button.lien-xem') as HTMLElement;
+    expect(nut, 'con số QĐCK phải là một nút').not.toBeNull();
+    expect(nut.textContent).toBe('12,00%');
     expect(nut.getAttribute('title')).toContain('CK-SUA-L1');
     expect(nut.getAttribute('aria-label')).toContain('CK-SUA-L1');
   });
@@ -533,13 +535,12 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
     render(<BangSanPham dong={[dong({ ruleCode: 'q-123', threshold: '9.50' })]} />);
     const the2 = document.querySelector('.the-san-pham .the') as HTMLElement;
     expect(within(the2).getByText('QĐCK')).toBeDefined();
-    // `0180` — trên thẻ cũng là NGƯỠNG, mã đi vào dấu `?`. Bố cục điện thoại
-    // dùng chung `OQuyDinh` với bảng, và ca này canh cho nó không tách đôi.
+    // `0180` — trên thẻ cũng là NGƯỠNG. Bố cục điện thoại dùng chung `OQuyDinh` với bảng, và ca này
+    // canh cho nó không tách đôi. `0294`: không dấu `?`, con số là nút mang mã ở `title`.
     const o = within(the2).getByText('QĐCK').parentElement as HTMLElement;
     expect(o.textContent).toContain('9,50%');
-    expect(
-      (o.querySelector('.dau-hoi') as HTMLElement | null)?.getAttribute('title'),
-    ).toContain('q-123');
+    expect(o.querySelector('.dau-hoi')).toBeNull();
+    expect((o.querySelector('button.lien-xem') as HTMLElement | null)?.getAttribute('title')).toContain('q-123');
   });
 });
 

@@ -8806,3 +8806,51 @@ describe('`0268` nội dung từng khoản CPBH', () => {
     expect(nguon).not.toMatch(/cpbh_noi_dung|cpbhNoiDung/);
   });
 });
+
+/**
+ * `0294` — đường đọc dòng hồ sơ mang KHOÁ quy định (`ruleId`) cạnh mã chụp, để màn hình mở đúng quy
+ * định dù nó đã đổi tên (`0290`).
+ */
+describe('0294 dòng hồ sơ trả `ruleId` ra giao diện', () => {
+  it('có quy định → `ruleId` = khoá của quy định đã cho ra ngưỡng, cạnh `ruleCode`', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const ma = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: ma, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1000,
+    })).status).toBe(201);
+    const id = await withAdminDb(async (c) =>
+      (await c.query<{ id: string }>(`SELECT id FROM cat.discount_rule WHERE code = $1`, [ma])).rows[0]!.id);
+    const d = await draft({ productId });
+    const l = (await get(`/policies/${d.id}`)).body.lines[0];
+    expect(l).toMatchObject({ ruleCode: ma, ruleId: id });
+  });
+
+  it('không quy định nào → `ruleId` là null (khoá vắng mặt KHÔNG được thành `undefined`)', async () => {
+    const { productId } = await sanPhamNhomRieng('100000');
+    const d = await draft({ productId });
+    const l = (await get(`/policies/${d.id}`)).body.lines[0];
+    expect(l.ruleCode).toBeNull();
+    expect(l.ruleId).toBeNull();
+    expect('ruleId' in l).toBe(true);
+  });
+
+  it('đổi tên quy định: dòng đã gửi duyệt vẫn trả khoá cũ — màn hình dùng nó để tới đúng quy định', async () => {
+    const { productId, groupCode: nhom } = await sanPhamNhomRieng('100000');
+    const cu = uniq('CK');
+    expect((await khaiQuyDinh({
+      code: cu, productGroupCode: nhom, effectiveFrom: '2020-01-01', thresholdRate2: 1000,
+    })).status).toBe(201);
+    const d = await draft({ productId });
+    const truoc = (await get(`/policies/${d.id}`)).body.lines[0];
+    expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(200);
+    expect(
+      (await (await cat())
+        .patch(`/catalog/discount-rules/${cu}`)
+        .set('Authorization', `Bearer ${tok['admin01']}`)
+        .send({ thresholdRate2: 1000, code: uniq('CK-MOI') })).status,
+    ).toBe(200);
+    const sau = (await get(`/policies/${d.id}`)).body.lines[0];
+    expect(sau.ruleCode).toBe(cu);
+    expect(sau.ruleId).toBe(truoc.ruleId);
+  });
+});

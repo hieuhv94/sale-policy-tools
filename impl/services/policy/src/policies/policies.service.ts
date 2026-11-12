@@ -3225,6 +3225,8 @@ export class PoliciesService {
               -- cho ra ngưỡng. Từ 0180 cột ấy BÀY RA NGƯỠNG (threshold), còn mã
               -- này lui vào câu giải thích của dấu "?" (0023, 0024).
               l.rule_code_snap AS "ruleCode",
+              -- 0294 — KHOÁ của quy định đã chụp, để màn hình mở đúng quy định dù nó đã đổi tên.
+              l.rule_id_snap AS "ruleId",
               -- Ghi chú tự do của người lập cho riêng dòng này (0027).
               l.note,
               -- 0180 — ngày áp dụng của RIÊNG dòng này.

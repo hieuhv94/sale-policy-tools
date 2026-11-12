@@ -899,7 +899,7 @@ hai hàng hai cột. Màn hình hẹp thì khối tự về hai hàng, điện t
 | **CPBH** | Tổng các khoản chi phí bạn vừa gõ |
 | **Giá thu về** | Giá bán buôn − tổng CPBH |
 | **Tỷ lệ CK** | Tỷ lệ chiết khấu của dòng này. **Đỏ** nếu vượt ngưỡng |
-| **QĐCK** | Ngưỡng của quy định chiết khấu đang phủ sản phẩm này. Rê chuột lên để xem mã quy định |
+| **QĐCK** | Ngưỡng của quy định chiết khấu đang phủ sản phẩm này. Bấm vào con số để xem quy định `sửa 12/11` |
 
 Đây đúng bốn cột bạn sẽ thấy trong bảng sau khi thêm dòng, với **đúng những con số ấy** — khối này
 không ước lượng, nó chạy chính phép tính mà hệ thống sẽ ghi. Khối chỉ hiện khi đã chọn sản phẩm và
@@ -1134,11 +1134,17 @@ thùng 12". Nhập trong hộp thoại thêm hoặc sửa dòng, tối đa 500 k
 ngay cạnh *Tỷ lệ CK* ở cùng hàng. Ô trống nghĩa là không có quy định nào — đúng những dòng có Tỷ lệ
 CK màu vàng.
 
-**Mã quy định nằm trong dấu `?`** ngay cạnh con số: rê chuột, hoặc bấm trên điện thoại.
+**Bấm vào con số ngưỡng** `sửa 12/11` để mở hộp **thông tin quy định**: mã, phạm vi áp dụng, ngưỡng, ngày hiệu lực,
+trạng thái và **Lịch sử thay đổi**. Dấu `?` cạnh con số đã bỏ — mã quy định nằm trong hộp ấy (và trong tên của nút
+cho trình đọc màn hình). Hộp **chỉ để đọc** và đọc **danh mục hiện tại**, nên nó nói thêm dòng hồ sơ này ghi ngưỡng
+bao nhiêu; quy định đã **đổi tên** từ lúc hồ sơ đóng băng thì hộp nói rõ hồ sơ ghi mã cũ nào (hộp tra theo khoá
+riêng của quy định nên không bị lạc).
 
-Dùng để làm gì: đọc mã trong dấu `?`, sang mục **Chiết khấu**, lọc theo đúng **nhóm sản phẩm** và
-**loại khách hàng** của dòng ấy. Danh sách còn lại rất ngắn, và dòng mang mã bạn vừa chép chính là quy định đang
-chi phối con số ngưỡng. Đó là câu trả lời cho *"vì sao dòng này ngưỡng 25% mà dòng kia 30%"*.
+Dùng để làm gì: biết ngay quy định nào chi phối dòng này, nó đã đổi những gì và từ lúc nào, mà không phải sang
+mục **Chiết khấu** để lọc. Đó là câu trả lời cho *"vì sao dòng này ngưỡng 25% mà dòng kia 30%"*.
+
+**Bấm vào tên sản phẩm** `mới 12/11` để mở hộp **thông tin sản phẩm** kèm **Lịch sử giá**; hộp nói dòng hồ sơ ghi giá
+bán Công ty bao nhiêu và có trùng giá hiện hành không. Cũng chỉ để đọc.
 
 Nếu khách hàng **đã có CSBH đang hiệu lực**, hệ thống hỏi lại một câu và bạn bấm **Lập phiên bản
 mới** `sửa 07/09`. Phiên bản mới **chép sẵn toàn bộ sản phẩm cũ** — bạn không cần nhập lại — và từ

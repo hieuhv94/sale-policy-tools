@@ -3213,3 +3213,113 @@ describe('`0293` đường đọc của người không phải Quản trị: l�
     expect((await patch(`/catalog/products/${sp.body.id}`, { name: 'x', confirm: sp.body.code }, tdvT)).status).toBe(403);
   });
 });
+
+// =============================================================================
+// `0294` — hai đường đọc cho hộp XEM mở từ bảng sản phẩm của hồ sơ: một quy định theo KHOÁ, và giá
+// hiện hành đi kèm `GET /products/:id`.
+// =============================================================================
+
+describe('`0294` GET /discount-rule/:id — một quy định theo khoá', () => {
+  const khai = async (over: Record<string, unknown> = {}) => {
+    const { groupCode } = await makeProduct();
+    const r = await post('/catalog/discount-rules', {
+      code: code('CK'), productGroupCode: groupCode, customerTypes: [1],
+      effectiveFrom: '2020-01-01', thresholdRate2: 1500, ...over,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return { ma: r.body.code as string, id: r.body.id as string, groupCode };
+  };
+
+  it('trả đủ trường của một dòng danh sách: mã, nhóm, tập loại khách, ngày, ngưỡng, trạng thái', async () => {
+    const { ma, id, groupCode } = await khai({ customerTypes: [1, 3], thresholdRate2: 1750 });
+    const r = await get(`/catalog/discount-rule/${id}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({
+      id, code: ma, productGroupCode: groupCode, customerTypes: [1, 3], thresholdRate2: 1750, isActive: true,
+    });
+    expect(String(r.body.effectiveFrom).slice(0, 10)).toBe('2020-01-01');
+    expect(typeof r.body.specificity).toBe('number');
+  });
+
+  it('quy định "mọi nhóm, mọi loại": nhóm và loại là null', async () => {
+    const { id } = await khai({ productGroupCode: undefined, customerTypes: [], effectiveFrom: '2018-03-04' });
+    const r = await get(`/catalog/discount-rule/${id}`);
+    expect(r.body).toMatchObject({ productGroupCode: null, customerTypes: null });
+    await tat(r.body.code as string); // dọn: dòng toàn cục khớp mọi sản phẩm của ca khác
+  });
+
+  it('quy định ĐÃ VÔ HIỆU HOÁ vẫn trả về, `isActive: false` — hồ sơ cũ trỏ vào nó', async () => {
+    const { ma, id } = await khai();
+    await tat(ma);
+    const r = await get(`/catalog/discount-rule/${id}`);
+    expect(r.status).toBe(200);
+    expect(r.body.isActive).toBe(false);
+  });
+
+  it('đổi tên: CÙNG khoá trả về mã MỚI — đây là lý do hộp tra theo khoá', async () => {
+    const { ma, id } = await khai();
+    const moi = code('CK-MOI');
+    await patch(`/catalog/discount-rules/${ma}`, { thresholdRate2: 1500, code: moi });
+    expect((await get(`/catalog/discount-rule/${id}`)).body.code).toBe(moi);
+  });
+
+  it('khoá không có thật → 404 RULE_NOT_FOUND; không phải uuid → 400 (không phải 500)', async () => {
+    const la = await get('/catalog/discount-rule/00000000-0000-4000-8000-000000000000');
+    expect(la.status).toBe(404);
+    expect(la.body.code).toBe('RULE_NOT_FOUND');
+    expect((await get('/catalog/discount-rule/khong-phai-uuid')).status).toBe(400);
+  });
+
+  it('mọi vai trò đăng nhập đều đọc được (chỉ đọc); không đăng nhập → 401', async () => {
+    const { id } = await khai();
+    expect((await get(`/catalog/discount-rule/${id}`, tdvT)).status).toBe(200);
+    expect((await (await http(app)).get(`/catalog/discount-rule/${id}`)).status).toBe(401);
+  });
+
+  it('KHÔNG đụng đường lịch sử: một quy định tên `by-id` vẫn tra được lịch sử của nó', async () => {
+    // Đường khoá là SỐ ÍT, đoạn đầu khác hẳn — mã người dùng gõ tự do không thể tranh địa chỉ với nó.
+    const { ma } = await khai({ code: 'by-id' });
+    expect(ma).toBe('by-id');
+    const ls = await get('/catalog/discount-rules/by-id/history');
+    expect(ls.status).toBe(200);
+    expect((ls.body as unknown[]).length).toBeGreaterThan(0);
+  });
+});
+
+describe('`0294` GET /products/:id mang GIÁ HIỆN HÀNH', () => {
+  it('giá đặt lúc tạo sản phẩm', async () => {
+    const { id } = await makeProduct({ price: '123000' });
+    const r = await get(`/catalog/products/${id}`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id, status: 'DANG_AP_DUNG' });
+    expect(Number(r.body.price)).toBe(123000);
+  });
+
+  it('đổi giá → trả giá MỚI (dòng mới nhất không ở tương lai)', async () => {
+    const { id, res } = await makeProduct({ price: '100000' });
+    expect((await patch(`/catalog/products/${id}`, { price: '150000', confirm: res.body.code })).status).toBe(200);
+    expect(Number((await get(`/catalog/products/${id}`)).body.price)).toBe(150000);
+  });
+
+  it('giá đặt cho NGÀY TƯƠNG LAI chưa phải giá hiện hành', async () => {
+    const { id } = await makeProduct({ price: '100000' });
+    const tuongLai = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+    await post(`/catalog/products/${id}/prices`, { priceType: 'GIA_BAN_CONG_TY', amount: '999000', effectiveFrom: tuongLai });
+    expect(Number((await get(`/catalog/products/${id}`)).body.price)).toBe(100000);
+  });
+
+  it('khớp từng chữ với dòng của danh sách (cùng phép chọn giá)', async () => {
+    const { id, res } = await makeProduct({ price: '100000' });
+    await patch(`/catalog/products/${id}`, { price: '175000', confirm: res.body.code });
+    const dsDong = ((await get(`/catalog/products?q=${encodeURIComponent(String(res.body.name))}&limit=200`)).body.items as {
+      id: string; price: string;
+    }[]).find((x) => x.id === id)!;
+    expect((await get(`/catalog/products/${id}`)).body.price).toBe(dsDong.price);
+  });
+
+  it('sản phẩm không có thật → 404 PRODUCT_NOT_FOUND', async () => {
+    const r = await get('/catalog/products/00000000-0000-4000-8000-000000000000');
+    expect(r.status).toBe(404);
+    expect(r.body.code).toBe('PRODUCT_NOT_FOUND');
+  });
+});

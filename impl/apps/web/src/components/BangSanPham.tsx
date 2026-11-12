@@ -27,6 +27,7 @@
  * lại ô nhập — mất nội dung và mất tiêu điểm (`FE-06`).
  */
 import { NutThaoTac } from './NutThaoTac.js';
+import { HopThoaiXemQuyDinhTrongHoSo, HopThoaiXemSanPhamTrongHoSo } from './XemTuHoSo.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BieuTuongBut, BieuTuongGhiChu, BieuTuongMoLai, BieuTuongThung } from './BieuTuong.js';
 import { ngay, tien, tyLe } from '../lib/format.js';
@@ -79,6 +80,11 @@ export type DongSanPham = {
   thresholdSource?: 'RULE' | 'PRODUCT_DEFAULT' | 'KHONG_CO' | null | undefined;
   /** Mã quy định đã cho ra ngưỡng. `null` khi không quy định nào khớp (`0024`). */
   ruleCode?: string | null | undefined;
+  /**
+   * KHOÁ của quy định ấy (`0290`, đưa ra giao diện ở `0294`): hộp xem quy định tra theo khoá nên đổi
+   * tên quy định không làm hộp mất nó. Máy chủ cũ hơn giao diện thì vắng mặt — hộp rơi về tra theo mã.
+   */
+  ruleId?: string | null | undefined;
   /** Ghi chú tự do của người lập cho riêng dòng này (`0027`). */
   note?: string | null | undefined;
   /** NGÀY ÁP DỤNG của riêng dòng này (`0180`) — cột đầu tiên của bảng. */
@@ -622,20 +628,22 @@ function OTyLe({ d }: { d: DongSanPham }) {
  *   - không quy định nào phủ → Ô TRỐNG, đúng như trước `0180`: ô Tỷ lệ CK bên
  *     trái đã đổi màu và mang dấu `?` nói đúng điều ấy rồi.
  */
-export function OQuyDinh({ d }: { d: DongSanPham }) {
+export function OQuyDinh({ d, xem }: { d: DongSanPham; xem: (d: DongSanPham) => void }) {
   if (!d.ruleCode) return null;
-  const cau = `Quy định chiết khấu ${d.ruleCode}`;
+  /*
+   * KHÔNG CÒN DẤU `?` (`0294`, khách hàng chốt 12/11): con số tự là nút — bấm vào mở hộp thông tin
+   * quy định kèm lịch sử thay đổi. Mã quy định không mất: nó nằm trong hộp, và trong `aria-label` của
+   * nút nên trình đọc màn hình vẫn đọc được mã ngay ở bảng. `title` cho người dùng chuột.
+   */
+  const cau = `Xem quy định chiết khấu ${d.ruleCode}`;
   return (
-    <>
+    <button type="button" className="lien-xem" title={cau} aria-label={cau} onClick={() => xem(d)}>
       {d.threshold === null || d.threshold === undefined ? (
         <span className="ma-quy-dinh">{d.ruleCode}</span>
       ) : (
         tyLe(d.threshold)
       )}
-      <button type="button" className="dau-hoi" title={cau} aria-label={cau}>
-        ?
-      </button>
-    </>
+    </button>
   );
 }
 
@@ -844,6 +852,11 @@ export function BangSanPham({
   const coThaoTac =
     xoaDong !== undefined || suaDong !== undefined || themLaiDong !== undefined;
 
+  // `0294` — hai hộp XEM mở từ bảng, chỉ đọc; state ở đây vì bảng và danh sách thẻ là hai bố cục
+  // của CÙNG một dữ liệu và dùng chung một hộp (cùng lẽ với `dangMo` cũ).
+  const [xemSp, datXemSp] = useState<DongSanPham | null>(null);
+  const [xemQd, datXemQd] = useState<DongSanPham | null>(null);
+
   /*
     `dangMo` — tập dòng đang mở bảng *bản trước* — ĐÃ GỠ ở `0215`.
 
@@ -966,7 +979,14 @@ export function BangSanPham({
                     `<span>` là hai thứ phép đo bề rộng cột đọc. */}
                 <th scope="row" className="cot-khoa">
                   <span className="ten-dong">
-                    {d.productName}
+                    <button
+                      type="button"
+                      className="lien-xem"
+                      title="Xem thông tin sản phẩm"
+                      onClick={() => datXemSp(d)}
+                    >
+                      {d.productName}
+                    </button>
                     {d.note && <DauGhiChu ghiChu={d.note} />}
                   </span>
                   <span className="ma-sp">{d.productCode}</span>
@@ -1012,7 +1032,7 @@ export function BangSanPham({
                     phần trăm (`0180`), và nó phải thẳng cột với hai cột tỷ lệ
                     bên trái. Kiểu chữ mã chỉ còn dùng cho nhánh lùi bên trong. */}
                 <td className="so">
-                  <OQuyDinh d={d} />
+                  <OQuyDinh d={d} xem={datXemQd} />
                   <Dau d={d} o="threshold" />
                 </td>
                 <td>
@@ -1060,7 +1080,16 @@ export function BangSanPham({
           <li key={d.id} className={daXoa(d) ? 'the dong-da-xoa' : 'the'}>
             <div className="the-dau">
               <span className="ma">{d.productCode}</span>
-              <h3>{d.productName}</h3>
+              <h3>
+                <button
+                  type="button"
+                  className="lien-xem"
+                  title="Xem thông tin sản phẩm"
+                  onClick={() => datXemSp(d)}
+                >
+                  {d.productName}
+                </button>
+              </h3>
               {/* Trạng thái ở NGAY ĐẦU THẺ, không lẫn vào dải số: trên điện
                   thoại đây là thứ đọc lướt để biết dòng nào vừa đổi. */}
               <NhanTrangThai d={d} />
@@ -1124,7 +1153,7 @@ export function BangSanPham({
                 <div>
                   <dt>QĐCK</dt>
                   <dd className="so">
-                    <OQuyDinh d={d} />
+                    <OQuyDinh d={d} xem={datXemQd} />
                     <Dau d={d} o="threshold" />
                   </dd>
                 </div>
@@ -1145,6 +1174,9 @@ export function BangSanPham({
           </li>
         ))}
       </ul>
+
+      {xemSp && <HopThoaiXemSanPhamTrongHoSo d={xemSp} dong={() => datXemSp(null)} />}
+      {xemQd && <HopThoaiXemQuyDinhTrongHoSo d={xemQd} dong={() => datXemQd(null)} />}
     </>
   );
 }

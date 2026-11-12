@@ -511,7 +511,16 @@ function HopThoaiSua({
  * Cùng `LichSuGia` với hộp Sửa của Quản trị — một bản, nên hai bên không thể kể hai lịch sử khác nhau.
  * Đường `/products/:id/prices` không gắn `@Roles`, nên vai trò nào đăng nhập cũng đọc được.
  */
-export function HopThoaiXemSanPham({ sp, dong }: { sp: SanPham; dong: () => void }) {
+export function HopThoaiXemSanPham({
+  sp,
+  dong,
+  ghiChu,
+}: {
+  sp: SanPham;
+  dong: () => void;
+  /** Câu thêm của chỗ gọi (`0294`), đặt trên lịch sử giá. */
+  ghiChu?: React.ReactNode;
+}) {
   return (
     <HopThoai tieuDe={`Sản phẩm ${sp.code}`} dong={dong}>
       <dl className="bang-doc">
@@ -528,6 +537,7 @@ export function HopThoaiXemSanPham({ sp, dong }: { sp: SanPham; dong: () => void
           <NhanSanPham trangThai={sp.status} />
         </dd>
       </dl>
+      {ghiChu}
       <LichSuGia id={sp.id} />
       <div className="nhom-nut">
         <button type="button" className="nut nut-nhe" onClick={dong}>

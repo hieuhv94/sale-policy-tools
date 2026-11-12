@@ -380,9 +380,20 @@ export class ProductsService {
   }
 
   async byId(id: string) {
+    // `0294` — giá HIỆN HÀNH đi kèm, như dòng của danh sách (`0123`): hộp xem một sản phẩm từ
+    // bảng sản phẩm của hồ sơ chỉ có id và cần cả giá. Cùng phép chọn giá với `list` và
+    // `currentPrice` — dòng mới nhất có ngày không ở tương lai.
     const row = await this.db.one(
-      `SELECT p.id, p.code, p.name, g.code AS "groupCode", p.status::text AS status
-         FROM cat.product p JOIN cat.product_group g ON g.id = p.group_id
+      `SELECT p.id, p.code, p.name, g.code AS "groupCode", p.status::text AS status,
+              gi.amount::text AS price
+         FROM cat.product p
+         JOIN cat.product_group g ON g.id = p.group_id
+         LEFT JOIN LATERAL (
+           SELECT amount FROM cat.product_price
+            WHERE product_id = p.id AND price_type = 'GIA_BAN_CONG_TY'
+              AND effective_from <= current_date
+            ${THU_TU_GIA_MOI_NHAT} LIMIT 1
+         ) gi ON true
         WHERE p.id = $1`,
       [id],
     );

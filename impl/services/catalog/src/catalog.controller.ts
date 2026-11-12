@@ -25,6 +25,7 @@ import {
   pageOf,
   Roles,
   str,
+  uuid,
   validate,
   type AuthUser,
 } from '@csbh/http-kit';
@@ -392,6 +393,19 @@ export class CatalogController {
   @HttpCode(200)
   reactivateRule(@CurrentUser() me: AuthUser, @Param('code') code: string) {
     return this.rules.moLai(code, me.id);
+  }
+
+  /**
+   * Một quy định theo KHOÁ (`0294`) — chỉ đọc.
+   *
+   * Đường SỐ ÍT `discount-rule/` chứ không `discount-rules/by-id/:id`: đoạn đầu khác hẳn nên không
+   * thể đụng `discount-rules/:code/history`, mà mã quy định do người dùng gõ tự do — một quy định
+   * tên `by-id` sẽ làm lịch sử của nó và đường tra khoá này tranh cùng một địa chỉ.
+   */
+  @Get('discount-rule/:id')
+  ruleById(@Param('id') id: string) {
+    const b = validate({ id }, { id: uuid() });
+    return this.rules.byId(b.id);
   }
 
   /** Lịch sử thay đổi của một quy định (`0289`) — chỉ đọc, ai xem được danh mục đều xem được. */

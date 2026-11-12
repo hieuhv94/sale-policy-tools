@@ -5020,3 +5020,28 @@ svg.bd-nho { width: 62px; margin: 0; }
   color: var(--mau-loi);
   font-weight: 700;
 }
+
+/* `0294` — tên sản phẩm và con số QĐCK trong bảng sản phẩm của hồ sơ là NÚT bấm mở hộp thông tin.
+   Trông như chữ thường (kế thừa phông, màu, cỡ) để bảng không thành một bãi nút; gạch chân chấm nói
+   rằng bấm được, và rê chuột / lấy tiêu điểm thì sang màu thương hiệu. `display: inline` chứ không
+   `block` như `.lien-phu`: nó nằm GIỮA một dòng, cạnh biểu tượng ghi chú và dấu tam giác. */
+.lien-xem {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--mau-chu-nhat);
+  text-underline-offset: 0.2em;
+}
+.lien-xem:hover { color: var(--mau-thuong-hieu); text-decoration-style: solid; text-decoration-color: currentColor; }
+.lien-xem:focus-visible { outline: none; box-shadow: var(--vong-tieu-diem); border-radius: var(--bo-goc-nho); }
+.the .the-dau h3 .lien-xem { text-align: left; }
+@media (pointer: coarse) {
+  /* Vùng chạm của một liên kết giữa dòng: nới chiều dọc tới `--vung-cham` (cỡ chữ ~20px + hai lề). */
+  .lien-xem { padding-block: calc((var(--vung-cham) - 1.25rem) / 2); }
+}

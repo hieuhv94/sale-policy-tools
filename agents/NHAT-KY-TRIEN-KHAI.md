@@ -22828,3 +22828,18 @@ Dựng lại `make demo` + `make demo-mau` sau khi `make test` đầy đủ (378
 **Chỉnh nhỏ do ảnh lộ ra:** ô *Giá bán Công ty* của hộp xem sản phẩm có lớp `so` (căn phải) nên con số nằm tít mép phải hộp, cách xa nhãn của nó — gỡ lớp ấy. Ca kiểm không bắt được chuyện này vì nó chỉ thấy bằng mắt.
 
 **Không đổi `VERSION`** (vẫn `1.5.0`, khách hàng chưa muốn nâng); ảnh nằm trong ảnh `csbh-web` nên muốn tới khách phải nâng phiên bản rồi dựng và đẩy lại. **1354/1354 ca giao diện xanh.**
+
+
+## P340 — `0294` Bảng sản phẩm của hồ sơ: bấm tên sản phẩm / con số QĐCK để xem thông tin, bỏ dấu `?` ở QĐCK
+
+Khách hàng: bấm **tên sản phẩm** mở hộp thông tin sản phẩm, bấm **con số ở cột QĐCK** mở hộp thông tin quy định, và **bỏ dấu `?`** cạnh con số QĐCK; thêm vào *Hướng dẫn*, chụp lại ảnh.
+
+**Giao diện.** `components/XemTuHoSo.tsx` — hai hộp (`HopThoaiXemSanPhamTrongHoSo`, `HopThoaiXemQuyDinhTrongHoSo`) **dùng lại** hộp của trang danh mục (`HopThoaiXemSanPham`, `HopThoaiXemQuyDinh`, nay `export` và nhận thêm `ghiChu`) — một bản của mỗi hộp nên hai chỗ không kể hai chuyện khác nhau. Chúng đọc danh mục HIỆN TẠI, nên mỗi hộp **nói thêm dòng hồ sơ đã chụp gì** (giá bán Công ty trùng/khác giá hiện hành; ngưỡng đã chụp; quy định đã đổi tên thì hồ sơ ghi mã cũ nào) — đúng thứ người xem đang tìm khi mở. Tên sản phẩm và con số QĐCK là `<button class="lien-xem">` (kế thừa phông và màu, gạch chân chấm, sang màu thương hiệu khi rê); mã quy định không mất — nó ở `aria-label`/`title` và trong hộp. `OQuyDinh` nhận `xem` BẮT BUỘC và **không còn `.dau-hoi`**; dấu `?` của ô *Tỷ lệ CK* và của khoản CPBH giữ nguyên (khách hàng chỉ nói QĐCK). Cảm ứng: `padding-block` để vùng chạm của liên kết giữa dòng đạt `--vung-cham`.
+
+**Máy chủ — ba lát nhỏ, đều chỉ ĐỌC.** (1) `policy` trả thêm `ruleId` (= `rule_id_snap`, `0290`) ở dòng hồ sơ — chính để hộp tra theo **khoá**: tra theo mã chụp thì quy định đã đổi tên là 404. (2) `GET /catalog/discount-rule/:id` (số ÍT, đoạn đầu khác hẳn) — **không** `discount-rules/by-id/:id` như bản đầu: mã quy định do người dùng gõ tự do, một quy định tên `by-id` sẽ làm lịch sử của nó và đường tra khoá tranh cùng một địa chỉ (có ca kiểm dựng đúng quy định ấy). Trả cả quy định ĐÃ VÔ HIỆU HOÁ. (3) `GET /products/:id` mang thêm `price` hiện hành — cùng phép chọn giá với `list` và `currentPrice`, có ca đối chiếu từng chữ với dòng danh sách. Dòng CŨ không có khoá thì hộp rơi về tra theo mã trong danh sách và chỉ nhận mã **khớp hệt** (không phải chuỗi con: `CK-SUA-L1` không được trả `CK-SUA-L1-V2`); không thấy là một câu trả lời, không phải lỗi.
+
+**Bẫy gặp.** `tests/web/hop-thoai.test.tsx` đòi MỌI khối `<HopThoai>` có nút gọi chính biểu thức `dong` — nhánh "đang tải" của bản đầu không có nút nên đỏ (đúng: người dùng kẹt trong hộp nếu máy chủ chậm). Hai ca cũ của `bang-san-pham` ghim *"mã nằm trong dấu ?"* — đảo chiều chứ không sửa số.
+
+**Test.** 21 ca giao diện (`xem-tu-ho-so.test.tsx`: tên là nút · tra theo khoá/mã · đổi tên · hộp chỉ đọc · lỗi · hộp thứ hai không dính dữ liệu hộp trước), 11 ca máy chủ cho đường mới + giá, 3 ca `policy` cho `ruleId`. Phá lại 4 lượt web (bỏ qua `ruleId`, khớp chuỗi con, lịch sử theo mã chụp, tên không là nút), đều đỏ đúng chỗ. **Ảnh:** thay `tdv/bang-san-pham.png`, `tbp/bang-san-pham.png`; thêm `tdv/xem-san-pham-ho-so.png`, `tdv/xem-qdck.png` (hai bước mới cho TDV); câu chữ chung ở *Làm quen với màn hình* và bước của TBP. **Không đổi `VERSION`** (vẫn `1.5.0`).
+
+**3818/3818 xanh** (`make test` đầy đủ; `tests/web` 1375 chạy lại sau khi gắn ảnh vào *Hướng dẫn*).
