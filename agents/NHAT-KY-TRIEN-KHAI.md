@@ -22843,3 +22843,8 @@ Khách hàng: bấm **tên sản phẩm** mở hộp thông tin sản phẩm, b�
 **Test.** 21 ca giao diện (`xem-tu-ho-so.test.tsx`: tên là nút · tra theo khoá/mã · đổi tên · hộp chỉ đọc · lỗi · hộp thứ hai không dính dữ liệu hộp trước), 11 ca máy chủ cho đường mới + giá, 3 ca `policy` cho `ruleId`. Phá lại 4 lượt web (bỏ qua `ruleId`, khớp chuỗi con, lịch sử theo mã chụp, tên không là nút), đều đỏ đúng chỗ. **Ảnh:** thay `tdv/bang-san-pham.png`, `tbp/bang-san-pham.png`; thêm `tdv/xem-san-pham-ho-so.png`, `tdv/xem-qdck.png` (hai bước mới cho TDV); câu chữ chung ở *Làm quen với màn hình* và bước của TBP. **Không đổi `VERSION`** (vẫn `1.5.0`).
 
 **3818/3818 xanh** (`make test` đầy đủ; `tests/web` 1375 chạy lại sau khi gắn ảnh vào *Hướng dẫn*).
+
+
+## P341 — Phiên bản `1.5.1`
+
+`VERSION` → `1.5.1` (gói `P338`–`P340`: ô tìm quy định theo mã (Id); nút *Xem* chỉ đọc cho người không phải Quản trị ở bảng quy định và sản phẩm; ở bảng sản phẩm của hồ sơ, bấm tên sản phẩm hoặc con số QĐCK mở hộp thông tin, bỏ dấu `?` ở QĐCK; ảnh *Hướng dẫn* chụp lại). **Không migration mới, không tệp nào của bộ cài đổi** — máy chạy `1.5.0` chỉ cần `sudo csbh cap-nhat`, và `csbh lui-lai` dùng được. `make test` đầy đủ 3818/3818 xanh ở P340; từ đó chỉ đổi `VERSION` và tài liệu.

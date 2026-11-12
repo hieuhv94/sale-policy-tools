@@ -580,6 +580,11 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
+> **Từ `1.5.0` lên `1.5.1`** `mới 12/11`. Bản vá nhỏ gói `P338`–`P340`: ô tìm quy định theo mã, nút *Xem*
+> chỉ đọc cho người không phải Quản trị, và bấm tên sản phẩm / số QĐCK ở bảng sản phẩm của hồ sơ để xem thông
+> tin. **Không có migration**, không tệp nào của bộ cài đổi: chỉ cần **`sudo csbh cap-nhat`**, và `csbh lui-lai`
+> vẫn dùng được. Kiểm sau khi xong: `./csbh phien-ban` ra `1.5.1`, chân trang web ghi `1.5.1`.
+
 > **Từ `1.4.x` lên `1.5.0`** `mới 11/11`. Bản này gói `P332`–`P336`: quy định chiết khấu đổi mã được, vô hiệu
 > hoá thay xoá và có lịch sử; dòng hồ sơ ghi khoá quy định nên đổi tên không còn là "lệch"; nút ở cột thao
 > tác của các bảng đổi sang biểu tượng (chạm vào hiện chú thích); cột Id đậm và hai nhãn địa chỉ đỏ. **Có hai
