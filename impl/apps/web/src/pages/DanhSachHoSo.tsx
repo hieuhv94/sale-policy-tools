@@ -26,6 +26,7 @@ import { OKhoangChietKhau } from '../components/OKhoangChietKhau.js';
 import { PhanTrang } from '../components/PhanTrang.js';
 import { MOI_TRANG, soTrangCua } from '../lib/phan-trang.js';
 import { MOI_TRANG_THAI } from '../lib/tong-quan.js';
+import { TINH_THANH } from '../lib/danh-muc.js';
 import { usePhien } from '../lib/auth.js';
 import { can } from '../lib/can.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
@@ -101,50 +102,99 @@ type TieuChi = {
 };
 
 /**
- * Mười tiêu chí của muc 9.2, đúng thứ tự hiện trên biểu mẫu (`0077`; ô thứ mười ở `0283`).
+ * Bốn NHÓM tiêu chí, mỗi nhóm một hàng có tên (`0295`, mockup đã duyệt 14/11/2026).
  *
- * Thứ tự không tuỳ tiện: hai khoảng thời gian trước (câu hỏi thu hẹp mạnh nhất),
- * rồi khách hàng, rồi sản phẩm, rồi người, rồi tình trạng. Đi từ "kỳ nào" tới
- * "của ai" tới "đang ở đâu" — cùng thứ tự người ta nói ra khi hỏi miệng.
+ * Tới `0294` mười hai ô đổ chung một lưới `auto-fit` — số cột tuỳ bề ngang màn hình, nên *Tỷ lệ chiết khấu*
+ * rơi vào ô trống cuối lưới (chỗ `0283` tìm được cho nó) và ranh giới "kỳ nào · khách nào · sản phẩm gì ·
+ * đang ở đâu" chỉ còn trong chú thích. Thêm ô thứ mười ba thì lưới ấy hết chỗ để đặt cho có nghĩa.
+ *
+ * Thứ tự giữ nguyên lập luận cũ — đi từ "kỳ nào" tới "của ai" tới "đang ở đâu", cùng thứ tự người ta nói ra
+ * khi hỏi miệng — chỉ là giờ ranh giới nhìn thấy được. Hai chỗ đổi:
+ *
+ *   - *Tỷ lệ chiết khấu* về nhóm SẢN PHẨM: từ `0283` nó là con số của MỘT dòng sản phẩm, đúng như tên và
+ *     nhóm ngay cạnh, và ba ô ấy cùng phải đúng trên một dòng.
+ *   - *TDV phụ trách* sang nhóm XỬ LÝ cạnh *Trạng thái*: "ai đang giữ hồ sơ" và "hồ sơ đang ở bước nào" là
+ *     hai nửa của cùng câu hỏi tình trạng.
+ *
+ * Mỗi nhóm khai SỐ CỘT của mình (`cot`) — nhóm bốn ô ngày chia bốn, nhóm ba ô chia ba — để không nhóm nào để
+ * lại một ô trống giữa hàng. Lưới cột nằm ở CSS (`.o-nhom-4` · `.o-nhom-3`).
  */
-const TIEU_CHI: TieuChi[] = [
-  { khoa: 'appliedFrom', nhan: 'Áp dụng từ', kieu: 'date' },
-  { khoa: 'appliedTo', nhan: 'Áp dụng đến', kieu: 'date' },
-  { khoa: 'approvedFrom', nhan: 'Duyệt từ', kieu: 'date' },
-  { khoa: 'approvedTo', nhan: 'Duyệt đến', kieu: 'date' },
+type Nhom = { ten: string; cot: 3 | 4; tieuChi: TieuChi[] };
+
+/** Xuất ra để bộ kiểm đối chiếu thứ tự với `FILTER_KEYS` của máy chủ và số ô với số cột. */
+export const NHOM_TIEU_CHI: Nhom[] = [
   {
-    khoa: 'customerCode',
-    nhan: 'Mã khách hàng',
-    kieu: 'nhieu',
-    tim: 'khach-hang',
-    goiY: 'Gõ mã hoặc tên khách hàng…',
+    ten: 'Thời gian',
+    cot: 4,
+    tieuChi: [
+      { khoa: 'appliedFrom', nhan: 'Áp dụng từ', kieu: 'date' },
+      { khoa: 'appliedTo', nhan: 'Áp dụng đến', kieu: 'date' },
+      { khoa: 'approvedFrom', nhan: 'Duyệt từ', kieu: 'date' },
+      { khoa: 'approvedTo', nhan: 'Duyệt đến', kieu: 'date' },
+    ],
   },
-  // Ô GÕ CHỮ, cố ý đứng cạnh ô chọn ở trên. Ô chọn trả lời "đúng những khách
-  // hàng này"; ô này trả lời "mọi khách hàng có chữ Minh trong tên" — câu hỏi
-  // của người chưa biết mình đang tìm ai.
-  { khoa: 'customerName', nhan: 'Tên khách hàng' },
   {
-    khoa: 'productName',
-    nhan: 'Tên sản phẩm',
-    kieu: 'nhieu',
-    tim: 'san-pham',
-    goiY: 'Gõ tên sản phẩm…',
+    ten: 'Khách hàng',
+    cot: 3,
+    tieuChi: [
+      {
+        khoa: 'customerCode',
+        nhan: 'Mã khách hàng',
+        kieu: 'nhieu',
+        tim: 'khach-hang',
+        goiY: 'Gõ mã hoặc tên khách hàng…',
+      },
+      // Ô GÕ CHỮ, cố ý đứng cạnh ô chọn ở trên. Ô chọn trả lời "đúng những khách
+      // hàng này"; ô này trả lời "mọi khách hàng có chữ Minh trong tên" — câu hỏi
+      // của người chưa biết mình đang tìm ai.
+      { khoa: 'customerName', nhan: 'Tên khách hàng' },
+      /*
+       * Tỉnh/Thành phố của địa chỉ ĐĂNG KÝ (`0295`) — đủ 63 tên, danh sách cố định của biểu mẫu khách hàng
+       * (`TINH_THANH`), không hỏi máy chủ "tỉnh nào đang có khách": khách hàng chốt 14/11/2026.
+       */
+      { khoa: 'province', nhan: 'Tỉnh/Thành phố', kieu: 'nhieu', goiY: 'Gõ tên tỉnh/thành phố…' },
+    ],
   },
-  { khoa: 'productGroupCode', nhan: 'Nhóm sản phẩm', kieu: 'nhieu' },
-  { khoa: 'tdvUserId', nhan: 'TDV phụ trách', kieu: 'nhieu' },
-  { khoa: 'status', nhan: 'Trạng thái', kieu: 'nhieu' },
-  /*
-   * Đứng NGAY SAU *Trạng thái* (`0060`), và đó là chỗ của nó: hai ô cùng trả lời
-   * "hồ sơ đang ở tình trạng nào", chỉ khác một cái theo bước còn một cái theo
-   * đồng hồ.
-   */
-  { khoa: 'han', nhan: 'Hạn xử lý', kieu: 'chon' },
-  /*
-   * Khoảng tỷ lệ chiết khấu (`0283`) — ô thứ mười, ở ô trống cuối lưới bốn cột. Một ô nhưng HAI khoá
-   * (`discountFrom` + `discountTo`): khoá thứ hai không có ô riêng nên nằm ở `KHOA_DI_KEM`.
-   */
-  { khoa: 'discountFrom', nhan: 'Tỷ lệ chiết khấu', kieu: 'khoang' },
+  {
+    ten: 'Sản phẩm',
+    cot: 3,
+    tieuChi: [
+      {
+        khoa: 'productName',
+        nhan: 'Tên sản phẩm',
+        kieu: 'nhieu',
+        tim: 'san-pham',
+        goiY: 'Gõ tên sản phẩm…',
+      },
+      { khoa: 'productGroupCode', nhan: 'Nhóm sản phẩm', kieu: 'nhieu' },
+      /*
+       * Khoảng tỷ lệ chiết khấu (`0283`). Một ô nhưng HAI khoá (`discountFrom` + `discountTo`): khoá thứ hai
+       * không có ô riêng nên nằm ở `KHOA_DI_KEM`.
+       */
+      { khoa: 'discountFrom', nhan: 'Tỷ lệ chiết khấu', kieu: 'khoang' },
+    ],
+  },
+  {
+    ten: 'Xử lý',
+    cot: 3,
+    tieuChi: [
+      { khoa: 'tdvUserId', nhan: 'TDV phụ trách', kieu: 'nhieu' },
+      { khoa: 'status', nhan: 'Trạng thái', kieu: 'nhieu' },
+      /*
+       * Đứng NGAY SAU *Trạng thái* (`0060`), và đó là chỗ của nó: hai ô cùng trả lời
+       * "hồ sơ đang ở tình trạng nào", chỉ khác một cái theo bước còn một cái theo
+       * đồng hồ.
+       */
+      { khoa: 'han', nhan: 'Hạn xử lý', kieu: 'chon' },
+    ],
+  },
 ];
+
+/** Mười ba ô, đúng thứ tự hiện trên biểu mẫu — dãy phẳng của `NHOM_TIEU_CHI`. */
+const TIEU_CHI: TieuChi[] = NHOM_TIEU_CHI.flatMap((n) => n.tieuChi);
+
+/** Tuỳ chọn của ô *Tỉnh/Thành phố* — giá trị và nhãn là một, đúng chuỗi `cus.customer.province` lưu. */
+const TUY_CHON_TINH: TuyChon[] = TINH_THANH.map((t) => ({ gia: t, nhan: t }));
 
 /** Khoá đi cùng một ô nhưng không có ô riêng — vẫn nhận được từ liên kết và vẫn lưu cùng bộ lọc. */
 const KHOA_DI_KEM = ['discountTo'] as const;
@@ -447,6 +497,7 @@ export function DanhSachHoSo() {
       productGroupCode: nhom,
       tdvUserId: tdv,
       status: TUY_CHON_TRANG_THAI,
+      province: TUY_CHON_TINH,
     };
     return (t: TieuChi): NguonChon => (t.tim ? TIM[t.tim] : (bang[t.khoa] ?? []));
   }, [nhom, tdv]);
@@ -537,8 +588,15 @@ export function DanhSachHoSo() {
       <div className={moLoc ? 'tam-loc mo' : 'tam-loc'}>
         <div className="tam-loc-trong">
           <h2>Bộ lọc</h2>
-          <div className="luoi-loc">
-            {TIEU_CHI.map((t) => {
+          {NHOM_TIEU_CHI.map((n) => (
+          /*
+            Mỗi nhóm là một `<fieldset>` có `<legend>` (`0295`): trình đọc màn hình đọc *"Khách hàng, nhóm"*
+            trước ô đầu tiên, nên ba ô *Mã* · *Tên* · *Tỉnh* không còn đứng trơ trọi khỏi chữ "khách hàng".
+          */
+          <fieldset className="nhom-loc" key={n.ten}>
+          <legend className="ten-nhom-loc">{n.ten}</legend>
+          <div className={`luoi-loc o-nhom-${n.cot}`}>
+            {n.tieuChi.map((t) => {
               if (t.kieu === 'nhieu') {
                 return (
                   <ChonNhieu
@@ -603,6 +661,8 @@ export function DanhSachHoSo() {
               );
             })}
           </div>
+          </fieldset>
+          ))}
           <div className="nhom-nut">
             <button type="button" className="nut nut-nhe" onClick={xoaLoc}>
               Xoá bộ lọc

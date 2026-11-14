@@ -22,6 +22,7 @@
  * được, và đó là kiểu hỏng không ai thấy cho tới khi có người không dùng chuột.
  */
 import { useEffect, useId, useRef, useState } from 'react';
+import { boDau } from './ChonCoGo.js';
 
 export type TuyChon = {
   /** Giá trị gửi lên máy chủ — mã, uuid, hoặc tên đầy đủ. */
@@ -46,6 +47,29 @@ export type NguonChon = TuyChon[] | ((q: string) => Promise<TuyChon[]>);
  * được thì một chuỗi uuid vẫn nói cho người dùng biết "có một điều kiện ở đây".
  */
 const nhanCua = (gia: string, biet: Map<string, string>): string => biet.get(gia) ?? gia;
+
+/**
+ * Lọc danh sách NẠP SẴN theo chữ gõ (`0295`) — bỏ dấu, và mục khớp ĐẦU TỪ đứng trước.
+ *
+ * Tới `0294` phép lọc là `toLowerCase().includes()`: gõ `ha noi` không ra *Hà Nội*, gõ `cho tbp` không ra
+ * *Chờ TBP duyệt*. Ô *Tỉnh/Thành phố* làm chỗ hở ấy thành chuyện hằng ngày — 63 tên toàn dấu, và người ta gõ
+ * tên tỉnh không dấu. Bỏ dấu bằng CHÍNH `boDau` của `ChonCoGo` (`0280`), không viết bản thứ hai.
+ *
+ * Thứ tự: khớp đầu một từ trước, khớp giữa từ sau, trong mỗi nhóm giữ thứ tự nguồn. Gõ `ha` mà *Đồng Tháp*
+ * đứng đầu (vì "T-h-á-p" chứa "ha") là danh sách đúng mà vô dụng — đo được trên mockup `0295`.
+ */
+export function locTuyChon(ds: TuyChon[], q: string): TuyChon[] {
+  const k = boDau(q.trim());
+  if (k === '') return ds;
+  const dauTu: TuyChon[] = [];
+  const giuaTu: TuyChon[] = [];
+  for (const t of ds) {
+    const n = boDau(t.nhan);
+    if (!n.includes(k)) continue;
+    (n.split(/[\s\-—]+/).some((w) => w.startsWith(k)) || n.startsWith(k) ? dauTu : giuaTu).push(t);
+  }
+  return [...dauTu, ...giuaTu];
+}
 
 export function ChonNhieu({
   id,
@@ -96,8 +120,7 @@ export function ChonNhieu({
   useEffect(() => {
     if (Array.isArray(nguon)) {
       for (const t of nguon) daBiet.current.set(t.gia, t.nhan);
-      const q = tim.trim().toLowerCase();
-      datKetQua(q === '' ? nguon : nguon.filter((t) => t.nhan.toLowerCase().includes(q)));
+      datKetQua(locTuyChon(nguon, tim));
       return;
     }
 

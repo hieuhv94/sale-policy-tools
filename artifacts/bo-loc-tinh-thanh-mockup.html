@@ -1,0 +1,260 @@
+<title>Bộ lọc hồ sơ CSBH</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Bố cục: một trang danh sách hồ sơ thu nhỏ, tấm bộ lọc mở sẵn — bốn nhóm, mỗi nhóm một hàng, nhãn nhóm ở cột trái. */
+:root {
+  --mau-thuong-hieu: #0b4da3;
+  --mau-thuong-hieu-nhat: #e8eff9;
+  --mau-nut-chinh: #0b4da3;
+  --mau-chu-nguoc: #ffffff;
+  --mau-nen: #ffffff;
+  --mau-nen-phu: #f4f6f9;
+  --mau-nen-hover: #f0f3f7;
+  --mau-vien: #e1e6ed;
+  --mau-vien-dam: #c6ceda;
+  --mau-chu: #121a26;
+  --mau-chu-phu: #4a566a;
+  --mau-chu-nhat: #7a8699;
+  --mau-moi: #1f7a4d;
+  --mau-moi-nen: #e6f4ec;
+  --phong: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --k1: 4px; --k2: 8px; --k3: 12px; --k4: 16px; --k5: 24px; --k6: 32px;
+  --bo: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mau-thuong-hieu: #7fb0f0; --mau-thuong-hieu-nhat: #17294a; --mau-nut-chinh: #2a67c2;
+    --mau-chu-nguoc: #ffffff; --mau-nen: #141a24; --mau-nen-phu: #0e131b; --mau-nen-hover: #1c2431;
+    --mau-vien: #2a3342; --mau-vien-dam: #3a4556; --mau-chu: #e7ecf3; --mau-chu-phu: #a9b4c4;
+    --mau-chu-nhat: #7d899b; --mau-moi: #6fd3a0; --mau-moi-nen: #143326; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --mau-thuong-hieu: #7fb0f0; --mau-thuong-hieu-nhat: #17294a; --mau-nut-chinh: #2a67c2;
+  --mau-chu-nguoc: #ffffff; --mau-nen: #141a24; --mau-nen-phu: #0e131b; --mau-nen-hover: #1c2431;
+  --mau-vien: #2a3342; --mau-vien-dam: #3a4556; --mau-chu: #e7ecf3; --mau-chu-phu: #a9b4c4;
+  --mau-chu-nhat: #7d899b; --mau-moi: #6fd3a0; --mau-moi-nen: #143326; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--mau-nen-phu); color: var(--mau-chu); font-family: var(--phong); font-size: 14px; line-height: 1.5;
+  padding-block: var(--k5) var(--k6);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.khung { max-width: 1180px; margin: 0 auto; display: grid; gap: var(--k5); }
+.ghi-chu-dau { display: grid; gap: var(--k2); }
+.ghi-chu-dau h1 { font-size: 20px; margin: 0; text-wrap: balance; }
+.ghi-chu-dau p { margin: 0; color: var(--mau-chu-phu); max-width: 70ch; }
+
+.dau-trang { display: flex; justify-content: space-between; align-items: center; gap: var(--k3); flex-wrap: wrap; }
+.dau-trang h2 { margin: 0; font-size: 22px; }
+.nhom-nut { display: flex; gap: var(--k2); flex-wrap: wrap; }
+.nut { font: inherit; font-weight: 500; border-radius: var(--bo); padding: 7px 14px; border: 1px solid var(--mau-vien-dam); background: var(--mau-nen); color: var(--mau-chu); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.nut-chinh { background: var(--mau-nut-chinh); color: var(--mau-chu-nguoc); border-color: var(--mau-nut-chinh); }
+.dem { display: inline-flex; min-width: 1.4em; justify-content: center; border-radius: 999px; background: var(--mau-nut-chinh); color: var(--mau-chu-nguoc); font-size: 12px; padding: 0 5px; }
+.nut:focus-visible, .o-nhap:focus-visible, .chip:focus-visible, .muc:focus-visible { outline: 2px solid var(--mau-thuong-hieu); outline-offset: 2px; }
+
+.tam-loc { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: 12px; padding: var(--k5); display: grid; gap: var(--k4); }
+.tam-loc > h3 { margin: 0; font-size: 16px; }
+.nhom { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--k4); padding-top: var(--k4); border-top: 1px solid var(--mau-vien); }
+.nhom:first-of-type { border-top: 0; padding-top: 0; }
+.ten-nhom { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mau-chu-nhat); padding-top: 4px; }
+.o-nhom { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--k3); }
+.o-nhom.bon > .truong { grid-column: span 3; }
+.o-nhom.ba > .truong { grid-column: span 4; }
+.truong { display: grid; gap: var(--k1); min-width: 0; align-content: start; position: relative; }
+.truong > label, .truong > .nhan { font-size: 13px; font-weight: 500; display: flex; gap: 6px; align-items: center; }
+.o-nhap { font: inherit; width: 100%; border: 1px solid var(--mau-vien-dam); border-radius: var(--bo); padding: 7px 10px; background: var(--mau-nen); color: var(--mau-chu); min-height: 38px; }
+.o-nhap::placeholder { color: var(--mau-chu-nhat); }
+.khoang { display: grid; grid-template-columns: auto minmax(0,1fr) auto minmax(0,1fr); gap: var(--k2); align-items: center; }
+.khoang span { font-size: 13px; color: var(--mau-chu-phu); }
+.nhan-moi { font-size: 11px; font-weight: 600; color: var(--mau-moi); background: var(--mau-moi-nen); border-radius: 999px; padding: 1px 8px; }
+.truong.moi .o-nhap, .truong.moi .chips { border-color: var(--mau-moi); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; border: 1px solid var(--mau-vien-dam); border-radius: var(--bo); padding: 5px 6px; background: var(--mau-nen); min-height: 38px; align-items: center; }
+.chips input { border: 0; outline: 0; font: inherit; flex: 1 1 3rem; min-width: 3rem; background: transparent; color: var(--mau-chu); padding: 2px 4px; }
+.chip { font: inherit; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; border: 0; border-radius: 999px; background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); padding: 2px 10px; cursor: pointer; }
+.chip b { font-weight: 400; opacity: .7; }
+.ds { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; background: var(--mau-nen); border: 1px solid var(--mau-vien-dam); border-radius: var(--bo); box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 236px; overflow-y: auto; padding: 4px; }
+.muc { display: flex; justify-content: space-between; gap: var(--k2); width: 100%; text-align: left; font: inherit; border: 0; background: transparent; color: var(--mau-chu); padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.muc:hover { background: var(--mau-nen-hover); }
+.muc[aria-selected="true"] { color: var(--mau-thuong-hieu); font-weight: 500; }
+.muc[aria-selected="true"]::after { content: "✓"; }
+.ds .trong { padding: 8px 10px; color: var(--mau-chu-nhat); }
+.chan-loc { display: flex; justify-content: flex-end; gap: var(--k2); padding-top: var(--k4); border-top: 1px solid var(--mau-vien); }
+
+.giai-thich { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--k4); }
+.the { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: 12px; padding: var(--k4) var(--k5); }
+.the h3 { margin: 0 0 var(--k2); font-size: 15px; }
+.the ol, .the ul { margin: 0; padding-left: 1.3em; display: grid; gap: 3px; color: var(--mau-chu-phu); }
+.the li strong { color: var(--mau-chu); font-weight: 600; }
+.the p { margin: 0 0 var(--k2); color: var(--mau-chu-phu); }
+.the .hoi { color: var(--mau-chu); }
+
+/* Khổ máy tính bảng: tên nhóm lên trên, giữ nguyên số cột của nhóm — chia 2 cột thì nhóm ba ô để lại một lỗ. */
+@media (max-width: 900px) {
+  .nhom { grid-template-columns: 1fr; gap: var(--k2); }
+}
+@media (max-width: 640px) {
+  .nhom { grid-template-columns: 1fr; gap: var(--k2); }
+  .o-nhom.bon > .truong, .o-nhom.ba > .truong { grid-column: span 12; }
+}
+</style>
+
+<div class="khung">
+  <div class="ghi-chu-dau">
+    <h1>Bản xem trước: bộ lọc hồ sơ CSBH thêm Tỉnh/Thành phố</h1>
+    <p>Tấm <em>Bộ lọc</em> ở trang Hồ sơ CSBH. Tiêu chí mới đánh dấu <span class="nhan-moi">Mới</span>. Ô Tỉnh/Thành phố bấm thử được: gõ không dấu cũng tìm ra, chọn được nhiều tỉnh, bấm chip để gỡ.</p>
+  </div>
+
+  <div class="dau-trang">
+    <h2>Hồ sơ CSBH</h2>
+    <div class="nhom-nut">
+      <button class="nut nut-chinh" type="button">Lập hồ sơ</button>
+      <button class="nut" type="button" aria-expanded="true">Bộ lọc <span class="dem" id="dem">3</span></button>
+      <button class="nut" type="button">Xuất Excel</button>
+    </div>
+  </div>
+
+  <section class="tam-loc" aria-label="Bộ lọc">
+    <h3>Bộ lọc</h3>
+
+    <div class="nhom">
+      <div class="ten-nhom">Thời gian</div>
+      <div class="o-nhom bon">
+        <div class="truong"><label for="t1">Áp dụng từ</label><input id="t1" class="o-nhap" placeholder="dd/mm/yyyy" value="01/01/2026"></div>
+        <div class="truong"><label for="t2">Áp dụng đến</label><input id="t2" class="o-nhap" placeholder="dd/mm/yyyy"></div>
+        <div class="truong"><label for="t3">Duyệt từ</label><input id="t3" class="o-nhap" placeholder="dd/mm/yyyy"></div>
+        <div class="truong"><label for="t4">Duyệt đến</label><input id="t4" class="o-nhap" placeholder="dd/mm/yyyy"></div>
+      </div>
+    </div>
+
+    <div class="nhom">
+      <div class="ten-nhom">Khách hàng</div>
+      <div class="o-nhom ba">
+        <div class="truong"><label for="k1">Mã khách hàng</label><div class="chips"><input id="k1" placeholder="Gõ mã hoặc tên khách hàng…"></div></div>
+        <div class="truong"><label for="k2">Tên khách hàng</label><input id="k2" class="o-nhap" placeholder="Có chứa chữ…"></div>
+        <div class="truong moi" id="o-tinh">
+          <label for="tinh-tim">Tỉnh/Thành phố <span class="nhan-moi">Mới</span></label>
+          <div class="chips" id="tinh-chips">
+            <input id="tinh-tim" placeholder="Gõ tên tỉnh/thành phố…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="tinh-ds">
+          </div>
+          <div class="ds" id="tinh-ds" role="listbox" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nhom">
+      <div class="ten-nhom">Sản phẩm</div>
+      <div class="o-nhom ba">
+        <div class="truong"><label for="s1">Tên sản phẩm</label><div class="chips"><input id="s1" placeholder="Gõ tên sản phẩm…"></div></div>
+        <div class="truong"><label for="s2">Nhóm sản phẩm</label><div class="chips"><input id="s2" placeholder="Chọn nhóm…"></div></div>
+        <div class="truong"><span class="nhan">Tỷ lệ chiết khấu</span>
+          <div class="khoang"><span>Từ</span><input class="o-nhap" aria-label="Tỷ lệ từ" placeholder="%"><span>đến</span><input class="o-nhap" aria-label="Tỷ lệ đến" placeholder="%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nhom">
+      <div class="ten-nhom">Xử lý</div>
+      <div class="o-nhom ba">
+        <div class="truong"><label for="x1">TDV phụ trách</label><div class="chips"><input id="x1" placeholder="Chọn TDV…"></div></div>
+        <div class="truong"><label for="x2">Trạng thái</label><div class="chips"><button class="chip" type="button">Chờ TBP duyệt <b>×</b></button><input id="x2" placeholder=""></div></div>
+        <div class="truong"><label for="x3">Hạn xử lý</label><select id="x3" class="o-nhap"><option>— tất cả —</option><option>Sắp quá hạn (dưới 24 giờ)</option><option>Đã quá hạn</option></select></div>
+      </div>
+    </div>
+
+    <div class="chan-loc">
+      <button class="nut" type="button" id="xoa">Xoá bộ lọc</button>
+      <button class="nut nut-chinh" type="button">Xong</button>
+    </div>
+  </section>
+
+  <div class="giai-thich">
+    <div class="the">
+      <h3>Thứ tự mới</h3>
+      <ol>
+        <li><strong>Thời gian</strong>: Áp dụng từ/đến, Duyệt từ/đến</li>
+        <li><strong>Khách hàng</strong>: Mã, Tên, <strong>Tỉnh/Thành phố</strong></li>
+        <li><strong>Sản phẩm</strong>: Tên, Nhóm, Tỷ lệ chiết khấu</li>
+        <li><strong>Xử lý</strong>: TDV phụ trách, Trạng thái, Hạn xử lý</li>
+      </ol>
+    </div>
+    <div class="the">
+      <h3>Khác bản hiện tại</h3>
+      <ul>
+        <li>12 ô trong một lưới, giờ chia 4 nhóm có tên. Mỗi nhóm một hàng.</li>
+        <li><em>Tỷ lệ chiết khấu</em> rời khỏi ô cuối lưới, về nhóm Sản phẩm (nó là con số của dòng sản phẩm).</li>
+        <li>Thêm <em>Tỉnh/Thành phố</em> ở nhóm Khách hàng.</li>
+        <li>Điện thoại: mỗi ô một hàng, tên nhóm ở trên.</li>
+      </ul>
+    </div>
+    <div class="the">
+      <h3>Cần anh/chị chốt</h3>
+      <p class="hoi"><strong>1.</strong> Lọc theo tỉnh/thành của <strong>địa chỉ đăng ký</strong> khách hàng (đề xuất), hay của địa chỉ giao hàng?</p>
+      <p class="hoi"><strong>2.</strong> Danh sách chọn: <strong>đủ 63 tỉnh</strong> (đề xuất, cố định), hay chỉ các tỉnh đang có khách hàng?</p>
+      <p class="hoi"><strong>3.</strong> Thêm cột <em>Tỉnh/Thành phố</em> vào file Xuất Excel không?</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const TINH = ['An Giang','Bà Rịa - Vũng Tàu','Bắc Giang','Bắc Kạn','Bạc Liêu','Bắc Ninh','Bến Tre','Bình Định','Bình Dương','Bình Phước','Bình Thuận','Cà Mau','Cần Thơ','Cao Bằng','Đà Nẵng','Đắk Lắk','Đắk Nông','Điện Biên','Đồng Nai','Đồng Tháp','Gia Lai','Hà Giang','Hà Nam','Hà Nội','Hà Tĩnh','Hải Dương','Hải Phòng','Hậu Giang','Hồ Chí Minh','Hòa Bình','Hưng Yên','Khánh Hòa','Kiên Giang','Kon Tum','Lai Châu','Lâm Đồng','Lạng Sơn','Lào Cai','Long An','Nam Định','Nghệ An','Ninh Bình','Ninh Thuận','Phú Thọ','Phú Yên','Quảng Bình','Quảng Nam','Quảng Ngãi','Quảng Ninh','Quảng Trị','Sóc Trăng','Sơn La','Tây Ninh','Thái Bình','Thái Nguyên','Thanh Hóa','Thừa Thiên Huế','Tiền Giang','Trà Vinh','Tuyên Quang','Vĩnh Long','Vĩnh Phúc','Yên Bái'];
+const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+let chon = ['Hà Nội', 'Hồ Chí Minh'];
+const o = document.getElementById('o-tinh');
+const chips = document.getElementById('tinh-chips');
+const tim = document.getElementById('tinh-tim');
+const ds = document.getElementById('tinh-ds');
+const dem = document.getElementById('dem');
+
+function veChip() {
+  chips.querySelectorAll('.chip').forEach((c) => c.remove());
+  for (const t of chon) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip';
+    b.setAttribute('aria-label', 'Bỏ ' + t);
+    b.innerHTML = '<span></span><b aria-hidden="true">×</b>';
+    b.firstChild.textContent = t;
+    b.addEventListener('click', () => { chon = chon.filter((x) => x !== t); veChip(); veDs(); });
+    chips.insertBefore(b, tim);
+  }
+  tim.placeholder = chon.length ? '' : 'Gõ tên tỉnh/thành phố…';
+  dem.textContent = String(2 + (chon.length ? 1 : 0));
+}
+function veDs() {
+  if (ds.hidden) return;
+  const q = boDau(tim.value.trim());
+  // Khớp ĐẦU TỪ đứng trước khớp giữa từ: gõ "ha" thì Hà Nội lên trước Đồng Tháp.
+  const dauTu = (t) => boDau(t).split(/[\s-]+/).some((w) => w.startsWith(q));
+  const kq = TINH.filter((t) => boDau(t).includes(q))
+    .sort((a, b) => (q ? Number(dauTu(b)) - Number(dauTu(a)) : 0));
+  ds.innerHTML = '';
+  if (!kq.length) { ds.innerHTML = '<div class="trong">Không có tỉnh/thành phố nào khớp</div>'; return; }
+  for (const t of kq) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'muc'; b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', String(chon.includes(t)));
+    b.textContent = t;
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      chon = chon.includes(t) ? chon.filter((x) => x !== t) : [...chon, t];
+      tim.value = ''; veChip(); veDs(); tim.focus();
+    });
+    ds.appendChild(b);
+  }
+}
+function mo(v) { ds.hidden = !v; tim.setAttribute('aria-expanded', String(v)); veDs(); }
+tim.addEventListener('focus', () => mo(true));
+tim.addEventListener('input', veDs);
+tim.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') mo(false);
+  if (e.key === 'Backspace' && !tim.value && chon.length) { chon = chon.slice(0, -1); veChip(); veDs(); }
+});
+document.addEventListener('pointerdown', (e) => { if (!o.contains(e.target)) mo(false); });
+document.getElementById('xoa').addEventListener('click', () => { chon = []; veChip(); veDs(); });
+veChip();
+</script>

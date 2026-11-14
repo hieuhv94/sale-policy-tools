@@ -144,10 +144,10 @@ export class SyncService {
          line_count, total_net, max_discount,
          kt_l1_received_at, sa_handover_at, contract_issued_at,
          so_lan_tbp_tra_lai, sua_lai_ngay, da_qua_tbp,
-         src_row_version, synced_at)
+         src_row_version, province, synced_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
                $17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,
-               $31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44, now())
+               $31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45, now())
        ON CONFLICT (policy_id) DO UPDATE SET
          code = EXCLUDED.code, version_no = EXCLUDED.version_no,
          status = EXCLUDED.status, pending_step = EXCLUDED.pending_step,
@@ -178,6 +178,7 @@ export class SyncService {
          so_lan_tbp_tra_lai = EXCLUDED.so_lan_tbp_tra_lai,
          sua_lai_ngay = EXCLUDED.sua_lai_ngay,
          da_qua_tbp = EXCLUDED.da_qua_tbp,
+         province = EXCLUDED.province,
          src_row_version = EXCLUDED.src_row_version, synced_at = now()
        -- Bỏ qua bản GHI ĐÈ BẰNG DỮ LIỆU CŨ. Sự kiện giao lại lần hai đọc nguồn
        -- ở một thời điểm sớm hơn lần đồng bộ đang có thì row_version của nó nhỏ
@@ -254,6 +255,8 @@ export class SyncService {
          */
         src.da_qua_tbp,
         src.row_version,
+        // `0295` — tỉnh của địa chỉ ĐĂNG KÝ, đọc sống như `registeredAddress` (xem `0137`).
+        cus.province,
       ],
     );
 

@@ -85,6 +85,14 @@ export const COLUMNS: Col[] = [
   { header: 'Chiết khấu (%)', key: 'discountRate', width: 16, kind: 'rate' },
   { header: 'Ngưỡng (%)', key: 'threshold', width: 12, kind: 'rate' },
   { header: 'Vượt ngưỡng', key: 'overThreshold', width: 12, kind: 'co-khong' },
+  /*
+   * Tỉnh/Thành phố của địa chỉ đăng ký (`0295`) — cột của HỒ SƠ mà đứng sau khối dòng sản phẩm.
+   *
+   * Chỗ tự nhiên của nó là ngay sau *Địa chỉ đăng ký*, và đó đúng là chỗ hợp đồng ở đầu tệp cấm: chèn vào
+   * đó là dịch mười bảy cột sau sang phải một ô, công thức người dùng trỏ vào cột H trở đi lặng lẽ đọc sai
+   * cột. `0081` phá hợp đồng một lần vì ý nghĩa của DÒNG đổi; ở đây không có gì như thế để phá.
+   */
+  { header: 'Tỉnh/Thành phố', key: 'province', width: 18 },
 ];
 
 const MONEY_FMT = '#,##0';

@@ -7,6 +7,7 @@
  * lỗi phạm vi dữ liệu — hai chỗ hỏng trong im lặng.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import type { INestApplication } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { PolicyOutbox } from '@csbh/policy/testing';
@@ -163,6 +164,8 @@ type CustomerOpts = {
   name?: string;
   address?: string;
   taxId?: string;
+  /** `0295` — tỉnh của địa chỉ đăng ký; mặc định Hà Nội như mọi fixture trước đó. */
+  province?: string;
   who?: string;
 };
 
@@ -178,7 +181,7 @@ async function makeCustomer(o: CustomerOpts = {}): Promise<{ id: string; code: s
       // `0175` — địa chỉ đăng ký thành hai ô. Fixture nào truyền `address` thì
       // cả chuỗi vào ô số nhà: những ca ấy chỉ cần một chuỗi PHÂN BIỆT ĐƯỢC để
       // đối chiếu, không cần đúng hình dạng tỉnh/thành.
-      province: 'Hà Nội',
+      province: o.province ?? 'Hà Nội',
       streetWard: o.address ?? 'Số 8 Tôn Thất Thuyết',
       ownerName: 'Trần Thị Mỹ Hạnh',
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
@@ -398,8 +401,8 @@ describe('RPT-14 read-model trễ hơn nguồn nhưng hội tụ', () => {
 // RPT-01 — chín tiêu chí, mỗi tiêu chí một test
 // =============================================================================
 
-describe('RPT-01 từng tiêu chí trong 10 tiêu chí ở muc 9.2', () => {
-  it('có đúng 10 tiêu chí, khai báo ở một chỗ', async () => {
+describe('RPT-01 từng tiêu chí trong 11 tiêu chí ở muc 9.2', () => {
+  it('có đúng 11 tiêu chí, khai báo ở một chỗ', async () => {
     /*
      * `0077` bỏ *địa chỉ đăng ký* và *mã số thuế* — hai ô không ai lọc theo — và
      * gộp *người đề nghị* vào *TDV phụ trách*; đổi lại *hạn xử lý* vào hẳn muc
@@ -408,11 +411,12 @@ describe('RPT-01 từng tiêu chí trong 10 tiêu chí ở muc 9.2', () => {
     const r = await rget('/reports/filter-keys');
     expect(r.status).toBe(200);
     // `0283` thêm *Tỷ lệ chiết khấu* — tiêu chí thứ mười, cũng là một khoảng nên có hai khoá.
-    expect(r.body.criteria).toBe(10);
-    expect(SO_TIEU_CHI).toBe(10);
-    // 13 tham số cho 10 tiêu chí: ba tiêu chí khoảng (áp dụng, duyệt, chiết khấu) mỗi cái có hai đầu.
-    expect(r.body.keys).toHaveLength(13);
-    expect(FILTER_KEYS).toHaveLength(13);
+    // `0295` thêm *Tỉnh/Thành phố* — tiêu chí thứ mười một.
+    expect(r.body.criteria).toBe(11);
+    expect(SO_TIEU_CHI).toBe(11);
+    // 14 tham số cho 11 tiêu chí: ba tiêu chí khoảng (áp dụng, duyệt, chiết khấu) mỗi cái có hai đầu.
+    expect(r.body.keys).toHaveLength(14);
+    expect(FILTER_KEYS).toHaveLength(14);
     for (const bo of ['address', 'taxId', 'requesterId']) {
       expect(FILTER_KEYS as readonly string[], `${bo} phải đã bị gỡ`).not.toContain(bo);
     }
@@ -480,6 +484,36 @@ describe('RPT-01 từng tiêu chí trong 10 tiêu chí ở muc 9.2', () => {
     const d = await draft({ name: 'Nhà thuốc Đông Á' });
     const r = await rget('/reports/policies?customerName=dong%20a&limit=200');
     expect(r.body.items.map((x: { policyId: string }) => x.policyId)).toContain(d.id);
+  });
+
+  it('4b. tỉnh/thành phố của địa chỉ ĐĂNG KÝ — khớp chính xác, nhiều tỉnh một lúc (`0295`)', async () => {
+    const hp = await draft({ province: 'Hải Phòng' });
+    const ct = await draft({ province: 'Cần Thơ' });
+    const hn = await draft({ province: 'Hà Nội' });
+
+    // Read-model mang đúng chuỗi của khách hàng — bản của bảng 63 tên.
+    expect((await rptRow(hp.id))!['province']).toBe('Hải Phòng');
+
+    const ids = async (q: string) =>
+      (await rget(`/reports/policies?province=${encodeURIComponent(q)}&limit=200`)).body.items.map(
+        (x: { policyId: string }) => x.policyId,
+      ) as string[];
+
+    const hai = await ids('Hải Phòng,Cần Thơ');
+    expect(hai).toContain(hp.id);
+    expect(hai).toContain(ct.id);
+    expect(hai).not.toContain(hn.id);
+
+    // KHỚP CHÍNH XÁC, không "có chứa": "Hà" không được kéo theo Hà Nội.
+    expect(await ids('Hà')).not.toContain(hn.id);
+
+    /*
+     * Dạng tổ hợp (NFD) — trông y hệt "Cần Thơ" mà khác byte. Một liên kết chép từ PDF hay macOS mang dạng
+     * này; không chuẩn hoá thì kết quả rỗng và không ai báo lỗi giúp.
+     */
+    const nfd = 'Cần Thơ'.normalize('NFD');
+    expect(nfd).not.toBe('Cần Thơ');
+    expect(await ids(nfd)).toContain(ct.id);
   });
 
   it('5. tên sản phẩm — khớp ĐÚNG TÊN, không phải "có chứa" (`0077`)', async () => {
@@ -1480,11 +1514,32 @@ describe('RPT-07 xuất Excel khi đang áp bộ lọc', () => {
     expect(COLUMNS.map((c) => c.key)).toContain('groupCode');
     expect(COLUMNS.map((c) => c.key)).toContain('discountRate');
 
-    // Khối dòng sản phẩm ĐỨNG CUỐI: thứ tự cột là hợp đồng với người dùng.
+    // Khối dòng sản phẩm đứng SAU mọi cột hồ sơ có từ trước: thứ tự cột là hợp đồng với người dùng.
     const dau = COLUMNS.findIndex((c) => c.key === 'productCode');
     expect(dau).toBeGreaterThan(0);
     expect(COLUMNS.slice(dau).map((c) => c.key)).toContain('overThreshold');
-    expect(COLUMNS[COLUMNS.length - 1]!.key).toBe('overThreshold');
+    /*
+     * `0295` — *Tỉnh/Thành phố* THÊM VÀO CUỐI, sau *Vượt ngưỡng*, đúng luật "chỉ được thêm vào cuối" ở đầu
+     * `sheet.ts`. Mọi cột có từ trước giữ nguyên vị trí — công thức người dùng trỏ vào cột nào vẫn đọc đúng
+     * cột ấy. Ca này từng ghim `overThreshold` là cột cuối; nay ghim cả hai vị trí.
+     */
+    expect(COLUMNS[COLUMNS.length - 2]!.key).toBe('overThreshold');
+    expect(COLUMNS[COLUMNS.length - 1]!.key).toBe('province');
+    expect(COLUMNS[COLUMNS.length - 1]!.header).toBe('Tỉnh/Thành phố');
+  });
+
+  it('`0295` file Excel mang tỉnh của địa chỉ đăng ký, và xuất theo bộ lọc tỉnh', async () => {
+    const d = await draft({ province: 'Bình Dương' });
+    const ws = await xuatRoiDoc({ customerCode: d.customerCode, province: 'Bình Dương' });
+    expect(ws.rowCount).toBe(2);
+    const o = (khoa: string) =>
+      ws.getRow(2).getCell(COLUMNS.findIndex((c) => c.key === khoa) + 1).value;
+    expect(o('province')).toBe('Bình Dương');
+    expect(String(o('customerCode'))).toBe(d.customerCode);
+
+    // Tỉnh khác: hồ sơ không lọt vào file.
+    const khac = await xuatRoiDoc({ customerCode: d.customerCode, province: 'Đồng Nai' });
+    expect(khac.rowCount).toBe(1);
   });
 
   it('`0080` hồ sơ CHƯA CÓ sản phẩm nào vẫn có mặt, cột sản phẩm để trống', async () => {
@@ -1600,7 +1655,7 @@ describe('Read-model đồng bộ đúng khi sự kiện giao lại hoặc hồ 
   });
 
   it('đổi địa chỉ khách hàng thì mọi hồ sơ của khách đó lọc lại được ngay', async () => {
-    const d = await draft({ address: 'Số 1 Bà Triệu, Hà Nội' });
+    const d = await draft({ address: 'Số 1 Bà Triệu, Hà Nội', province: 'Hà Nội' });
     const row = await rptRow(d.id);
     const customerId = row!['customer_id'] as string;
 
@@ -1620,8 +1675,34 @@ describe('Read-model đồng bộ đúng khi sự kiện giao lại hoặc hồ 
     }
     expect(addr).toContain('ly thuong kiet');
 
-    const r = await rget('/reports/policies?address=hai%20phong&limit=200');
-    expect(r.body.items.map((x: { policyId: string }) => x.policyId)).toContain(d.id);
+    /*
+     * `0295` — lọc THẬT theo tỉnh mới. Tới `0294` dòng này gọi `address=hai%20phong`, mà khoá `address` đã
+     * gỡ ở `0077`: `cleanFilter` bỏ qua khoá lạ, nên phép "lọc" ấy không lọc gì và ca này xanh với mọi
+     * read-model. Giờ có tiêu chí thật để hỏi, và hỏi cả chiều ngược: tỉnh CŨ thôi khớp.
+     */
+    expect((await rptRow(d.id))!['province']).toBe('Hải Phòng');
+    const moi = await rget(`/reports/policies?province=${encodeURIComponent('Hải Phòng')}&limit=200`);
+    expect(moi.body.items.map((x: { policyId: string }) => x.policyId)).toContain(d.id);
+    const cu = await rget(`/reports/policies?province=${encodeURIComponent('Hà Nội')}&limit=200`);
+    expect(cu.body.items.map((x: { policyId: string }) => x.policyId)).not.toContain(d.id);
+  });
+
+  it('`0295` migration `0137` chép tỉnh cho dòng read-model CŨ, không cần đồng bộ lại', async () => {
+    /*
+     * Dòng đồng bộ trước `0137` không có tỉnh (cột mới mặc định rỗng). Migration chép thẳng từ
+     * `cus.customer` — dựng lại cả read-model là một lượt đồng bộ dài. Ca này đưa một dòng về trạng thái
+     * "trước `0137`" rồi chạy lại CHÍNH tệp migration (nó viết để chạy lại được).
+     */
+    const d = await draft({ province: 'Quảng Ninh' });
+    const sql = readFileSync('db/migrations/0137_rpt_tinh_thanh.sql', 'utf8');
+    await withAdminDb(async (c) => {
+      await c.query(`UPDATE rpt.policy_row SET province = '' WHERE policy_id = $1`, [d.id]);
+    });
+    expect((await rptRow(d.id))!['province']).toBe('');
+    await withAdminDb(async (c) => {
+      await c.query(sql);
+    });
+    expect((await rptRow(d.id))!['province']).toBe('Quảng Ninh');
   });
 
   it('`0226` đổi MÃ khách hàng thì read-model và bộ lọc theo mã mới', async () => {

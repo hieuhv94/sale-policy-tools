@@ -2058,24 +2058,30 @@ mở được nhớ trên máy; nút **Về bộ cột mặc định** trả l�
 thêm** để xem tiếp. Bộ lọc bên dưới áp cho **mọi cột**; lọc theo *Trạng thái* thì chỉ còn các cột được chọn.
 
 
-*Hồ sơ CSBH* → **Bộ lọc** — **10 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *Tỷ lệ chiết khấu*), kết hợp được với nhau:
+*Hồ sơ CSBH* → **Bộ lọc** — **11 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *Tỷ lệ chiết khấu*, `sửa 14/11` thêm *Tỉnh/Thành phố*), kết hợp được với nhau. Từ `14/11` các ô xếp thành **bốn nhóm**, mỗi nhóm một hàng có tên ở bên trái (trên điện thoại và máy tính bảng: tên nhóm ở trên):
 
-| Tiêu chí | Cách nhập |
-|---|---|
-| Áp dụng từ / đến · Duyệt từ / đến | Chọn ngày |
-| **Mã khách hàng** | **Chọn nhiều** — gõ mã hoặc tên để tìm |
-| Tên khách hàng | Gõ chữ, tìm gần đúng |
-| **Tên sản phẩm** | **Chọn nhiều** — gõ tên để tìm |
-| **Nhóm sản phẩm** | **Chọn nhiều** |
-| **TDV phụ trách** | **Chọn nhiều** |
-| **Trạng thái** | **Chọn nhiều** |
-| Hạn xử lý | Chọn một |
-| **Tỷ lệ chiết khấu** `mới 12/11` | Hai số **Từ** và **Đến** (%), nhập một đầu cũng được |
+| Nhóm | Tiêu chí | Cách nhập |
+|---|---|---|
+| **Thời gian** | Áp dụng từ / đến · Duyệt từ / đến | Chọn ngày |
+| **Khách hàng** | **Mã khách hàng** | **Chọn nhiều** — gõ mã hoặc tên để tìm |
+| | Tên khách hàng | Gõ chữ, tìm gần đúng |
+| | **Tỉnh/Thành phố** `mới 14/11` | **Chọn nhiều** — gõ tên tỉnh để tìm |
+| **Sản phẩm** | **Tên sản phẩm** | **Chọn nhiều** — gõ tên để tìm |
+| | **Nhóm sản phẩm** | **Chọn nhiều** |
+| | **Tỷ lệ chiết khấu** `mới 12/11` | Hai số **Từ** và **Đến** (%), nhập một đầu cũng được |
+| **Xử lý** | **TDV phụ trách** | **Chọn nhiều** |
+| | **Trạng thái** | **Chọn nhiều** |
+| | Hạn xử lý | Chọn một |
 
-**Năm tiêu chí chọn được nhiều thứ cùng lúc** `mới 21/08`. Gõ vài chữ, danh sách hiện ra, bấm để
+**Tỉnh/Thành phố** `mới 14/11` là tỉnh trong **địa chỉ đăng ký** của khách hàng (địa chỉ theo giấy đăng ký
+kinh doanh — không phải địa chỉ giao hàng). Danh sách có **đủ 63 tỉnh, thành phố**, giống ô *Tỉnh/Thành phố*
+khi lập khách hàng. Chọn *Hà Nội* và *Hải Phòng* là ra hồ sơ của mọi khách hàng ở một trong hai nơi ấy. Khách
+hàng sửa địa chỉ đăng ký thì hồ sơ của họ lọc theo tỉnh mới ngay.
+
+**Sáu tiêu chí chọn được nhiều thứ cùng lúc** `mới 21/08`. Gõ vài chữ, danh sách hiện ra, bấm để
 chọn — mỗi thứ đã chọn thành một **thẻ** bấm vào là gỡ. Chọn ba khách hàng thì ra hồ sơ của **cả
 ba**; thêm hai trạng thái thì ra hồ sơ của ba khách hàng ấy **và** đang ở một trong hai trạng thái.
-Trong một ô là *hoặc*, giữa hai ô là *và*. Danh sách gợi ý hiện **ngay dưới ô đang gõ** `sửa 12/11` (trước đó nó che mất chính ô ấy); phím **↑ ↓** di chuyển trong danh sách, **Enter** chọn mục đang tô, **Esc** đóng.
+Trong một ô là *hoặc*, giữa hai ô là *và*. Danh sách gợi ý hiện **ngay dưới ô đang gõ** `sửa 12/11` (trước đó nó che mất chính ô ấy); phím **↑ ↓** di chuyển trong danh sách, **Enter** chọn mục đang tô, **Esc** đóng. **Gõ không dấu vẫn tìm ra** `sửa 14/11` — `ha noi` ra *Hà Nội*, `cho tbp` ra *Chờ TBP duyệt* — và mục có một **từ bắt đầu** bằng chữ bạn gõ đứng trước: gõ `ha` thì *Hà Giang, Hà Nam, Hà Nội…* lên đầu, *Đồng Tháp* xuống sau.
 
 **Tỷ lệ chiết khấu theo khoảng** `mới 12/11`. Gõ *Từ 20* và *Đến 25* để tìm hồ sơ có **ít nhất một sản phẩm** chiết khấu từ 20% đến 25%; hai đầu đều tính cả giá trị biên. Chỉ gõ *Từ 20* là từ 20% trở lên, chỉ gõ *Đến 10* là tới 10%. Gõ dấu phẩy (*22,5*) như quen. Số đầu lớn hơn số cuối thì ô báo lỗi và chưa lọc.
 
@@ -2091,7 +2097,7 @@ Trong một ô là *hoặc*, giữa hai ô là *và*. Danh sách gợi ý hiện
 > Ba tiêu chí cũ đã bỏ: **địa chỉ đăng ký**, **mã số thuế**, và **người đề nghị** (gộp vào *TDV phụ
 > trách*).
 
-Ô **Hạn xử lý** đứng cuối, ngay sau *Trạng thái*:
+Ô **Hạn xử lý** đứng cuối nhóm *Xử lý*, ngay sau *Trạng thái*:
 
 | Chọn | Ra hồ sơ nào |
 |---|---|
@@ -2228,6 +2234,10 @@ khối cột cuối là số liệu của **riêng dòng đó**:
 
 > Khối cột này đứng **ở cuối**. Thứ tự 16 cột cũ giữ nguyên để công thức Excel bạn đã dựng trên file
 > cũ không hỏng.
+
+**Cột Tỉnh/Thành phố** `mới 14/11` là cột **cuối cùng** của file, ngay sau *Vượt ngưỡng* — tỉnh trong địa
+chỉ đăng ký của khách hàng, lặp lại trên mọi dòng của hồ sơ như các cột khách hàng khác. Nó đứng cuối chứ
+không đứng cạnh *Địa chỉ đăng ký* vì cùng lý do trên: mọi cột có từ trước giữ nguyên vị trí.
 
 Vì vậy **số dòng trong file lớn hơn số hồ sơ**: màn hình ghi *"58 hồ sơ khớp điều kiện"* còn nút ghi
 *"Tải file Excel (312 dòng)"* — 312 là số dòng sản phẩm của 58 hồ sơ đó.

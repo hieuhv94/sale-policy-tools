@@ -5,7 +5,8 @@
  * mềm ở `0026` cùng ba cột nguồn của chúng bên khách hàng. `0077` bỏ tiếp **địa
  * chỉ đăng ký** và **mã số thuế** — hai ô không ai lọc theo, và gộp **người đề
  * nghị** vào **TDV phụ trách** (xem `tdvUserId` bên dưới). Đổi lại, *hạn xử lý*
- * vào hẳn muc 9.2 thay vì đứng ngoài.
+ * vào hẳn muc 9.2 thay vì đứng ngoài. **Tỉnh/thành QUAY LẠI ở `0295`** — `0175` dựng lại cột nguồn
+ * (`cus.customer.province`, danh sách đóng 63 tên), nên câu "không còn cột để lọc" của `0026` hết đúng.
  *
  * NĂM TIÊU CHÍ NHẬN NHIỀU GIÁ TRỊ (`0077`) — xem `KHOA_NHIEU_GIA_TRI`. Trước đó
  * chỉ `status` nhận, và cũng chỉ qua liên kết: biểu mẫu không có cách nào chọn
@@ -49,6 +50,14 @@ export type Filter = {
   approvedTo?: string | undefined;
   customerCode?: string | undefined;
   customerName?: string | undefined;
+  /**
+   * Tỉnh/Thành phố của địa chỉ ĐĂNG KÝ khách hàng, nhiều giá trị (`0295`).
+   *
+   * Tỉnh/thành từng là tiêu chí ở đây và rời đi ở `0026` cùng cột nguồn; `0175` dựng lại cột
+   * `cus.customer.province` (danh sách đóng 63 đơn vị từ `0205`), và khách hàng chốt 14/11/2026 cho nó
+   * quay lại bộ lọc.
+   */
+  province?: string | undefined;
   productName?: string | undefined;
   productGroupCode?: string | undefined;
   /**
@@ -130,7 +139,10 @@ export const SAP_QUA_HAN = `(status <> 'QUA_HAN_DUYET'
     AND sla_due_at IS NOT NULL
     AND sla_due_at <= now() + interval '1 day')`;
 
-/** Tên tham số nhận từ query string, theo đúng thứ tự 10 tiêu chí ở muc 9.2 (`0283` thêm khoảng chiết khấu). */
+/**
+ * Tên tham số nhận từ query string, theo đúng thứ tự 11 tiêu chí ở muc 9.2 (`0283` thêm khoảng chiết khấu,
+ * `0295` thêm tỉnh/thành phố ngay sau hai tiêu chí khách hàng).
+ */
 export const FILTER_KEYS = [
   'appliedFrom',
   'appliedTo',
@@ -138,6 +150,7 @@ export const FILTER_KEYS = [
   'approvedTo',
   'customerCode',
   'customerName',
+  'province',
   'productName',
   'productGroupCode',
   'discountFrom',
@@ -182,7 +195,7 @@ export const KHOA_NGOAI_MUC_92 = ['pendingStep'] as const;
  * mở đường cho một tiêu chí được kiểm như nhiều giá trị nhưng dựng SQL như một
  * giá trị — và triệu chứng của nó là kết quả rỗng, thứ không ai báo lỗi giúp.
  *
- * Năm tiêu chí này đều có ô CHỌN ở giao diện, nên giá trị đến từ danh mục chứ
+ * Sáu tiêu chí này (`0295` thêm tỉnh/thành) đều có ô CHỌN ở giao diện, nên giá trị đến từ danh mục chứ
  * không do người dùng gõ. Bốn tiêu chí còn lại không có mặt ở đây vì lý do
  * riêng: hai cặp ngày là khoảng chứ không phải tập; *Tên KH* tìm gần đúng nên
  * hai từ khoá cùng lúc là câu hỏi không có nghĩa; *Hạn xử lý* chỉ có hai giá trị
@@ -190,6 +203,7 @@ export const KHOA_NGOAI_MUC_92 = ['pendingStep'] as const;
  */
 export const KHOA_NHIEU_GIA_TRI = [
   'customerCode',
+  'province',
   'productName',
   'productGroupCode',
   'tdvUserId',
@@ -404,6 +418,18 @@ export function build(f: Filter, pv: PhamVi, policyIdCot = 'policy_id'): Built {
   // 4. Tên khách hàng — "có chứa", bỏ dấu, không phân biệt hoa thường. MỘT từ
   //    khoá: hai từ khoá gần đúng cùng lúc là câu hỏi không có nghĩa rõ ràng.
   if (f.customerName) add((i) => `customer_name_norm LIKE $${i}`, contains(f.customerName));
+
+  /*
+   * 4b. Tỉnh/Thành phố của địa chỉ ĐĂNG KÝ (`0295`) — khớp CHÍNH XÁC, nhiều giá trị.
+   *
+   * Vế phải chuẩn hoá NFC ở Node: cột mang bản của bảng 63 tên (`chuanTinhThanh` của `customer` ghi dạng
+   * NFC), còn một liên kết dán từ chỗ khác có thể mang dạng tổ hợp (NFD) — hai chuỗi trông giống hệt nhau mà
+   * `=` nói khác, và kết quả rỗng không ai báo lỗi giúp. Không kiểm "có trong 63 tên" ở đây: `reporting`
+   * không với tới bảng ấy, và một tên lạ chỉ cho ra kết quả rỗng — cùng cách `customerCode` xử mã lạ.
+   */
+  if (f.province) {
+    add((i) => `province = ANY($${i}::text[])`, tach(f.province).map((s) => s.normalize('NFC')));
+  }
 
   /*
    * 5 + 6 + 6b. Tên sản phẩm · Nhóm sản phẩm · Khoảng chiết khấu — BA tiêu chí về MỘT dòng sản phẩm

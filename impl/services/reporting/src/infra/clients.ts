@@ -102,6 +102,13 @@ export type CustomerSrc = {
   tdvUserId: string;
   idNumber: string | null;
   registeredAddress: string;
+  /**
+   * Tỉnh/Thành phố của địa chỉ đăng ký (`0295`) — vế lọc theo tỉnh và cột trong file Excel.
+   *
+   * BẮT BUỘC chứ không `?`: nguồn trả nó từ `0177`, và khai tuỳ chọn thì `?? ''` ở chỗ ghi sẽ nuốt mất một
+   * lần nguồn quên trả — mọi hồ sơ lặng lẽ thành "không tỉnh", đúng bẫy `da_qua_tbp` của `0144`.
+   */
+  province: string;
 };
 
 @Injectable()

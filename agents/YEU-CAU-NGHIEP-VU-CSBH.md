@@ -1123,16 +1123,24 @@ không phải một dấu chấm. Quá 99 thì ghi `99+`. Chuông hỏi lại m�
 
 ### 9.2. Bộ lọc và báo cáo
 
-Bộ lọc **10 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *tỷ lệ chiết khấu*), cho phép kết hợp nhiều điều kiện, xóa bộ lọc, xuất Excel và giữ
-điều kiện lọc trong phiên làm việc:
+Bộ lọc **11 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *tỷ lệ chiết khấu*, `sửa 14/11` thêm *tỉnh/thành phố*), cho phép kết hợp nhiều điều kiện, xóa bộ lọc, xuất Excel và giữ
+điều kiện lọc trong phiên làm việc. Từ `sửa 14/11` các ô xếp thành **bốn nhóm có tên**, mỗi nhóm một hàng:
 
-> thời gian áp dụng · thời gian duyệt · mã khách hàng · tên khách hàng · tên sản phẩm ·
-> nhóm sản phẩm · TDV phụ trách · trạng thái · hạn xử lý · **tỷ lệ chiết khấu** (khoảng từ–đến, `sửa 12/11`)
+> **Thời gian** — áp dụng từ · áp dụng đến · duyệt từ · duyệt đến
+> **Khách hàng** — mã khách hàng · tên khách hàng · **tỉnh/thành phố** (`sửa 14/11`)
+> **Sản phẩm** — tên sản phẩm · nhóm sản phẩm · **tỷ lệ chiết khấu** (khoảng từ–đến, `sửa 12/11`)
+> **Xử lý** — TDV phụ trách · trạng thái · hạn xử lý
+
+**Tỉnh/thành phố** `mới 14/11` là tỉnh của **địa chỉ đăng ký** khách hàng (không phải địa chỉ giao hàng —
+một khách có nhiều địa chỉ giao hàng nhưng chỉ một địa chỉ đăng ký). Ô chọn bày **đủ 63 tỉnh, thành phố**
+của biểu mẫu khách hàng, kể cả tỉnh chưa có khách nào; gõ không dấu vẫn tìm ra (`ha noi` → *Hà Nội*). Khách
+hàng nào chưa khai tỉnh thì không khớp tỉnh nào. Đổi địa chỉ đăng ký của khách thì mọi hồ sơ của khách ấy lọc
+theo tỉnh mới — bộ lọc đọc địa chỉ hiện hành, như cột *Địa chỉ đăng ký* trong file Excel.
 
 **Tên sản phẩm · nhóm sản phẩm · tỷ lệ chiết khấu cùng nói về MỘT dòng sản phẩm** `sửa 12/11`: hồ sơ khớp khi có **ít nhất một sản phẩm** thoả đồng thời mọi tiêu chí sản phẩm đang bật (giữa các tiêu chí là *và*). Trước đó nhóm và tên chỉ cần đúng ở hai sản phẩm khác nhau của cùng hồ sơ. Khoảng chiết khấu: hai đầu đều bao gồm, vắng một đầu là không giới hạn, so trên con số đã làm tròn hai chữ số hiện trên màn hình; hồ sơ **Nháp** cũng được tính (tỷ lệ hiện tại).
 
-**Năm tiêu chí nhận NHIỀU giá trị cùng lúc** `mới 21/08` — mã khách hàng, tên sản phẩm, nhóm sản
-phẩm, TDV phụ trách và trạng thái. Trong một tiêu chí, nhiều giá trị là **hoặc**; giữa hai tiêu chí
+**Sáu tiêu chí nhận NHIỀU giá trị cùng lúc** `mới 21/08` — mã khách hàng, **tỉnh/thành phố** (`sửa 14/11`),
+tên sản phẩm, nhóm sản phẩm, TDV phụ trách và trạng thái. Trong một tiêu chí, nhiều giá trị là **hoặc**; giữa hai tiêu chí
 vẫn là **và**. Bốn tiêu chí ấy hiện dưới dạng **ô chọn** lấy thẳng từ danh mục, không phải ô gõ tay:
 gõ để tìm, bấm để chọn, mỗi thứ đã chọn thành một thẻ bấm được để gỡ. Tối đa 50 giá trị mỗi tiêu chí.
 
@@ -1155,6 +1163,10 @@ Tên file `CSBH_<yyyymmdd>_<hhmmss>.xlsx` theo giờ Việt Nam. File ở mức 
 hàng của mỗi hồ sơ là một dòng riêng, kèm giá bán Công ty, giá bán buôn, CPBH, giá thu về, chiết
 khấu và ngưỡng của chính dòng đó. Các cột thông tin hồ sơ lặp lại trên mọi dòng của hồ sơ ấy, nên
 file **không có cột tổng nào của hồ sơ** — số dòng và tổng giá thu về để Excel tự cộng.
+
+Cột **Tỉnh/Thành phố** `mới 14/11` đứng **cuối file**, sau *Vượt ngưỡng*: thứ tự cột là cam kết với người
+dùng (công thức Excel trỏ theo cột), nên cột mới chỉ được thêm vào cuối — chèn cạnh *Địa chỉ đăng ký* sẽ
+dịch mọi cột phía sau.
 
 Báo cáo: tiến độ hồ sơ theo trạng thái, bước và người xử lý; nhật ký người dùng theo số lần ký,
 tiếp nhận, xuất file và tải tài liệu. Ba báo cáo này đọc ở **trang Tổng quan**.
@@ -3907,3 +3919,11 @@ hàng chốt **cách B**: tên, nhóm và tỷ lệ cùng đúng trên **một**
 cũ (mỗi tiêu chí đúng ở một dòng nào đó) có thể ghép nhóm của sản phẩm này với tỷ lệ của sản phẩm khác · hồ sơ
 Nháp có tính · nút *Xuất Excel* mở bản xem trước, **mặc định chỉ các dòng khớp**, ô tích *Thêm mọi sản phẩm trong CSBH*
 cho thêm mọi dòng, và **file tải về đúng theo lựa chọn đã xem**.
+
+**Lọc theo tỉnh/thành phố, bộ lọc xếp bốn nhóm, cột tỉnh trong Excel** (14/11) — thêm tiêu chí thứ mười một
+*tỉnh/thành phố*, **chọn nhiều** · khách hàng chốt ba điểm: tỉnh theo **địa chỉ đăng ký** (không phải địa chỉ giao
+hàng), ô chọn bày **đủ 63 tỉnh** (không chỉ tỉnh đang có khách), và **có cột trong file Excel** · cột ấy đứng
+**cuối file** để mọi cột có từ trước giữ nguyên vị trí · bộ lọc xếp lại thành **bốn nhóm có tên** — Thời gian ·
+Khách hàng · Sản phẩm · Xử lý — theo mockup đã duyệt; *tỷ lệ chiết khấu* về nhóm Sản phẩm, *TDV phụ trách* về
+nhóm Xử lý · cùng đợt: mọi ô chọn nhiều có danh sách nạp sẵn (tỉnh, nhóm sản phẩm, TDV, trạng thái) **gõ không dấu
+vẫn tìm ra**, và mục khớp đầu từ đứng trước.

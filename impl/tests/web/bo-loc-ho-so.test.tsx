@@ -17,9 +17,10 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ChonNhieu } from '@csbh/web/chon-nhieu';
+import { ChonNhieu, locTuyChon } from '@csbh/web/chon-nhieu';
 import { NutXuatExcel } from '@csbh/web/nut-xuat-excel';
-import { KHOA_NHAN_TU_LIEN_KET, KHOA_NHIEU } from '@csbh/web/ho-so-ui';
+import { KHOA_NHAN_TU_LIEN_KET, KHOA_NHIEU, NHOM_TIEU_CHI } from '@csbh/web/ho-so-ui';
+import { TINH_THANH } from '@csbh/web/danh-muc';
 import {
   FILTER_KEYS,
   KHOA_NGOAI_MUC_92,
@@ -489,5 +490,108 @@ describe('`0077` biểu mẫu lọc khớp đúng danh sách tiêu chí của m�
     for (const bo of ['address', 'taxId', 'requesterId']) {
       expect(KHOA_NHAN_TU_LIEN_KET, `${bo} vẫn còn`).not.toContain(bo);
     }
+  });
+});
+
+// =============================================================================
+// `0295` — Tỉnh/Thành phố, và bốn nhóm tiêu chí
+// =============================================================================
+
+describe('`0295` bốn nhóm tiêu chí, Tỉnh/Thành phố ở nhóm Khách hàng', () => {
+  const khoaCua = (ten: string) =>
+    NHOM_TIEU_CHI.find((n) => n.ten === ten)!.tieuChi.map((t) => t.khoa);
+
+  it('bốn nhóm, đúng thứ tự và đúng ô đã duyệt ở mockup', () => {
+    expect(NHOM_TIEU_CHI.map((n) => n.ten)).toEqual(['Thời gian', 'Khách hàng', 'Sản phẩm', 'Xử lý']);
+    expect(khoaCua('Thời gian')).toEqual(['appliedFrom', 'appliedTo', 'approvedFrom', 'approvedTo']);
+    expect(khoaCua('Khách hàng')).toEqual(['customerCode', 'customerName', 'province']);
+    // Tỷ lệ chiết khấu là con số của MỘT dòng sản phẩm (`0283`) — đứng cạnh tên và nhóm sản phẩm.
+    expect(khoaCua('Sản phẩm')).toEqual(['productName', 'productGroupCode', 'discountFrom']);
+    expect(khoaCua('Xử lý')).toEqual(['tdvUserId', 'status', 'han']);
+  });
+
+  it('thứ tự ô trên biểu mẫu khớp ĐÚNG thứ tự `FILTER_KEYS` của máy chủ', () => {
+    /*
+     * Ca đối chiếu cũ so hai TẬP (`sort()` rồi `toEqual`) nên đảo chỗ hai ô vẫn xanh. Từ `0295` thứ tự là
+     * một quyết định đã duyệt, và máy chủ khai cùng thứ tự ấy — hai bản phải đi cùng nhau. Khoá thứ hai của
+     * một ô khoảng (`discountTo`) không có ô riêng nên rời khỏi phép so.
+     */
+    const bieuMau = NHOM_TIEU_CHI.flatMap((n) => n.tieuChi.map((t) => t.khoa));
+    expect(bieuMau).toEqual(FILTER_KEYS.filter((k) => k !== 'discountTo'));
+  });
+
+  it('mỗi nhóm có đúng số ô bằng số cột nó khai — không ô trống giữa hàng', () => {
+    for (const n of NHOM_TIEU_CHI) expect(n.tieuChi, n.ten).toHaveLength(n.cot);
+  });
+
+  it('Tỉnh/Thành phố là ô CHỌN NHIỀU, và máy chủ nhận nhiều giá trị cho nó', () => {
+    const tinh = NHOM_TIEU_CHI.flatMap((n) => n.tieuChi).find((t) => t.khoa === 'province')!;
+    expect(tinh.kieu).toBe('nhieu');
+    // Không `tim`: 63 tên nạp sẵn từ danh sách cố định, không hỏi máy chủ (chốt 14/11/2026).
+    expect(tinh.tim).toBeUndefined();
+    expect(KHOA_NHIEU).toContain('province');
+    expect(KHOA_NHIEU_GIA_TRI as readonly string[]).toContain('province');
+  });
+
+  it('nguồn của ô là ĐỦ 63 tên của `TINH_THANH`, giá trị bằng nhãn', () => {
+    const nguon = readFileSync('apps/web/src/pages/DanhSachHoSo.tsx', 'utf8');
+    expect(nguon).toMatch(/TUY_CHON_TINH: TuyChon\[\] = TINH_THANH\.map\(\(t\) => \(\{ gia: t, nhan: t \}\)\)/);
+    expect(nguon).toMatch(/province: TUY_CHON_TINH/);
+    expect(TINH_THANH).toHaveLength(63);
+  });
+
+  it('CSS: nhóm khai đúng số cột, và khổ điện thoại vẫn gập về MỘT cột', () => {
+    /*
+     * `.luoi-loc.o-nhom-3` đặc hơn luật `.luoi-loc { 1fr }` của khối điện thoại — quên kể tên hai lớp nhóm ở
+     * khối ấy thì nhóm ba ô giữ ba cột trên màn hình 390px, và không gì đỏ ở trình duyệt máy để bàn.
+     */
+    const css = readFileSync('apps/web/src/styles/app.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.luoi-loc\.o-nhom-4 \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
+    expect(css).toMatch(/\.luoi-loc\.o-nhom-3 \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
+    const dienThoai = css.slice(css.indexOf('@media (max-width: 639px) {'));
+    const khoi = dienThoai.slice(0, dienThoai.indexOf('.the-so {'));
+    expect(khoi).toMatch(/\.luoi-loc\.o-nhom-3,\s*\.luoi-loc\.o-nhom-4 \{ grid-template-columns: 1fr; \}/);
+  });
+});
+
+describe('`0295` ô chọn nhiều lọc danh sách nạp sẵn: bỏ dấu, khớp đầu từ trước', () => {
+  const TINH = TINH_THANH.map((t) => ({ gia: t, nhan: t }));
+
+  it('gõ KHÔNG dấu vẫn ra tên có dấu', () => {
+    expect(locTuyChon(TINH, 'ha noi').map((t) => t.gia)).toEqual(['Hà Nội']);
+    expect(locTuyChon(TINH, 'dak lak').map((t) => t.gia)).toEqual(['Đắk Lắk']);
+    // `đ` không tách ra bằng NFD — `boDau` thay tay, và ô này dùng chính hàm ấy.
+    // Lâm Đồng cũng có một TỪ bắt đầu bằng "dong" — khớp đầu từ, đúng chỗ của nó.
+    expect(locTuyChon(TINH, 'dong').map((t) => t.gia)).toEqual(['Đồng Nai', 'Đồng Tháp', 'Lâm Đồng']);
+  });
+
+  it('khớp ĐẦU TỪ đứng trước khớp giữa từ — gõ "ha" thì Hà Giang lên trước Đồng Tháp', () => {
+    const ra = locTuyChon(TINH, 'ha').map((t) => t.gia);
+    expect(ra.indexOf('Hà Giang')).toBeLessThan(ra.indexOf('Đồng Tháp'));
+    expect(ra.slice(0, 4)).toEqual(['Hà Giang', 'Hà Nam', 'Hà Nội', 'Hà Tĩnh']);
+    // Khớp giữa từ vẫn có mặt — chỉ xuống sau.
+    expect(ra).toContain('Đồng Tháp');
+  });
+
+  it('chữ rỗng thì trả nguyên danh sách, đúng thứ tự nguồn', () => {
+    expect(locTuyChon(TINH, '  ')).toEqual(TINH);
+  });
+
+  it('gõ trong ô thật: "ha noi" hiện đúng Hà Nội, chọn được nhiều tỉnh', async () => {
+    const nguoi = userEvent.setup();
+    const doi = vi.fn();
+    const { rerender } = render(
+      <ChonNhieu id="t" nhan="Tỉnh/Thành phố" giaTri={[]} nguon={TINH} doi={doi} />,
+    );
+    await nguoi.type(screen.getByLabelText('Tỉnh/Thành phố'), 'ha noi');
+    const lua = await screen.findAllByRole('option');
+    expect(lua.map((o) => o.textContent)).toEqual(['Hà Nội']);
+    await nguoi.click(lua[0]!);
+    expect(doi).toHaveBeenLastCalledWith(['Hà Nội']);
+
+    rerender(<ChonNhieu id="t" nhan="Tỉnh/Thành phố" giaTri={['Hà Nội']} nguon={TINH} doi={doi} />);
+    await nguoi.type(screen.getByLabelText('Tỉnh/Thành phố'), 'ho chi');
+    await nguoi.click(await screen.findByRole('option', { name: 'Hồ Chí Minh' }));
+    expect(doi).toHaveBeenLastCalledWith(['Hà Nội', 'Hồ Chí Minh']);
   });
 });

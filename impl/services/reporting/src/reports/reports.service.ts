@@ -59,6 +59,7 @@ export const LIST_COLUMNS = `
   r.applied_date AS "appliedDate", r.approved_at AS "approvedAt",
   r.customer_code AS "customerCode", r.customer_name AS "customerName",
   r.registered_address AS "registeredAddress", r.tax_id AS "taxId",
+  r.province,
   r.requester_name AS "requesterName", r.tdv_name AS "tdvName",
   r.tdv_user_id AS "tdvUserId", r.requester_id AS "requesterId",
   r.line_count AS "lineCount", r.total_net AS "totalNet",

@@ -22848,3 +22848,26 @@ Khách hàng: bấm **tên sản phẩm** mở hộp thông tin sản phẩm, b�
 ## P341 — Phiên bản `1.5.1`
 
 `VERSION` → `1.5.1` (gói `P338`–`P340`: ô tìm quy định theo mã (Id); nút *Xem* chỉ đọc cho người không phải Quản trị ở bảng quy định và sản phẩm; ở bảng sản phẩm của hồ sơ, bấm tên sản phẩm hoặc con số QĐCK mở hộp thông tin, bỏ dấu `?` ở QĐCK; ảnh *Hướng dẫn* chụp lại). **Không migration mới, không tệp nào của bộ cài đổi** — máy chạy `1.5.0` chỉ cần `sudo csbh cap-nhat`, và `csbh lui-lai` dùng được. `make test` đầy đủ 3818/3818 xanh ở P340; từ đó chỉ đổi `VERSION` và tài liệu.
+
+
+## P342 — `0295` Bộ lọc hồ sơ CSBH: Tỉnh/Thành phố (chọn nhiều), bốn nhóm tiêu chí, cột tỉnh trong Excel
+
+Khách hàng: thêm tiêu chí tỉnh/thành phố vào bộ lọc, chọn được nhiều, xếp lại vị trí các tiêu chí cho hợp lý — xem trước rồi duyệt. Mockup (https://claude.ai/artifact/U6QTrnfdoRsC3uHeAStqk1, nguồn `artifacts/bo-loc-tinh-thanh-mockup.html`) **duyệt 14/11** kèm ba câu chốt: tỉnh theo **địa chỉ đăng ký**, **đủ 63 tỉnh**, **có cột trong Excel**.
+
+**Máy chủ.** Migration `0137` thêm `rpt.policy_row.province` (`NOT NULL DEFAULT ''`, như `cus.customer.province`) và **chép thẳng tỉnh cho dòng cũ** từ `cus.customer` — lối `0107`, không chạy lại đồng bộ. Đọc SỐNG như `registered_address` ngay cạnh, **không** đọc ảnh chụp `kh_tinh_thanh_snap`: read-model chép khách hàng hiện hành, và hai cột địa chỉ của một dòng mà một sống một chụp thì lọc và file Excel nói hai chuyện. `CustomerSrc.province` khai **bắt buộc** (bẫy `da_qua_tbp` của `0144`: khai `?` thì `?? ''` nuốt một lần nguồn quên trả). `filter.ts`: khoá `province` đứng ngay sau `customerName` trong `FILTER_KEYS` (11 tiêu chí, 14 khoá), vào `KHOA_NHIEU_GIA_TRI`, so `province = ANY(...)` với vế phải **chuẩn hoá NFC ở Node** — một liên kết dán từ PDF/macOS mang dạng tổ hợp thì trông y hệt mà `=` nói khác. Không kiểm "có trong 63 tên" ở `reporting` (không với tới bảng ấy); tên lạ cho kết quả rỗng, cùng cách `customerCode`.
+
+**Excel: cột *Tỉnh/Thành phố* đứng CUỐI, sau *Vượt ngưỡng*.** Chỗ tự nhiên là cạnh *Địa chỉ đăng ký*, và đó đúng là chỗ hợp đồng ở đầu `sheet.ts` cấm (*"chỉ được thêm vào CUỐI"*): chèn vào đó là dịch mười bảy cột, công thức người dùng trỏ vào cột H trở đi lặng lẽ đọc sai. Ca `0080` từng ghim `overThreshold` là cột cuối — giờ ghim cả hai vị trí.
+
+**Giao diện.** `NHOM_TIEU_CHI` (xuất ra cho bộ kiểm): bốn nhóm *Thời gian · Khách hàng · Sản phẩm · Xử lý*, mỗi nhóm một `<fieldset>` + `<legend>` (trình đọc màn hình đọc "Khách hàng, nhóm" trước ô đầu) và **khai số cột của mình** (`o-nhom-4` / `o-nhom-3`) — lưới `auto-fit` chung của `0283` để *Tỷ lệ chiết khấu* rơi vào ô trống cuối lưới. Hai ô đổi nhóm: *Tỷ lệ chiết khấu* về Sản phẩm (con số của một dòng, `0283`), *TDV phụ trách* về Xử lý. Tên nhóm sang cột trái từ 1100px bằng `float` — `legend` không nhận lưới của `fieldset` ở mọi trình duyệt. **Thứ tự ô trên biểu mẫu = thứ tự `FILTER_KEYS`** (trừ `discountTo`), có ca kiểm so DÃY chứ không so TẬP như ca `0077`.
+
+**`ChonNhieu` lọc danh sách nạp sẵn bằng `boDau` + khớp đầu từ trước** (`locTuyChon`, hàm thuần). Tới `0294` phép lọc là `toLowerCase().includes()`: gõ `ha noi` không ra *Hà Nội*. Dùng **chính** `boDau` của `ChonCoGo` (`0280`). Thứ tự: mục có một TỪ bắt đầu bằng chữ gõ đứng trước — gõ `ha` mà *Đồng Tháp* đứng đầu (vì "T-h-á-p") là danh sách đúng mà vô dụng, đo được trên mockup. Áp cho cả bốn ô nạp sẵn (tỉnh, nhóm, TDV, trạng thái).
+
+**Hai chỗ lộ ra khi làm.** (1) Ca *"đổi địa chỉ khách hàng thì lọc lại được ngay"* gọi `address=hai%20phong` — khoá `address` đã gỡ từ `0077`, `cleanFilter` bỏ qua khoá lạ, nên phép "lọc" ấy không lọc gì và ca **xanh với mọi read-model** suốt từ đó. Giờ nó lọc thật theo `province` và hỏi cả chiều ngược (tỉnh CŨ thôi khớp). (2) Luật `.luoi-loc { 1fr }` ở khối điện thoại **yếu hơn** `.luoi-loc.o-nhom-3` — quên kể tên hai lớp nhóm thì nhóm ba ô giữ ba cột ở 390px; có ca kiểm.
+
+**QA thật** (Chrome không giao diện + CDP trên `make demo-mau`, tdv01): 1440 · 768 · 390 và tối; không khổ nào cuộn ngang. Lọc *Hà Nội + Đà Nẵng* ra 39 hồ sơ (tdv01) / 47 (bld01) — khớp `SELECT province, count(*)` trên `rpt.policy_row`. Ảnh 390px tìm ra **một lỗi** sửa trong chặng: ô khoảng chiết khấu là `fieldset` nên thiếu lề dưới `--k3` của `.truong`, nhãn *Xử lý* dính sát dưới nó ở khổ một cột — trên máy tính không thấy vì hàng lấy chiều cao ô cao nhất.
+
+**Phá lại — 10 lượt, 10 đỏ đúng chỗ.** Máy chủ: đồng bộ ghi `''` (3 đỏ: lọc, Excel, đổi địa chỉ; ca migration **xanh và đúng** — nó chép từ `cus`, không qua đồng bộ) · bỏ NFC (1, ca NFD) · migration không chép (1) · dời cột tỉnh vào giữa (1, phép khẳng định hợp đồng cột). Giao diện: lọc phân biệt dấu (1, ca DOM — các ca thuần của `locTuyChon` xanh vì lượt phá đi vòng qua hàm, đúng) · bỏ xếp đầu từ (1) · CSS điện thoại (1) · đảo hai ô nhóm Xử lý (2) · máy chủ bỏ `province` khỏi nhiều giá trị (2). **Bẫy tự dính**: phá migration bằng `compose run` thì bước `migrate` từ chối vì tệp đã áp bị sửa — đó là một chốt khác, phải `--no-deps`.
+
+Tài liệu: YCNV §9.2 + Phụ lục B, HDSD §10–11, *Hướng dẫn* trong ứng dụng (sáu vai trò, "10 tiêu chí" → 11), `KIEN-TRUC` (11 tiêu chí · 88 migration). Ảnh *Hướng dẫn* không có ảnh tấm lọc nên không chụp lại.
+
+**3831/3831 xanh** (`make test` đầy đủ; sau đó chỉ thêm một luật CSS — `tests/web` 1385/1385 + typecheck chạy lại).
