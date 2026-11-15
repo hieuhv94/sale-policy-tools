@@ -72,6 +72,8 @@ const NHOM_HUONG_DAN: { nhan: string; khoa: string[] }[] = [
       'ho_so.so_nha_phuong_xa',
       'ho_so.tinh_thanh_pho',
       'ho_so.noi_nhan_hang',
+      // `0300` — cùng giá trị với `noi_nhan_hang`, tên của hai mẫu CSBH mặc định.
+      'ho_so.thong_tin_giao_hang',
       'ho_so.nguoi_dai_dien',
       'ho_so.chuc_danh_dai_dien',
       'ho_so.dien_thoai',

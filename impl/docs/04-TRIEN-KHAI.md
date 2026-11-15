@@ -359,9 +359,12 @@ Hệ thống vừa cài xong đã có **ba mẫu**, mỗi loại một cái:
 
 | Thẻ trên màn hình Quản trị | Tên mẫu | File nguồn trong ảnh |
 | --- | --- | --- |
-| Hồ sơ mẫu đầy đủ | `Hồ sơ mẫu đầy đủ (bản mặc định)` | `templates/default/ho-so-day-du.docx` |
-| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn (bản mặc định)` | `templates/default/ho-so-rut-gon.docx` |
+| Hồ sơ mẫu đầy đủ | `Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)` | `templates/default/ho-so-day-du.docx` |
+| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn (bản mặc định 11/2026)` | `templates/default/ho-so-rut-gon.docx` |
 | Mẫu hợp đồng | `Hợp đồng (bản mặc định)` | `templates/default/hop-dong.docx` |
+
+> **Đổi tên 15/11/2026** (`0300`): hai mẫu hồ sơ mang thêm *11/2026* vì nội dung đổi. Migration `0140` vô hiệu
+> hoá đúng hai dòng tên cũ do hệ thống nạp; `document` nạp hai bản tên mới ở lượt khởi động kế tiếp.
 
 Chúng nạp **một lần duy nhất**, ở lượt khởi động đầu tiên nào thấy chưa có mẫu
 mang đúng tên ấy. Vô hiệu hoá một mẫu mặc định thì nó **nằm im** — lượt khởi

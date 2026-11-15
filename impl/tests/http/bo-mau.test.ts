@@ -23,7 +23,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAU_MAC_DINH, documentXml, placeholdersOf } from '@csbh/document/testing';
+import { MAU_MAC_DINH, documentXml, mergeDocx, placeholdersOf, scalarValue } from '@csbh/document/testing';
 import { BO_MAU, THU_MUC } from '../../scripts/tao-mau-ho-so.js';
 
 const GOC = `${THU_MUC}/default`;
@@ -57,8 +57,9 @@ describe('`0165` ba mẫu mặc định', () => {
      * lượt sửa chuỗi.
      */
     expect(MAU_MAC_DINH).toEqual([
-      { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định)', kind: 'HO_SO' },
-      { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định)', kind: 'HO_SO_RUT_GON' },
+      // `0300` — hai mẫu CSBH ĐỔI TÊN có migration đi kèm (`0140` vô hiệu hoá bản tên cũ).
+      { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', kind: 'HO_SO' },
+      { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
       { tep: 'hop-dong.docx', ten: 'Hợp đồng (bản mặc định)', kind: 'HOP_DONG' },
     ]);
   });
@@ -139,6 +140,7 @@ describe('`0165` ba mẫu mặc định', () => {
       'ho_so.nguoi_de_nghi',
       'ho_so.nguoi_phu_trach_ma_hang',
       'ho_so.ten_khach_hang',
+      'ho_so.thong_tin_giao_hang',
       'ho_so.tinh_thanh_pho',
       'ho_so.truong_bo_phan',
     ];
@@ -409,5 +411,67 @@ describe('`0165` không bộ nạp nào tạo văn bản mẫu nữa', () => {
     for (const m of BO_MAU) {
       expect(existsSync(`${THU_MUC}/${m.tep}`), `thiếu templates/${m.tep}`).toBe(true);
     }
+  });
+});
+
+/**
+ * `0300` — dòng THÔNG TIN GIAO HÀNG của hai mẫu CSBH mặc định (chốt 15/11/2026): ngay TRƯỚC bảng sản phẩm,
+ * mỗi thông tin đã duyệt một dòng `địa chỉ - SĐT - người nhận` (chuỗi dựng ở `customer`), không có thì trống.
+ */
+describe('`0300` dòng Thông tin giao hàng trên hai mẫu CSBH mặc định', () => {
+  const doan = (tep: string) =>
+    (documentXml(readFileSync(`${GOC}/${tep}`)).match(/<w:p[ >](?:(?!<\/w:p>).)*<\/w:p>/gs) ?? []).map((p) =>
+      p.replace(/<[^>]+>/g, ''),
+    );
+
+  it('đúng MỘT đoạn "Thông tin giao hàng: {{…}}", đứng NGAY TRƯỚC đoạn bảng sản phẩm', () => {
+    for (const m of MAU_MAC_DINH.filter((x) => x.kind !== 'HOP_DONG')) {
+      const ds = doan(m.tep);
+      const i = ds.findIndex((t) => t === 'Thông tin giao hàng: {{ho_so.thong_tin_giao_hang}}');
+      expect(i, m.tep).toBeGreaterThan(-1);
+      expect(ds.filter((t) => t.includes('{{ho_so.thong_tin_giao_hang}}')), m.tep).toHaveLength(1);
+      // Đoạn chứa ô trống kế tiếp (bỏ đoạn trống) là bảng sản phẩm.
+      const sau = ds.slice(i + 1).find((t) => t.includes('{{'));
+      expect(sau, m.tep).toBe('{{bang_san_pham}}');
+    }
+  });
+
+  it('hợp đồng GIỮ dòng "Nơi nhận hàng" (đổi theo dữ liệu, không đổi tệp)', () => {
+    const hd = MAU_MAC_DINH.find((x) => x.kind === 'HOP_DONG')!;
+    expect(doan(hd.tep).some((t) => t.includes('Nơi nhận hàng: {{ho_so.noi_nhan_hang}}'))).toBe(true);
+  });
+
+  it('trộn nhiều dòng thì mỗi thông tin một dòng giấy (`\\n` → `<w:br/>`)', () => {
+    const m = MAU_MAC_DINH.find((x) => x.kind === 'HO_SO')!;
+    const tron = mergeDocx(readFileSync(`${GOC}/${m.tep}`), {
+      values: { '{{ho_so.thong_tin_giao_hang}}': 'Kho A - 0900000001 - Lan\nKho B - 0900000002 - Hùng' },
+    });
+    const x = documentXml(tron);
+    const a = x.indexOf('Kho A - 0900000001 - Lan');
+    const br = x.indexOf('<w:br/>', a);
+    const b = x.indexOf('Kho B - 0900000002 - Hùng');
+    expect(a).toBeGreaterThan(-1);
+    expect(br, 'giữa hai dòng phải có ngắt dòng').toBeGreaterThan(a);
+    expect(b).toBeGreaterThan(br);
+  });
+});
+
+describe('`0300` nguồn dữ liệu nơi nhận hàng', () => {
+  const ctx = (deliveryAddress: string | null) =>
+    ({
+      policy: {},
+      people: {},
+      customer: { registeredAddress: 'Số 1 Láng Hạ, Hà Nội', deliveryAddress },
+    }) as unknown as Parameters<typeof scalarValue>[1];
+
+  it('chưa có thông tin giao hàng đã duyệt → TRỐNG ở cả hai khoá, KHÔNG rơi về địa chỉ đăng ký (chốt 15/11)', () => {
+    expect(scalarValue('ho_so.noi_nhan_hang', ctx(null))).toBeNull();
+    expect(scalarValue('ho_so.thong_tin_giao_hang', ctx(null))).toBeNull();
+  });
+
+  it('có thì hai khoá ra CÙNG một chuỗi', () => {
+    const v = 'Kho A - 0900000001 - Lan';
+    expect(scalarValue('ho_so.noi_nhan_hang', ctx(v))).toBe(v);
+    expect(scalarValue('ho_so.thong_tin_giao_hang', ctx(v))).toBe(v);
   });
 });

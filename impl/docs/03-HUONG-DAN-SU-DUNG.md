@@ -2647,8 +2647,10 @@ luôn ở trong tầm mắt.
   > đi qua luồng duyệt: bản mềm xem ở bước Trưởng bộ phận ký sẽ in ra *Chờ kế toán duyệt lần 1* và
   > một ô *Thời gian duyệt* trống — ép mẫu phải có chúng là ép in ra một câu sai. Bạn **vẫn đặt ô
   > được** nếu muốn, và ba mẫu soạn sẵn kèm phần mềm vẫn in cả hai.
-- **Ba mẫu mặc định, một cho mỗi loại** `sửa 30/08` — *Hồ sơ mẫu đầy đủ (bản mặc định)*, *Hồ sơ mẫu
-  rút gọn (bản mặc định)* và *Hợp đồng (bản mặc định)*. Chúng nạp **lúc hệ thống khởi động**, không
+- **Ba mẫu mặc định, một cho mỗi loại** `sửa 15/11` — *Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)*, *Hồ sơ mẫu
+  rút gọn (bản mặc định 11/2026)* và *Hợp đồng (bản mặc định)*. Hai mẫu hồ sơ đổi tên ngày 15/11 vì nội dung đổi
+  (dòng *Tên khách hàng* mới và dòng *Thông tin giao hàng* trước bảng sản phẩm); hai bản tên cũ được **vô hiệu hoá
+  tự động** khi nâng cấp — mẫu bạn tự tải lên không bị đụng. Chúng nạp **lúc hệ thống khởi động**, không
   cần `make demo-mau` lẫn `./csbh nap-danh-muc`. Vô hiệu hoá một mẫu mặc định thì nó **nằm im**,
   không mọc lại ở lần khởi động sau.
 - **Bộ file mẫu soạn sẵn** ở `templates/default/` của bộ mã: `ho-so-day-du.docx`,

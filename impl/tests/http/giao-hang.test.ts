@@ -577,3 +577,43 @@ describe('`0298` đổi TDV phụ trách — yêu cầu đi theo khách', () => 
     expect((await suKien(r.body.id))!.payload).toMatchObject({ tin: [id['tdv02'], id['tbp01']] });
   });
 });
+
+// =============================================================================
+describe('`0300` đường nội bộ: CHỈ thông tin ĐÃ DUYỆT đi ra tờ CSBH', () => {
+  const noiBo = async (kh: string) => {
+    const { mintServiceToken } = await import('@csbh/http-kit');
+    return (await http(app)).get(`/internal/customers/${kh}`).set('X-Service-Token', mintServiceToken('policy'));
+  };
+
+  it('chưa có cái nào đã duyệt → `deliveryAddress` null (THÔI rơi về địa chỉ đăng ký)', async () => {
+    const kh = await khachMoi();
+    await them(kh); // đang chờ
+    const r = await noiBo(kh);
+    expect(r.body.deliveryAddress).toBeNull();
+    expect(r.body.giaoHang).toEqual([]);
+  });
+
+  it('đã duyệt → `địa chỉ - SĐT - người nhận`, mỗi cái một dòng, duyệt sớm trước; chờ/không duyệt/đã xoá không có', async () => {
+    const kh = await khachMoi();
+    await daDuyet(kh, { diaChi: 'Kho A', tenNguoiNhan: 'Lan', sdtNguoiNhan: '0900000001' });
+    const b = await daDuyet(kh, { diaChi: 'Kho B', tenNguoiNhan: 'Hùng', sdtNguoiNhan: '0900000002' });
+    await them(kh, { diaChi: 'Kho Chờ' });
+    const kd = await them(kh, { diaChi: 'Kho Không' });
+    await khong(kd.body.yeuCau.id, 'tbp01');
+    const xoa = await daDuyet(kh, { diaChi: 'Kho Xoá' });
+    await goi('post', `/customers/${kh}/giao-hang/${xoa}/xoa`, 'tdv01', duyet());
+    const y = (await dongCua(kh, xoa)).yeuCau.id;
+    await tbpDuyet(y);
+    await ktDuyet(y);
+    // Đề xuất SỬA đang chờ: bản CŨ vẫn in.
+    await goi('post', `/customers/${kh}/giao-hang/${b}/sua`, 'tdv01', {
+      diaChi: 'Kho B MỚI',
+      tenNguoiNhan: 'Hùng',
+      sdtNguoiNhan: '0900000002',
+      ...duyet(),
+    });
+    const r = await noiBo(kh);
+    expect(r.body.deliveryAddress).toBe('Kho A - 0900000001 - Lan\nKho B - 0900000002 - Hùng');
+    expect(r.body.giaoHang).toHaveLength(2);
+  });
+});

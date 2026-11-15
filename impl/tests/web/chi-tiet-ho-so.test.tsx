@@ -245,7 +245,8 @@ const DAY_NHAN = [
   'Chức danh người đại diện',
   'Số nhà, Phường xã',
   'Tỉnh/Thành phố',
-  'Địa chỉ giao hàng',
+  // `0300` — nhãn đổi theo nguồn: thông tin giao hàng ĐÃ DUYỆT, không còn địa chỉ tự do.
+  'Thông tin giao hàng',
   'Công nợ',
   // `0232` — ô lẻ ở CUỐI khối: khoảng trống duy nhất nằm ở đáy, không chen giữa.
   'Loại khách hàng',
@@ -448,26 +449,26 @@ describe('`0061` thông tin hồ sơ tách dòng, mỗi thứ một nhãn', () =
     expect(oCua('Tỉnh/Thành phố')).toBe('—');
   });
 
-  it('nhiều địa chỉ giao hàng thì MỖI CÁI MỘT DÒNG', async () => {
+  it('nhiều thông tin giao hàng thì MỖI CÁI MỘT DÒNG', async () => {
     // Nối bằng dấu phẩy thì một địa chỉ vốn đã có dấu phẩy đọc ra thành hai —
     // và cả hai địa chỉ trong fixture đều có dấu phẩy, nên phép nối sai sẽ cho
     // ra bốn dòng chứ không phải hai.
     await mo();
     const dd = [...document.querySelectorAll('.tom-tat-nhom dt')]
-      .find((e) => e.textContent === 'Địa chỉ giao hàng')!
+      .find((e) => e.textContent === 'Thông tin giao hàng')!
       .parentElement!.querySelector('dd')!;
     const dong = [...dd.querySelectorAll('.dong-dia-chi')].map((e) => e.textContent);
     expect(dong).toEqual(['Kho 1, KCN Bắc Thăng Long', 'Số 8 Trần Duy Hưng']);
   });
 
-  it('KHÔNG có địa chỉ giao hàng thì ô nói *Giao tới địa chỉ đăng ký*, không dấu gạch', async () => {
+  it('`0300` KHÔNG có thông tin giao hàng đã duyệt thì ô nói đúng thế — THÔI là *Giao tới địa chỉ đăng ký*', async () => {
     /*
-     * `0006` — mảng rỗng nghĩa là *"giao tới địa chỉ đăng ký"*. Tới `0227` ô bỏ
-     * hẳn (dấu gạch nói khách thiếu một thông tin họ không thiếu); `0228` giữ lý
-     * do ấy mà cho ô đứng yên chỗ: nói đúng câu trả lời thay vì biến mất.
+     * ĐẢO câu `0228`: tới `0299` mảng rỗng nghĩa là *"giao tới địa chỉ đăng ký"* (`0006`). Từ `0300` nguồn là
+     * thông tin giao hàng ĐÃ DUYỆT, và rỗng nghĩa là chưa có cái nào được duyệt — tờ CSBH cũng để trống dòng
+     * ấy (chốt 15/11), nên màn hình không được hứa giao tới địa chỉ đăng ký.
      */
     await mo({ ...HO_SO, khachHang: { ...HO_SO.khachHang, noiNhanHang: [] } });
-    expect(oCua('Địa chỉ giao hàng')).toBe('Giao tới địa chỉ đăng ký');
+    expect(oCua('Thông tin giao hàng')).toBe('Chưa có thông tin giao hàng đã duyệt');
   });
 
   /*

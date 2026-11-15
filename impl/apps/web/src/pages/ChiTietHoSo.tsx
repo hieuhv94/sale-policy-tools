@@ -1583,14 +1583,14 @@ function ThongTinHoSo({
           <O nhan="Số nhà, Phường xã">{soNha}</O>
           <O nhan="Tỉnh/Thành phố">{tinhThanh}</O>
 
-          {/* Mỗi địa chỉ một DÒNG: nối bằng dấu phẩy thì một địa chỉ vốn đã có
-              dấu phẩy sẽ đọc ra thành hai. Mảng rỗng là *"giao tới địa chỉ đăng
-              ký"* (`0006`) — nói đúng câu ấy. */}
-          <O nhan="Địa chỉ giao hàng">
+          {/* `0300` — THÔNG TIN GIAO HÀNG ĐÃ DUYỆT, mỗi cái một DÒNG `địa chỉ - SĐT - người nhận`
+              (cùng chuỗi in trên tờ CSBH). Mảng rỗng = chưa có cái nào đã duyệt — THÔI là *"giao tới
+              địa chỉ đăng ký"* (`0006`): tờ giấy cũng để trống dòng ấy. */}
+          <O nhan="Thông tin giao hàng">
             {!kh
               ? chua
               : kh.noiNhanHang.length === 0
-                ? 'Giao tới địa chỉ đăng ký'
+                ? 'Chưa có thông tin giao hàng đã duyệt'
                 : kh.noiNhanHang.map((d, i) => (
                     <span key={i} className="dong-dia-chi">
                       {d}

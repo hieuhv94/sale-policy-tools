@@ -2810,8 +2810,10 @@ export class PoliciesService {
            * ký ở ngay trên, nơi dấu ngăn `', '` cũng là một ký tự hợp lệ giữa
            * lòng một địa chỉ.
            *
-           * Mảng RỖNG nghĩa là *"giao tới địa chỉ đăng ký"* (`0006`), không phải
-           * thiếu dữ liệu — màn hình bỏ hẳn ô, không ghi dấu gạch.
+           * Từ `0300` mỗi dòng là một THÔNG TIN GIAO HÀNG ĐÃ DUYỆT đã định dạng
+           * (`địa chỉ - SĐT - người nhận`, dựng ở `customer`); hồ sơ gửi trước bản
+           * ấy giữ dòng địa chỉ trần của ảnh chụp cũ. Mảng RỖNG = chưa có thông
+           * tin giao hàng nào đã duyệt (THÔI là *"giao tới địa chỉ đăng ký"*).
            */
           noiNhanHang: tachDiaChi(
             anh.khNoiNhanHangSnap ?? (daDongBang ? null : (khach?.deliveryAddress ?? null)),

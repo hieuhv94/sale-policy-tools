@@ -82,8 +82,14 @@ const THU_MUC = join(process.env.TEMPLATES_DIR ?? '/app/templates', 'default');
  * luật cấm trùng tên để tránh.
  */
 export const MAU_MAC_DINH: { tep: string; ten: string; kind: Loai }[] = [
-  { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định)', kind: 'HO_SO' },
-  { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định)', kind: 'HO_SO_RUT_GON' },
+  /*
+   * `0300` — HAI MẪU CSBH ĐỔI TÊN (thêm *11/2026*) vì nội dung đổi: dòng *Tên khách hàng* mới (`0297`) và
+   * dòng *Thông tin giao hàng* trước bảng sản phẩm. Bộ nạp idempotent theo `(kind, name)` nên đổi tên là
+   * cách DUY NHẤT để hệ đang chạy nạp bản mới; bản cũ bị migration `0140` vô hiệu hoá (theo đúng tên cũ,
+   * do hệ thống tạo). Hợp đồng GIỮ tên: tệp không đổi, dòng *Nơi nhận hàng* đổi theo dữ liệu.
+   */
+  { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', kind: 'HO_SO' },
+  { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
   { tep: 'hop-dong.docx', ten: 'Hợp đồng (bản mặc định)', kind: 'HOP_DONG' },
 ];
 

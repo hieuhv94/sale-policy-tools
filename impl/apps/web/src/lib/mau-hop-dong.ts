@@ -245,6 +245,7 @@ export const NHAN_KHOA: Record<string, string> = {
   'ho_so.so_nha_phuong_xa': 'Số nhà, Phường xã',
   'ho_so.tinh_thanh_pho': 'Tỉnh/Thành phố',
   'ho_so.noi_nhan_hang': 'Nơi nhận hàng',
+  'ho_so.thong_tin_giao_hang': 'Thông tin giao hàng',
   'ho_so.nguoi_dai_dien': 'Người đại diện',
   'ho_so.chuc_danh_dai_dien': 'Chức danh người đại diện',
   'ho_so.dien_thoai': 'Số điện thoại',

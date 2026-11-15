@@ -23002,3 +23002,30 @@ Chặng 3/7. `notification` rẽ `giao_hang.*` sang `giaoHang()`; câu chữ ở
 Tài liệu: HDSD §5 *Thông tin giao hàng* thêm bảng thông báo (YCNV §6.1a đã có từ P345).
 
 **3999/3999 xanh.**
+
+## P347 — `0300`: tờ CSBH và hợp đồng in thông tin giao hàng ĐÃ DUYỆT; thay hai mẫu CSBH mặc định
+
+Chặng 4/7.
+
+- **Nguồn đổi ở MỘT chỗ**: `customer/internal.controller` trả `deliveryAddress` = các TTGH `DA_DUYET` (kể cả cái
+  đang có đề xuất sửa/xoá — bản cũ còn hiệu lực), mỗi cái một dòng `địa chỉ - SĐT - người nhận`, duyệt sớm trước;
+  `null` khi không có. Giữ tên trường cũ (lối `0138`/`0154`), nên `policy` (chụp `kh_noi_nhan_hang_snap`) và
+  `document` (in) không đổi logic. Ảnh chụp cũ (địa chỉ trần) giữ nguyên — tờ đã ký in lại ra đúng lúc ký.
+- **Thôi rơi về địa chỉ đăng ký** (`ho_so.noi_nhan_hang`): chốt *"không có cái nào thì không in"*. Nhóm trường
+  `luon-co` → `de-trong`. Khoá mới `ho_so.thong_tin_giao_hang` cùng giá trị — tên của hai mẫu CSBH; hợp đồng và mẫu
+  Quản trị tự soạn vẫn dùng `noi_nhan_hang`. Hợp đồng KHÔNG đổi tệp: dòng *Nơi nhận hàng* đổi theo dữ liệu.
+- **Hai mẫu CSBH mặc định**: thêm đoạn *"Thông tin giao hàng: {{…}}"* ngay sau *Công nợ*, tức ngay trước
+  `{{bang_san_pham}}` (chép XML của đoạn *Công nợ* rồi thay chữ — cùng định dạng). **Đổi tên** thêm *11/2026*: bộ
+  nạp idempotent theo `(kind, name)` nên sửa tệp thôi thì hệ đang chạy không đổi gì; migration `0140` vô hiệu hoá
+  ĐÚNG hai dòng tên cũ do hệ thống nạp (`updated_by` = `SYSTEM_USER_ID`), mẫu Quản trị tự tải không bị đụng. Đổi
+  tên một lần cho cả `0297` (dòng tên) lẫn `0300` — đó là lý do P344 không đổi tên.
+- Trang hồ sơ: ô *Địa chỉ giao hàng* → **Thông tin giao hàng**; rỗng nói *"Chưa có thông tin giao hàng đã duyệt"* —
+  ĐẢO câu `0228` (*"Giao tới địa chỉ đăng ký"*), vì tờ giấy giờ cũng để trống.
+- Ba ca `0177` của `policy` dựng TTGH `DA_DUYET` bằng SQL và đọc chuỗi đã định dạng.
+
+**Phá lại** — bỏ lọc `DA_DUYET` ở đường nội bộ → 2 đỏ; trả lại lối rơi về địa chỉ đăng ký → ca thuần mới đỏ (ca này
+được thêm vì lượt phá đầu XANH: không ca nào canh câu *"không có thì không in"*).
+
+Tài liệu: HDSD (tên mẫu mặc định), `04-TRIEN-KHAI` (bảng ba mẫu + ghi chú đổi tên), số migration 91.
+
+**4006/4006 xanh.**

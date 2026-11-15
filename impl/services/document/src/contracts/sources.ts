@@ -65,7 +65,14 @@ const SCALAR: Record<string, (c: Ctx) => string | null> = {
    */
   'ho_so.so_nha_phuong_xa': (c) => c.customer.streetWard,
   'ho_so.tinh_thanh_pho': (c) => c.customer.province,
-  'ho_so.noi_nhan_hang': (c) => c.customer.deliveryAddress ?? c.customer.registeredAddress,
+  /*
+   * `0300` — THÔNG TIN GIAO HÀNG ĐÃ DUYỆT, mỗi cái một dòng `địa chỉ - SĐT - người nhận` (chuỗi dựng ở
+   * `customer`, chụp vào hồ sơ lúc gửi duyệt). THÔI rơi về địa chỉ đăng ký (chốt 15/11: *"không có cái
+   * nào thì không in"*). Hai khoá cùng một giá trị: `noi_nhan_hang` là tên cũ mà hợp đồng và mẫu Quản trị
+   * tự soạn đang dùng; `thong_tin_giao_hang` là tên mới của hai mẫu CSBH mặc định.
+   */
+  'ho_so.noi_nhan_hang': (c) => c.customer.deliveryAddress ?? null,
+  'ho_so.thong_tin_giao_hang': (c) => c.customer.deliveryAddress ?? null,
   'ho_so.nguoi_dai_dien': (c) => c.customer.ownerName,
   // `0128` — số điện thoại khách hàng. Đóng băng vào hồ sơ lúc gửi duyệt, nên
   // `c.customer` ở đây có thể là ảnh chụp; xem `khachHangCua`.
@@ -190,7 +197,9 @@ export const NHOM_TRUONG: Record<string, NhomTruong> = {
   'ho_so.ma_khach_hang': 'luon-co', //      cus.customer.code NOT NULL
   'ho_so.ten_khach_hang': 'luon-co', //     name NOT NULL
   'ho_so.dia_chi_dang_ky': 'luon-co', //    registered_address NOT NULL
-  'ho_so.noi_nhan_hang': 'luon-co', //      rỗng thì rơi về địa chỉ đăng ký
+  // `0300` — rỗng khi khách chưa có thông tin giao hàng nào đã duyệt; không chặn gửi duyệt.
+  'ho_so.noi_nhan_hang': 'de-trong',
+  'ho_so.thong_tin_giao_hang': 'de-trong',
   'ho_so.nguoi_dai_dien': 'luon-co', //     owner_name NOT NULL
   'ho_so.cong_no': 'luon-co', //            debt_term NOT NULL DEFAULT (`0138`)
   'ho_so.nguoi_de_nghi': 'luon-co', //      hồ sơ luôn có TDV phụ trách

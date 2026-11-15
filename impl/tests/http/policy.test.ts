@@ -6303,17 +6303,20 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
    * cùng một hồ sơ — chính thứ `0101` sinh ra để chống.
    */
   /*
-   * `0298` — API khách hàng thôi ghi địa chỉ giao hàng; ca `0177` vẫn canh đường ĐÓNG BĂNG cột gộp
-   * `delivery_address`, nên địa chỉ ghi THẲNG vào `cus.customer_address` (trigger dựng cột gộp).
-   * P347 đổi nguồn sang thông tin giao hàng đã duyệt và viết lại khối này.
+   * `0300` — nơi nhận hàng của hồ sơ là THÔNG TIN GIAO HÀNG ĐÃ DUYỆT (luồng duyệt có ca kiểm riêng ở
+   * `giao-hang.test.ts`). Ca `0177` canh đường ĐÓNG BĂNG, nên dữ liệu dựng thẳng bằng SQL ở trạng thái
+   * `DA_DUYET`, cách nhau một giây duyệt để thứ tự in là thứ tự khai.
    */
+  const SDT_NHAN = '0900000001';
+  const fmt = (d: string) => `${d} - ${SDT_NHAN} - Người nhận`;
   const ghiNoiNhan = (customerId: string, ds: string[]) =>
     withAdminDb(async (c) => {
-      await c.query(`DELETE FROM cus.customer_address WHERE customer_id = $1`, [customerId]);
+      await c.query(`DELETE FROM cus.giao_hang WHERE customer_id = $1`, [customerId]);
       for (const [i, d] of ds.entries()) {
         await c.query(
-          `INSERT INTO cus.customer_address (customer_id, kind, address, stt) VALUES ($1, 'NHAN_HANG', $2, $3)`,
-          [customerId, d, i + 1],
+          `INSERT INTO cus.giao_hang (customer_id, dia_chi, ten_nguoi_nhan, sdt_nguoi_nhan, trang_thai, da_duyet_luc)
+           VALUES ($1, $2, 'Người nhận', $3, 'DA_DUYET', now() + make_interval(secs => $4))`,
+          [customerId, d, SDT_NHAN, i],
         );
       }
     });
@@ -6360,8 +6363,8 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     expect(r.body.khachHang.tinhThanh).toBe('Hà Nội');
     expect(r.body.khachHang.nguoiDaiDien).toBe('Nguyen Thi Dai Dien');
     expect(r.body.khachHang.noiNhanHang).toEqual([
-      'Kho 1, KCN Bắc Thăng Long',
-      'Số 8 Trần Duy Hưng',
+      fmt('Kho 1, KCN Bắc Thăng Long'),
+      fmt('Số 8 Trần Duy Hưng'),
     ]);
 
     // Đổi khách hàng thì hồ sơ Nháp ĐỔI THEO.
@@ -6395,8 +6398,8 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     expect(r.body.khachHang.soNha).toBe('Số 12 ngõ 5, Phường Láng Hạ');
     expect(r.body.khachHang.tinhThanh).toBe('Hà Nội');
     expect(r.body.khachHang.noiNhanHang).toEqual([
-      'Kho 1, KCN Bắc Thăng Long',
-      'Số 8 Trần Duy Hưng',
+      fmt('Kho 1, KCN Bắc Thăng Long'),
+      fmt('Số 8 Trần Duy Hưng'),
     ]);
 
     /*

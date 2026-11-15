@@ -30,6 +30,7 @@ export {
   NGUON_BAT_BUOC_HO_SO,
   NHOM_TRUONG,
   dinhDangCua,
+  scalarValue,
   type NhomTruong,
 } from './contracts/sources.js';
 export { makeDocx, mergeDocx, para, table, tableRow, placeholdersOf, documentXml, khoGiayCua, O_BANG_SAN_PHAM } from './contracts/docx.js';

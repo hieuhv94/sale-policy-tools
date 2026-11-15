@@ -241,6 +241,20 @@ export class CustomerInternalController {
       [id],
     );
     if (!row) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
+    /*
+     * THÔNG TIN GIAO HÀNG ĐÃ DUYỆT (`0300`) — thay cột gộp `delivery_address` (`0154`) làm nguồn của
+     * "nơi nhận hàng" trên tờ CSBH và hợp đồng.
+     *
+     * CHỈ `DA_DUYET`, kể cả cái đang có đề xuất sửa/xoá chờ duyệt (bản cũ còn hiệu lực — chốt 15/11);
+     * chờ duyệt và không duyệt thì không. Thứ tự: duyệt sớm trước, để lượt duyệt thêm một thông tin
+     * mới không xáo thứ tự các dòng đã in.
+     */
+    const giaoHang = await this.db.q<{ dia_chi: string; ten_nguoi_nhan: string; sdt_nguoi_nhan: string }>(
+      `SELECT dia_chi, ten_nguoi_nhan, sdt_nguoi_nhan FROM cus.giao_hang
+        WHERE customer_id = $1 AND trang_thai = 'DA_DUYET' AND da_xoa_luc IS NULL
+        ORDER BY da_duyet_luc, tao_luc, id`,
+      [id],
+    );
     return {
       id: row.id,
       code: row.code,
@@ -261,7 +275,21 @@ export class CustomerInternalController {
        */
       province: row.province,
       streetWard: row.street_ward,
-      deliveryAddress: row.delivery_address,
+      /*
+       * `0300` — CÂU CHỮ đã dựng, mỗi thông tin giao hàng một dòng theo mẫu khách hàng chốt:
+       * `Địa chỉ giao hàng - SĐT - tên người nhận`. Giữ tên trường cũ (lối `0138`/`0154`): `policy`
+       * chụp chuỗi này vào `kh_noi_nhan_hang_snap`, `document` in nó — hai service không đổi logic.
+       * `null` khi chưa có cái nào đã duyệt: tờ giấy để trống, THÔI rơi về địa chỉ đăng ký.
+       */
+      deliveryAddress:
+        giaoHang.length === 0
+          ? null
+          : giaoHang.map((g) => `${g.dia_chi} - ${g.sdt_nguoi_nhan} - ${g.ten_nguoi_nhan}`).join('\n'),
+      giaoHang: giaoHang.map((g) => ({
+        diaChi: g.dia_chi,
+        tenNguoiNhan: g.ten_nguoi_nhan,
+        sdtNguoiNhan: g.sdt_nguoi_nhan,
+      })),
       ownerName: row.owner_name,
       ownerTitle: row.owner_title,
       // `0128` — `policy` chụp nó vào hồ sơ lúc gửi duyệt, `document` in nó ra
