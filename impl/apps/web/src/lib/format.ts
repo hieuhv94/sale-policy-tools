@@ -233,6 +233,13 @@ export const NHAN_HANH_DONG: Record<string, string> = {
    */
   TAI_BAN_SCAN: 'Tải bản scan bản cứng',
   TAI_TEP_DINH_KEM: 'Tải tệp đính kèm',
+  // `0299` — thông tin giao hàng (nhật ký hệ thống; dòng ghi qua `cus.outbox` → audit).
+  GIAO_HANG_GUI: 'Gửi duyệt thông tin giao hàng',
+  GIAO_HANG_TBP_DUYET: 'Trưởng bộ phận duyệt thông tin giao hàng',
+  GIAO_HANG_TBP_KHONG: 'Trưởng bộ phận không duyệt thông tin giao hàng',
+  GIAO_HANG_KT_DUYET: 'Kế toán duyệt thông tin giao hàng',
+  GIAO_HANG_KT_KHONG: 'Kế toán không duyệt thông tin giao hàng',
+  GIAO_HANG_XOA_KHONG_DUYET: 'Xoá thông tin giao hàng không được duyệt',
 };
 
 export const nhanHanhDong = (a: string): string => NHAN_HANH_DONG[a] ?? a;

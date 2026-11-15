@@ -269,7 +269,7 @@ export class GiaoHangService {
         await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1, $2::jsonb)`, [
           'giao_hang.xoa_khong_duyet',
           JSON.stringify(
-            kemNguCanh({ entity: 'giao_hang', id: gh.id, customerId, actorId: me.id, before: noiDung(gh), at: new Date().toISOString() }),
+            kemNguCanh({ entity: 'giao_hang', id: gh.id, customerId, actorId: me.id, action: 'GIAO_HANG_XOA_KHONG_DUYET', before: noiDung(gh), at: new Date().toISOString() }),
           ),
         ]);
       });

@@ -41,3 +41,11 @@ export {
   type BanGiaoMail,
   type MailEvent,
 } from './notify/templates.js';
+// `0299` — câu chữ thông báo thông tin giao hàng (hàm thuần).
+export {
+  chuDeGiaoHang,
+  docThuGiaoHang,
+  moTaGiaoHang,
+  thanThuGiaoHang,
+  tieuDeGiaoHang,
+} from './notify/giao-hang-thu.js';

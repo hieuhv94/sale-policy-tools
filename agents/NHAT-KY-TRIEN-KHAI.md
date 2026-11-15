@@ -22972,3 +22972,33 @@ tờ CSBH (P347), giao diện (P348) đi sau.
 Tài liệu: YCNV §6.1 + mục mới **6.1a** + Phụ lục B; HDSD §5 mục *Thông tin giao hàng*; số migration 90.
 
 **3969/3969 xanh.**
+
+## P346 — `0299`: thông báo chuông + thư cho thông tin giao hàng
+
+Chặng 3/7. `notification` rẽ `giao_hang.*` sang `giaoHang()`; câu chữ ở hàm thuần `notify/giao-hang-thu.ts`.
+
+- **Người nhận KHÔNG dịch ở đây**: sự kiện mang sẵn hai tập id `viec`/`tin` do `customer` tính (`luong.ts`,
+  P345). `notification` chỉ tra địa chỉ qua `byIds` — nơi đã lọc tài khoản vô hiệu hoá và Ban lãnh đạo (`0260`)
+  — rồi phát. Một bảng luật, một chỗ.
+- **Chuông VÀ thư** (luật `0096`, khác bình luận `0262`). Hai bậc dùng hai chỗ giữ `CHINH`/`THEO_DOI` của
+  `ntf.sent_mail` như thư hồ sơ CSBH: hàng đợi giao lại → `duplicate`, không chuông/thư trùng; lá TIN hỏng sau
+  khi lá VIỆC đã đi không kéo lá VIỆC vào DLQ (`0037`). Chuông ghi TRƯỚC thư. Thân hỏng → DLQ, không đoán.
+- **Câu chữ theo lối `0192`/`0195`**: VIỆC là mệnh lệnh (*Duyệt [sửa|xoá] thông tin giao hàng — tên khách*;
+  TDV nhận *Xem lại thông tin giao hàng không được duyệt*), TIN là câu kể (*Kế toán đã duyệt …*). Ca thuần đi đủ
+  5 sự kiện × 3 loại: mỗi bậc có người nhận đều ra tiêu đề nêu tên khách, và hai bậc khác nhau. Thư bản SỬA in
+  `cũ → mới` ở ô đổi. Ghi chú không duyệt chỉ đi trong chuông và thư (chốt 15/11). Liên kết
+  `/khach-hang/:id#giao-hang` — `di()` tách `#` từ `0255`; P348 đặt `id="giao-hang"` cho mục.
+- **Ca hết đường dùng sự kiện THẬT** lấy từ `cus.outbox` sau thao tác qua API `customer` (bẫy `0190`: ca dựng
+  payload tay chỉ canh phần ĐỌC). Thêm một ca canh **binding** `ntf.events` ← `giao_hang.#`: mọi ca kia gọi thẳng
+  `handle` nên xanh cả khi hàng đợi không nghe khoá ấy — tức trên máy thật không lá thư nào đi.
+- **Ca đỏ ngẫu nhiên ở lượt đầu**: *"Kế toán không nhận gì"* đọc *thư mới nhất tới kt01* — một lá thư lạc của tệp
+  khác (hàng đợi dùng chung) tới đúng địa chỉ ấy. Chữa: lọc thư theo tên khách RIÊNG của từng ca.
+- Nhật ký: nhãn tiếng Việt cho sáu mã `GIAO_HANG_*` (`NHAN_HANH_DONG`); sự kiện xoá-không-duyệt mang `action`
+  riêng thay vì để audit suy từ khoá.
+
+**Phá lại** — gỡ nhánh rẽ ở `handle` + gỡ binding → 6 đỏ (5 ca hết đường + ca binding). Ca *xoá không duyệt →
+`ignored`* xanh cả lúc phá, đúng lẽ: không nhánh rẽ thì sự kiện cũng bị bỏ qua vì không có `recipients`.
+
+Tài liệu: HDSD §5 *Thông tin giao hàng* thêm bảng thông báo (YCNV §6.1a đã có từ P345).
+
+**3999/3999 xanh.**

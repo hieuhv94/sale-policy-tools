@@ -728,6 +728,20 @@ hoặc **Không duyệt** (ô ghi chú không bắt buộc). Kế toán chỉ nh
 
 **Sale Admin, Ban lãnh đạo** và người khác xem được khách hàng thấy danh sách kèm trạng thái, không có nút nào.
 
+**Thông báo** — trên chuông và qua thư, cùng người nhận. Dòng *có việc* mang kẻ dọc xanh và tính vào con số trên
+chuông, như thông báo hồ sơ CSBH. Bấm vào là mở trang khách hàng, ngay mục *Thông tin giao hàng*.
+
+| Lúc | Có việc | Để biết |
+|---|---|---|
+| TDV gửi (thêm · sửa · xoá · gửi lại) | Trưởng bộ phận được chọn — *Duyệt thông tin giao hàng — …* | — |
+| Trưởng bộ phận duyệt | Kế toán được chọn | TDV |
+| Trưởng bộ phận không duyệt | TDV, nếu là thêm mới — *Xem lại thông tin giao hàng không được duyệt — …* | TDV, nếu là sửa/xoá |
+| Kế toán duyệt | — | TDV, Trưởng bộ phận |
+| Kế toán không duyệt | TDV, nếu là thêm mới | Trưởng bộ phận; TDV nếu là sửa/xoá |
+
+Người vừa bấm không nhận thư về việc chính mình làm; Ban lãnh đạo không nhận thông báo nào; xoá một thông tin *Không
+duyệt* không báo cho ai.
+
 **Trên tờ CSBH** chỉ in thông tin **Đã duyệt**, mỗi cái một dòng *địa chỉ - SĐT - người nhận*, ngay trước bảng sản
 phẩm; chưa có cái nào thì dòng ấy để trống. Hồ sơ đã gửi duyệt giữ thông tin giao hàng lúc gửi.
 

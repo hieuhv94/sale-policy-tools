@@ -40,6 +40,15 @@ import {
   type BanGiaoMail,
   type MailEvent,
 } from './templates.js';
+import {
+  chuDeGiaoHang,
+  docThuGiaoHang,
+  duongDanGiaoHang,
+  moTaGiaoHang,
+  thanThuGiaoHang,
+  tieuDeGiaoHang,
+  type ThuGiaoHang,
+} from './giao-hang-thu.js';
 
 export type Incoming = {
   eventId: string;
@@ -80,6 +89,8 @@ export class NotifyService {
     if (ev.routingKey === 'van_hanh.o_dia_vuot_nguong') return this.oDia(ev);
     // `0262` — bình luận: CHỈ chuông, không thư (ngoại lệ có chủ ý của `0096`).
     if (ev.routingKey === 'binh_luan.tao' || ev.routingKey === 'binh_luan.sua') return this.binhLuan(ev);
+    // `0299` — thông tin giao hàng: người nhận và bậc đã tính sẵn ở `customer` (hai tập id).
+    if (ev.routingKey.startsWith('giao_hang.')) return this.giaoHang(ev);
 
     const roles = Array.isArray(p['recipients']) ? (p['recipients'] as string[]) : [];
     const tdvUserId = s(p['tdvUserId']);
@@ -706,6 +717,104 @@ export class NotifyService {
    * thấy "chưa có" ở câu SELECT, và cả hai đều gửi. `ON CONFLICT DO NOTHING`
    * thì đúng một bản thắng, không cần khoá phân tán nào (NTF-06).
    */
+  /**
+   * THÔNG BÁO THÔNG TIN GIAO HÀNG (`0299`) — chuông VÀ thư (luật `0096`, khác bình luận).
+   *
+   * Sự kiện mang sẵn `viec`/`tin` (id người dùng) do `customer` tính bằng bảng đã chốt; ở đây không
+   * dịch vai trò nào. `byIds` lọc tài khoản vô hiệu hoá và Ban lãnh đạo (`0260`). Sự kiện không có
+   * ai (`giao_hang.xoa_khong_duyet`, hay mọi người đều bị lọc) → `ignored`.
+   *
+   * Hai bậc, hai chỗ giữ trong `ntf.sent_mail` (`CHINH` · `THEO_DOI`) — cùng lối thư hồ sơ CSBH, nên
+   * hàng đợi giao lại không sinh thư trùng, và lá TIN hỏng sau khi lá VIỆC đã đi không kéo lá VIỆC vào
+   * DLQ (`0037`).
+   */
+  private async giaoHang(ev: Incoming): Promise<Outcome> {
+    const p = ev.payload;
+    const ids = (k: string) => (Array.isArray(p[k]) ? (p[k] as unknown[]).filter((x): x is string => typeof x === 'string') : []);
+    const viecIds = ids('viec');
+    const tinIds = ids('tin');
+    if (viecIds.length + tinIds.length === 0) return 'ignored';
+    const thu = docThuGiaoHang(p);
+
+    let daGuiViec = false;
+    let daGui = false;
+    try {
+      if (!thu) throw new Error('thân sự kiện thông tin giao hàng hỏng');
+      for (const [bac, kind, ds] of [
+        ['VIEC', 'CHINH', viecIds],
+        ['TIN', 'THEO_DOI', tinIds],
+      ] as const) {
+        if (ds.length === 0) continue;
+        const targets = await this.recipients.byIds(ds);
+        if (targets.length === 0) continue;
+        if (!(await this.claim(ev, undefined, thu.customerId, kind))) continue;
+        try {
+          await this.guiThuGiaoHang(ev, thu, bac, kind, targets);
+        } catch (e) {
+          await this.db
+            .q(`DELETE FROM ntf.sent_mail WHERE event_id = $1 AND kind = $2`, [ev.eventId, kind])
+            .catch(() => undefined);
+          if (!daGuiViec) throw e;
+          this.log.warn(`không gửi được thư "để bạn biết" (giao hàng) ${ev.eventId}: ${String(e)}`);
+          continue;
+        }
+        if (bac === 'VIEC') daGuiViec = true;
+        daGui = true;
+      }
+      return daGui ? 'sent' : 'duplicate';
+    } catch (e) {
+      await this.db.q(
+        `INSERT INTO ntf.dead_letter (event_id, routing_key, payload, attempts, last_error)
+         VALUES ($1,$2,$3::jsonb,$4,$5)`,
+        [
+          ev.eventId,
+          ev.routingKey,
+          JSON.stringify(ev.payload),
+          this.mailer.cfg.retryBackoffMs.length + 1,
+          String(e instanceof Error ? e.message : e).slice(0, 2000),
+        ],
+      );
+      this.log.error(`thư thông tin giao hàng ${ev.eventId} vào DLQ: ${String(e)}`);
+      return 'dead';
+    }
+  }
+
+  private async guiThuGiaoHang(
+    ev: Incoming,
+    thu: ThuGiaoHang,
+    bac: 'VIEC' | 'TIN',
+    kind: 'CHINH' | 'THEO_DOI',
+    targets: Target[],
+  ): Promise<void> {
+    // Chuông TRƯỚC thư (`0096`): SMTP chết thì cái chuông là đường duy nhất còn lại.
+    await this.ghiThongBao(ev, targets, {
+      kind,
+      action: `GIAO_HANG_${thu.suKien}`,
+      tieuDe: tieuDeGiaoHang(thu, bac),
+      moTa: moTaGiaoHang(thu, bac),
+      duongDan: duongDanGiaoHang(thu),
+      customerId: thu.customerId,
+      xayRaLuc: thu.at,
+    });
+    const subject = chuDeGiaoHang(thu, bac);
+    const threadKey = thu.customerCode || thu.customerId;
+    const sent = await this.withRetry(ev, () =>
+      this.mailer.send({
+        eventId: kind === 'THEO_DOI' ? `${ev.eventId}:theo-doi` : ev.eventId,
+        to: targets.map((t) => t.email),
+        subject,
+        text: thanThuGiaoHang(thu, bac, this.mailer.cfg.webBaseUrl),
+        threadKey,
+      }),
+    );
+    await this.db.q(
+      `UPDATE ntf.sent_mail
+          SET message_id = $2, to_addresses = $3, subject = $4, thread_key = $5, attempts = $6
+        WHERE event_id = $1 AND kind = $7`,
+      [ev.eventId, sent.messageId, sent.to, subject, threadKey, sent.attempts, kind],
+    );
+  }
+
   private async claim(
     ev: Incoming,
     policyId?: string,
