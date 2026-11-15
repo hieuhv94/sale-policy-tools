@@ -49,6 +49,7 @@
     "./sua-khach-hang": "./src/components/SuaKhachHang.tsx",
     "./thong-tin-giao-hang": "./src/components/ThongTinGiaoHang.tsx",
     "./giao-hang": "./src/lib/giao-hang.ts",
+    "./viec-giao-hang": "./src/components/khoi/ViecGiaoHang.tsx",
     "./khach-hang-ui": "./src/pages/KhachHang.tsx",
     "./lap-ho-so": "./src/pages/LapHoSo.tsx",
     "./chung": "./src/components/Chung.tsx",

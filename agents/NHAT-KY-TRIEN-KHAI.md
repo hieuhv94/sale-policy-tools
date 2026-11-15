@@ -23061,3 +23061,22 @@ sửa · dời mục xuống dưới *Lịch sử CSBH* → 6 đỏ đúng chỗ
 ảnh rời (demo bật).
 
 **4030/4030 xanh** (`make test`), **`tests/web` 1418/1418** sau lượt sửa CSS.
+
+## P349 — `0302`: Tổng quan — khối *Việc của tôi — Thông tin giao hàng*
+
+Chặng 6/7. CHỈ GIAO DIỆN — đường máy chủ `GET /customers/giao-hang/viec` có từ P345 (kèm ca kiểm theo vai trò).
+
+- Khối RIÊNG `viec-giao-hang` (`components/khoi/ViecGiaoHang.tsx`), đặt NGAY SAU `hop-viec` ở TDV · TBP · Kế toán;
+  Sale Admin, Ban lãnh đạo, Quản trị không có (không có việc ở luồng ấy). Hộp việc hồ sơ đổi tên *Việc của tôi —
+  Hồ sơ CSBH* để hai khối phân biệt được (chốt *"tách biệt với nội dung CSBH"*).
+- Dòng: mã + tên khách, loại yêu cầu, trạng thái (của yêu cầu nếu có, không thì của thông tin), tóm tắt — đề xuất
+  sửa nói *"Đổi người nhận: …"*. Liên kết `/khach-hang/:id#giao-hang`.
+- **Thẻ đếm ở dải thẻ KHÔNG thêm** (mockup có): dải thẻ là con số từ read-model báo cáo, mà thông tin giao hàng
+  không đi vào read-model; con số đã nằm ở thanh phân trang của khối. Ghi ra đây để không ai tưởng bị quên.
+- **Bẫy quét mã nguồn**: chú thích tôi chèn vào kiểu `TenKhoi` có dấu `;`, và ca `0074` cắt khai báo kiểu ở dấu
+  `;` đầu tiên → *"đọc hụt danh sách khối"*. Bỏ dấu `;` khỏi chú thích.
+- QA thật (demo, tdv01 · tbp01 · kt01; 1440 · 390): đúng việc từng vai trò, không cuộn ngang.
+
+**Phá lại** — bỏ khối khỏi TDV · bỏ `#giao-hang` khỏi liên kết → 2 đỏ.
+
+Demo bật nên `make test` đầy đủ không chạy; chặng không đụng máy chủ. **`tests/web` 1424/1424 xanh**, typecheck xanh.

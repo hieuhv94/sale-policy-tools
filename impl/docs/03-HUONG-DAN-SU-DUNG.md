@@ -610,6 +610,21 @@ lại — hồ sơ bạn đang viết dở cũng là việc của bạn. Vì v�
 > sơ nào chờ tiếp nhận lần 2"* dù thật ra vẫn còn. Gộp lại thì thứ tự theo hạn đúng trên toàn danh
 > sách, và việc gấp nhất luôn nằm ở đầu bất kể nó thuộc lần nào.
 
+### Việc của tôi — Thông tin giao hàng `mới 15/11`
+
+Ngay dưới hộp việc hồ sơ (khối ấy giờ tên **Việc của tôi — Hồ sơ CSBH**) là một khối **riêng** cho thông tin
+giao hàng, ở ba vai trò có việc với nó:
+
+| Vai trò | Thấy gì |
+|---|---|
+| Trình dược viên | Mọi thông tin giao hàng của khách mình phụ trách **đang chờ duyệt**, cộng mọi cái **Không duyệt** (đứng đầu — việc của bạn là sửa-gửi lại hoặc xoá) |
+| Trưởng bộ phận | Yêu cầu đang **chờ chính bạn** duyệt |
+| Kế toán | Yêu cầu đang **chờ chính bạn** duyệt (sau khi Trưởng bộ phận đã duyệt) |
+
+Mỗi dòng: mã và tên khách, loại yêu cầu (*Thêm mới* · *Đề xuất sửa* · *Đề xuất xoá*), trạng thái, và địa chỉ —
+với đề xuất sửa thì nói thẳng cái đổi. Bấm vào là mở trang khách hàng, ngay mục *Thông tin giao hàng*. Mỗi trang
+10 dòng.
+
 ### Từng vai trò còn thấy gì thêm
 
 - **Trưởng bộ phận và Kế toán** — bảng **hồ sơ theo từng trình dược viên** `sửa 21/08`, đứng cuối

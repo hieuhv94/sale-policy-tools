@@ -26,6 +26,7 @@ import { PhanTrang } from '../components/PhanTrang.js';
 import { useTrangMay } from '../lib/phan-trang.js';
 import { DanhSachViec, type MucViec } from '../components/khoi/HopViec.js';
 import { YeuCauCapNhat } from '../components/khoi/YeuCauCapNhat.js';
+import { ViecGiaoHang } from '../components/khoi/ViecGiaoHang.js';
 import { DaiTheTrangThai, SucKhoeLuong, TheoBuoc, TheoTdv } from '../components/khoi/SoLieu.js';
 import {
   CanhBaoMauHopDong,
@@ -82,7 +83,8 @@ export function TongQuan() {
         return (
           <Khoi
             key={ten}
-            tieuDe="Việc của tôi"
+            // `0302` — nói rõ là hồ sơ CSBH: ngay dưới là khối việc thông tin giao hàng, tách riêng.
+            tieuDe="Việc của tôi — Hồ sơ CSBH"
             loi={loiViec}
             dangTai={viec === null && loiViec === null}
           >
@@ -100,6 +102,9 @@ export function TongQuan() {
             />
           </Khoi>
         );
+
+      case 'viec-giao-hang':
+        return <ViecGiaoHang key={ten} />;
 
       case 'suc-khoe-luong':
         return (

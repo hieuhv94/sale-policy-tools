@@ -369,6 +369,8 @@ export type TenKhoi =
   | 'canh-bao-thu-hong'
   | 'yeu-cau-cap-nhat'
   | 'hop-viec'
+  /** `0302` — thông tin giao hàng chờ duyệt hoặc bị không duyệt, TÁCH khỏi hộp việc hồ sơ (chốt 15/11). */
+  | 'viec-giao-hang'
   | 'suc-khoe-luong'
   | 'theo-buoc'
   | 'theo-tdv'
@@ -445,9 +447,13 @@ export type TenKhoi =
  * `KHOI_DOC_NHAT_KY` dưới đây giữ cho hai bảng khỏi lệch lần nữa.
  */
 export const KHOI_THEO_VAI_TRO: Record<VaiTro, TenKhoi[]> = {
-  TDV: ['hop-viec', 'yeu-cau-cap-nhat'],
-  TBP: ['hop-viec', 'yeu-cau-cap-nhat', 'theo-tdv'],
-  KE_TOAN: ['hop-viec', 'yeu-cau-cap-nhat', 'theo-tdv'],
+  /*
+   * `0302` — *Việc của tôi — Thông tin giao hàng* ngay sau hộp việc hồ sơ, ở đúng ba vai trò có việc với nó
+   * (TDV gửi/sửa/xoá; TBP, Kế toán duyệt). Sale Admin, Ban lãnh đạo, Quản trị không có việc gì ở luồng ấy.
+   */
+  TDV: ['hop-viec', 'viec-giao-hang', 'yeu-cau-cap-nhat'],
+  TBP: ['hop-viec', 'viec-giao-hang', 'yeu-cau-cap-nhat', 'theo-tdv'],
+  KE_TOAN: ['hop-viec', 'viec-giao-hang', 'yeu-cau-cap-nhat', 'theo-tdv'],
   SALE_ADMIN: ['canh-bao-mau-hop-dong', 'hop-viec', 'yeu-cau-cap-nhat', 'theo-tdv'],
   BAN_LANH_DAO: ['vi-sao-khong-co-viec', 'suc-khoe-luong', 'theo-buoc', 'theo-tdv'],
   QUAN_TRI: [

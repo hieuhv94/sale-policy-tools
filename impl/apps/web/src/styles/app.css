@@ -5128,3 +5128,9 @@ svg.bd-nho { width: 62px; margin: 0; }
   .gh-xem-lai dd + dt { margin-top: var(--k2); }
   .hai-cot-hop { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* `0302` — dòng việc thông tin giao hàng: thêm TÊN khách cạnh mã, và dòng dưới (loại · trạng thái · tóm tắt). */
+.viec-gh .viec-lien { flex-wrap: wrap; }
+.viec-gh .viec-ten { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.viec-gh .viec-duoi { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--k1) var(--k2); color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.viec-gh .viec-tom-tat { min-width: 0; overflow-wrap: anywhere; }
