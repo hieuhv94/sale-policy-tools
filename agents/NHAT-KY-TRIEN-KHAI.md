@@ -22871,3 +22871,25 @@ Khách hàng: thêm tiêu chí tỉnh/thành phố vào bộ lọc, chọn đư�
 Tài liệu: YCNV §9.2 + Phụ lục B, HDSD §10–11, *Hướng dẫn* trong ứng dụng (sáu vai trò, "10 tiêu chí" → 11), `KIEN-TRUC` (11 tiêu chí · 88 migration). Ảnh *Hướng dẫn* không có ảnh tấm lọc nên không chụp lại.
 
 **3831/3831 xanh** (`make test` đầy đủ; sau đó chỉ thêm một luật CSS — `tests/web` 1385/1385 + typecheck chạy lại).
+
+## P343 — `0296`: bộ lọc hồ sơ bỏ tên nhóm tiêu chí
+
+Khách hàng xem `0295` trên demo (15/11): tên từng nhóm (*Thời gian* · *Khách hàng* · *Sản phẩm* · *Xử lý*)
+*"không cần thiết"*. CHỈ GIAO DIỆN — máy chủ, `FILTER_KEYS`, thứ tự ô và bốn hàng giữ nguyên.
+
+- **`fieldset` + `legend` → `div role="group" aria-label`**. Tên nhóm không mất hẳn: trình đọc màn hình vẫn
+  đọc *"Khách hàng, nhóm"* trước ô đầu tiên — chỗ duy nhất nó còn có ích mà không chiếm chỗ trên màn hình.
+  Giữ `fieldset` mà ẩn `legend` thì phải giữ cả mẹo `float` của `0295` (`legend` không vào được lưới của
+  `fieldset`); `fieldset` chỉ đáng giữ vì `legend`, nên gỡ cả hai.
+- **Cột tên 7.5rem bên trái (≥1100px) gỡ theo** — để nó lại là một dải trống bên trái mỗi hàng. Lưới ô giờ
+  dùng trọn bề ngang ở mọi khổ; đường kẻ mảnh giữa hai hàng GIỮ, nó là thứ duy nhất còn nói ra chỗ chia nhóm.
+- `NHOM_TIEU_CHI[].ten` ở lại: nó là `key`, là `aria-label`, và là cách bộ kiểm gọi tên nhóm.
+- Ca kiểm đọc mã nguồn (trang này không có ca dựng DOM — cần phiên đăng nhập + máy chủ), bỏ chú thích trước
+  khi quét. Phá lại = trả `DanhSachHoSo.tsx` + `app.css` về bản `0295` → **3/3 đỏ**.
+- QA thật trên demo (`pnpm build:web`, Chrome không giao diện + CDP): 1440 tối · 768 · 390, không khổ nào cuộn
+  ngang, lọc Hà Nội + Đà Nẵng vẫn 39 hồ sơ với `tdv01`. **Bẫy**: Chrome của lượt chụp trước còn sống trên cổng
+  9333, nên xoá hồ sơ trình duyệt không có tác dụng — script nối vào phiên CŨ đã đăng nhập và chờ ô mật khẩu
+  mãi.
+- `make test` đầy đủ không chạy (demo bật; không đụng máy chủ). Typecheck xanh.
+
+**1388/1388 xanh.**

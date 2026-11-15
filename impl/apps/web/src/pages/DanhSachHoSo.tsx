@@ -590,11 +590,12 @@ export function DanhSachHoSo() {
           <h2>Bộ lọc</h2>
           {NHOM_TIEU_CHI.map((n) => (
           /*
-            Mỗi nhóm là một `<fieldset>` có `<legend>` (`0295`): trình đọc màn hình đọc *"Khách hàng, nhóm"*
-            trước ô đầu tiên, nên ba ô *Mã* · *Tên* · *Tỉnh* không còn đứng trơ trọi khỏi chữ "khách hàng".
+            Mỗi nhóm là một HÀNG, KHÔNG có tên nhìn thấy được (`0296`, khách hàng chốt 15/11: *"không cần
+            thiết"* — nhãn của từng ô đã tự nói nó thuộc nhóm nào). Tên nhóm còn lại ở `aria-label` cho trình
+            đọc màn hình: nó đọc *"Khách hàng, nhóm"* trước ô đầu tiên, và không chiếm chỗ nào trên màn hình.
+            `div role="group"` chứ không `fieldset` không `legend`: `fieldset` chỉ có ích nhờ `legend`.
           */
-          <fieldset className="nhom-loc" key={n.ten}>
-          <legend className="ten-nhom-loc">{n.ten}</legend>
+          <div className="nhom-loc" role="group" aria-label={n.ten} key={n.ten}>
           <div className={`luoi-loc o-nhom-${n.cot}`}>
             {n.tieuChi.map((t) => {
               if (t.kieu === 'nhieu') {
@@ -661,7 +662,7 @@ export function DanhSachHoSo() {
               );
             })}
           </div>
-          </fieldset>
+          </div>
           ))}
           <div className="nhom-nut">
             <button type="button" className="nut nut-nhe" onClick={xoaLoc}>

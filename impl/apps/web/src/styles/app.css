@@ -1692,22 +1692,16 @@ a.thanh-nhan:hover { color: var(--mau-thuong-hieu); text-decoration: underline; 
    chia ba — nên không nhóm nào để lại ô trống giữa hàng như lưới `auto-fit` chung của `0283`. Tên nhóm là
    `<legend>`: đứng trên ở khổ hẹp, sang cột trái từ 1100px (dưới đó bề ngang trừ thanh bên không đủ cho cột
    tên nhóm cộng bốn ô ngày). Đường kẻ mảnh giữa các nhóm, không bọc thẻ — một tấm lọc đã là một thẻ. */
-.nhom-loc { border: 0; margin: 0; padding: var(--k4) 0 0; min-width: 0; border-top: 1px solid var(--mau-vien); display: grid; gap: var(--k2); }
-.nhom-loc + .nhom-loc { margin-top: var(--k4); }
+/* Nhóm KHÔNG có tên nhìn thấy được (`0296`) — chỉ một đường kẻ mảnh ngăn hai hàng. Cột tên 7.5rem bên trái
+   của `0295` gỡ theo, nên lưới ô dùng trọn bề ngang tấm lọc ở mọi khổ. */
+.nhom-loc { padding-top: var(--k3); border-top: 1px solid var(--mau-vien); min-width: 0; }
+.nhom-loc + .nhom-loc { margin-top: var(--k1); }
 .tam-loc-trong h2 + .nhom-loc { border-top: 0; padding-top: 0; }
-.ten-nhom-loc { padding: 0; font-size: var(--chu-nho); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mau-chu-phu); }
 /* Ô khoảng chiết khấu là `fieldset`, không phải `.truong`, nên thiếu lề dưới `--k3` mà mọi ô khác có. Ở khổ
-   một cột nó là ô CUỐI nhóm Sản phẩm, và nhãn *Xử lý* dính sát dưới nó (đo trên ảnh 390px thật, `0295`). */
+   một cột nó là ô CUỐI nhóm Sản phẩm và đường kẻ của hàng sau dính sát dưới nó (đo trên ảnh 390px, `0295`). */
 .nhom-loc .khoang-chiet-khau { margin-bottom: var(--k3); }
 .luoi-loc.o-nhom-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .luoi-loc.o-nhom-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (min-width: 1100px) {
-  /* `legend` không nhận được lưới của `fieldset` ở mọi trình duyệt — nó là con đặc biệt. Đẩy nó sang trái
-     bằng `float` + lưới bên phải lề trái bằng đúng bề rộng ấy. */
-  .nhom-loc { display: block; }
-  .ten-nhom-loc { float: left; width: 7.5rem; padding-top: var(--k1); }
-  .nhom-loc > .luoi-loc { margin-left: 7.5rem; }
-}
 @media (max-width: 760px) {
   .luoi-loc.o-nhom-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

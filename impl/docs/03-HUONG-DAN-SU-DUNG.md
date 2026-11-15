@@ -2058,7 +2058,7 @@ mở được nhớ trên máy; nút **Về bộ cột mặc định** trả l�
 thêm** để xem tiếp. Bộ lọc bên dưới áp cho **mọi cột**; lọc theo *Trạng thái* thì chỉ còn các cột được chọn.
 
 
-*Hồ sơ CSBH* → **Bộ lọc** — **11 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *Tỷ lệ chiết khấu*, `sửa 14/11` thêm *Tỉnh/Thành phố*), kết hợp được với nhau. Từ `14/11` các ô xếp thành **bốn nhóm**, mỗi nhóm một hàng có tên ở bên trái (trên điện thoại và máy tính bảng: tên nhóm ở trên):
+*Hồ sơ CSBH* → **Bộ lọc** — **11 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *Tỷ lệ chiết khấu*, `sửa 14/11` thêm *Tỉnh/Thành phố*), kết hợp được với nhau. Từ `14/11` các ô xếp thành **bốn hàng**, mỗi hàng một nhóm tiêu chí; từ `sửa 15/11` các hàng **không ghi tên nhóm**, chỉ có đường kẻ mảnh ngăn giữa hai hàng (cột *Nhóm* dưới đây để dễ tra):
 
 | Nhóm | Tiêu chí | Cách nhập |
 |---|---|---|

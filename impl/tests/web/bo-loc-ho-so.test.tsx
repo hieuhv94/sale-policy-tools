@@ -554,6 +554,32 @@ describe('`0295` bốn nhóm tiêu chí, Tỉnh/Thành phố ở nhóm Khách h�
   });
 });
 
+describe('`0296` nhóm tiêu chí KHÔNG có tên nhìn thấy được', () => {
+  /*
+   * Khách hàng chốt 15/11: bỏ tên từng nhóm (*Thời gian* · *Khách hàng*…) — *"không cần thiết"*. Bốn hàng
+   * giữ nguyên; tên nhóm chỉ còn ở `aria-label` cho trình đọc màn hình. Trang này không có ca dựng DOM nào
+   * (nó cần cả phiên đăng nhập lẫn máy chủ), nên ca đọc mã nguồn — đã bỏ chú thích để chữ trong đó không
+   * làm ca xanh hay đỏ nhầm.
+   */
+  const tsx = readFileSync('apps/web/src/pages/DanhSachHoSo.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync('apps/web/src/styles/app.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('không `<legend>`, không lớp tên nhóm, không chữ `{n.ten}` dựng ra thành nội dung', () => {
+    expect(tsx).not.toMatch(/<legend/);
+    expect(tsx).not.toMatch(/ten-nhom-loc/);
+    expect(tsx).not.toMatch(/>\s*\{n\.ten\}\s*</);
+    expect(css).not.toMatch(/\.ten-nhom-loc/);
+  });
+
+  it('tên nhóm vẫn còn cho trình đọc màn hình', () => {
+    expect(tsx).toMatch(/<div className="nhom-loc" role="group" aria-label=\{n\.ten\}/);
+  });
+
+  it('cột tên 7.5rem bên trái gỡ theo — lưới ô không còn bị đẩy lề', () => {
+    expect(css).not.toMatch(/\.nhom-loc > \.luoi-loc \{ margin-left/);
+  });
+});
+
 describe('`0295` ô chọn nhiều lọc danh sách nạp sẵn: bỏ dấu, khớp đầu từ trước', () => {
   const TINH = TINH_THANH.map((t) => ({ gia: t, nhan: t }));
 

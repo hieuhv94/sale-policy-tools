@@ -1124,7 +1124,7 @@ không phải một dấu chấm. Quá 99 thì ghi `99+`. Chuông hỏi lại m�
 ### 9.2. Bộ lọc và báo cáo
 
 Bộ lọc **11 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *tỷ lệ chiết khấu*, `sửa 14/11` thêm *tỉnh/thành phố*), cho phép kết hợp nhiều điều kiện, xóa bộ lọc, xuất Excel và giữ
-điều kiện lọc trong phiên làm việc. Từ `sửa 14/11` các ô xếp thành **bốn nhóm có tên**, mỗi nhóm một hàng:
+điều kiện lọc trong phiên làm việc. Từ `sửa 14/11` các ô xếp thành **bốn nhóm**, mỗi nhóm một hàng — từ `sửa 15/11` hàng **không ghi tên nhóm** trên màn hình (tên dưới đây chỉ để tra):
 
 > **Thời gian** — áp dụng từ · áp dụng đến · duyệt từ · duyệt đến
 > **Khách hàng** — mã khách hàng · tên khách hàng · **tỉnh/thành phố** (`sửa 14/11`)
@@ -3927,3 +3927,7 @@ hàng), ô chọn bày **đủ 63 tỉnh** (không chỉ tỉnh đang có khách
 Khách hàng · Sản phẩm · Xử lý — theo mockup đã duyệt; *tỷ lệ chiết khấu* về nhóm Sản phẩm, *TDV phụ trách* về
 nhóm Xử lý · cùng đợt: mọi ô chọn nhiều có danh sách nạp sẵn (tỉnh, nhóm sản phẩm, TDV, trạng thái) **gõ không dấu
 vẫn tìm ra**, và mục khớp đầu từ đứng trước.
+
+**Bỏ tên nhóm tiêu chí trên bộ lọc** (15/11) — khách hàng: tên từng nhóm (*Thời gian* · *Khách hàng* · *Sản phẩm*
+· *Xử lý*) *"không cần thiết"* · giữ nguyên bốn hàng và thứ tự ô đã duyệt 14/11, chỉ bỏ chữ; giữa hai hàng còn một
+đường kẻ mảnh · tên nhóm chỉ còn cho trình đọc màn hình.
