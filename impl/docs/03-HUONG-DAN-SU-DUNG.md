@@ -631,8 +631,15 @@ trễ vài giây so với thực tế; riêng danh sách *Việc của tôi* th�
 
 ## 5. Lập khách hàng (TDV)
 
-*Khách hàng* → điền mã, **tên Hộ kinh doanh/tên Công ty**, loại khách hàng, **Tỉnh/Thành phố** và
-**Số nhà, Phường xã** theo đăng ký kinh doanh, người đại diện, **mã số thuế**, số điện thoại.
+*Khách hàng* → điền mã, **tên Hộ kinh doanh/tên Công ty**, **tên cơ sở y tế**, **tên người phụ trách mã
+hàng**, loại khách hàng, **Tỉnh/Thành phố** và **Số nhà, Phường xã** theo đăng ký kinh doanh, người đại
+diện, **mã số thuế**, số điện thoại.
+
+- **Tên cơ sở y tế và Tên người phụ trách mã hàng** `mới 15/11` — **bắt buộc**, nằm ngay dưới tên khách
+  hàng vì cả ba in chung một dòng trên tờ CSBH: *Tên khách hàng (Người phụ trách mã hàng - Tên cơ sở y tế)
+  \- Tỉnh/Thành phố*. Khách hàng lập **trước 15/11** chưa có hai ô này: trang khách hàng hiện dấu gạch,
+  mở *Sửa* ra thấy hai ô trống và nút *Lưu* xám cho tới khi điền đủ — kể cả khi bạn chỉ định sửa số điện
+  thoại. **Hồ sơ CSBH của khách ấy cũng không gửi duyệt được** tới khi điền (xem *Gửi duyệt*).
 
 - **Mã khách hàng sửa được** `sửa 28/09` — **chỉ Trình dược viên phụ trách** khách hàng ấy, và **chỉ
   khi khách chưa có CSBH đang có hiệu lực**. Người khác mở *Sửa* thấy ô mã xám kèm một câu nói vì
@@ -680,7 +687,8 @@ Loại khách hàng hiện ở **cả hai chỗ**: cạnh mã trên từng thẻ
 màn hình chi tiết. Nó quyết định ngưỡng chiết khấu, nên người lập hồ sơ cần thấy nó trước khi mở
 khách hàng ra — và thẻ ở danh sách là chỗ họ đọc nó.
 
-Khối thông tin trên màn hình chi tiết bày **tám ô, theo thứ tự** `sửa 29/09`: *Mã số thuế* ·
+Khối thông tin trên màn hình chi tiết bày **mười ô, theo thứ tự** `sửa 15/11`: ***Tên cơ sở y tế*** ·
+***Tên người phụ trách mã hàng*** `mới 15/11` · *Mã số thuế* ·
 *Tỉnh/Thành phố* · *Số nhà, Phường xã* · *Người đại diện* · ***Chức danh người đại diện*** `mới
 29/09` · *Số điện thoại* · *Công nợ* · *Loại khách hàng*. Bảy ô đầu là thứ đi thẳng vào hợp đồng; *Loại khách hàng* xuống cuối vì nó là một
 phân loại chứ không phải thông tin liên hệ.
@@ -1193,9 +1201,13 @@ trả về thì thông tin khách hàng thôi đóng băng cho tới lượt g�
 >
 > | Mục còn thiếu | Sửa ở đâu |
 > |---|---|
-> | **Mã số thuế** | Màn hình *Khách hàng* → mở khách hàng của hồ sơ → Sửa |
+> | **Tên người phụ trách mã hàng** `mới 15/11` | Màn hình *Khách hàng* → mở khách hàng của hồ sơ → Sửa |
+> | **Tên cơ sở y tế** `mới 15/11` | Như trên |
 >
-> **Chỉ còn MỘT mục** `sửa 07/09`. *Chức danh người đại diện* và *Số điện thoại* thôi bị chặn từ
+> **Mã số thuế thôi bị chặn** `sửa 15/11`: dòng *Tên khách hàng* của hai mẫu CSBH mặc định không in mã số
+> thuế nữa, nên không còn ô trắng nào để lo (mã số thuế vẫn bắt buộc lúc lập khách hàng).
+>
+> Trước 15/11 chỉ còn **một** mục `sửa 07/09`. *Chức danh người đại diện* và *Số điện thoại* thôi bị chặn từ
 > `01/09`: hai mẫu hồ sơ mặc định không in chúng nữa, nên chặn là bắt điền một thứ không xuất hiện
 > trên tờ giấy nào — hai trường vẫn ở hồ sơ khách hàng và vẫn nên điền. *Thời gian áp dụng* rời khỏi
 > danh sách ở `07/09` vì lý do khác hẳn: nó **không còn là một trường của hồ sơ**, mà là ngày của

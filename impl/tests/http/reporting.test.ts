@@ -184,6 +184,7 @@ async function makeCustomer(o: CustomerOpts = {}): Promise<{ id: string; code: s
       province: o.province ?? 'Hà Nội',
       streetWard: o.address ?? 'Số 8 Tôn Thất Thuyết',
       ownerName: 'Trần Thị Mỹ Hạnh',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',

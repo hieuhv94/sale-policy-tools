@@ -245,6 +245,7 @@ async function main(): Promise<void> {
       code: `KH-KN${soNgauNhien(5)}`, name: 'Nhà thuốc Kiểm Nghiệm', customerType: 1,
       province: 'Hà Nội', streetWard: 'Số 1 Phố Kiểm, Phường Thử', deliveryAddresses: [],
       ownerName: 'Nguyễn Văn Kiểm', ownerTitle: 'Giám đốc', idNumber: mst, phone: '0912345678',
+      nguoiPhuTrachMaHang: 'Trần Thị Kiểm', coSoYTe: 'Phòng khám Kiểm nghiệm',
       debtTerm: 'SAU_NHAN_HANG',
     });
     S.kh = kh.id;

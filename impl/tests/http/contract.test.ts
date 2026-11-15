@@ -249,6 +249,7 @@ const makeCustomer = async (over: Record<string, unknown> = {}) => {
       province: TINH_1,
       streetWard: SO_NHA_1,
       ownerName: 'Trần Thị Mỹ Hạnh',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
@@ -2090,6 +2091,28 @@ describe('`0057` bộ file mẫu trong templates/', () => {
     expect(thieu, thieu.join('\n')).toEqual([]);
   });
 
+  /**
+   * `0297` — dòng *Tên khách hàng* của HAI mẫu CSBH mặc định, chốt 15/11/2026:
+   * `Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố`, *"không cần
+   * MST và địa chỉ nữa"*. Đọc CHỮ của tờ giấy (không chỉ tập ô trống), vì thứ tự và dấu ngoặc là
+   * một phần của yêu cầu. Hợp đồng đứng ngoài: nó giữ dòng bên mua cũ (chốt cùng ngày).
+   */
+  it('`0297` hai mẫu CSBH mặc định in dòng Tên khách hàng mới, không MST, không người đại diện', () => {
+    const hoSo = MAU_MAC_DINH.filter((m) => m.kind !== 'HOP_DONG');
+    for (const m of hoSo) {
+      const chu = documentXml(readFileSync(`templates/default/${m.tep}`)).replace(/<[^>]+>/g, '');
+      expect(chu, m.tep).toContain(
+        'Tên khách hàng: {{ho_so.ten_khach_hang}} ({{ho_so.nguoi_phu_trach_ma_hang}} - {{ho_so.co_so_y_te}}) - {{ho_so.tinh_thanh_pho}}',
+      );
+      for (const bo of ['{{ho_so.ma_so_thue}}', '{{ho_so.nguoi_dai_dien}}', '{{ho_so.so_nha_phuong_xa}}', 'MST']) {
+        expect(chu, `${m.tep} còn ${bo}`).not.toContain(bo);
+      }
+    }
+    // Hợp đồng KHÔNG đổi dòng bên mua.
+    const hd = documentXml(readFileSync('templates/default/hop-dong.docx')).replace(/<[^>]+>/g, '');
+    expect(hd).toContain('{{ho_so.ma_so_thue}}');
+  });
+
   it('mẫu RÚT GỌN có đủ mục bắt buộc — nếu không thì không lưu được', () => {
     /*
      * Mẫu rút gọn tồn tại để trả lời câu "ít nhất phải có những gì". Nó mà thiếu
@@ -3124,6 +3147,7 @@ const diToiRoiTraVe = async (
 const KHACH_SUA_LAI = {
   name: 'Nhà thuốc Sửa Sau Trả Về',
   ownerName: 'Trần Thị Sửa Lại',
+  nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
   ownerTitle: 'Chủ hộ kinh doanh',
   phone: '0912345678',
   province: 'Đà Nẵng',
@@ -3154,7 +3178,13 @@ describe('`0224` trả về TDV thì bỏ đóng băng khách hàng', () => {
       .filter((d) => !d.startsWith('--'))
       .join('\n');
     const cot = [...new Set(sql.match(/kh_[a-z_]+_snap/g) ?? [])].sort();
-    expect(cot).toEqual([...COT_ANH_CHUP_KHACH].sort());
+    /*
+     * `0297` thêm hai cột SAU migration này (`0138`). Migration đã áp thì không sửa được, và cũng
+     * không cần: hai cột ấy chưa tồn tại lúc `0120` dọn, nên không có dữ liệu cũ nào để xoá. Khai
+     * TƯỜNG MINH để cột thứ ba thêm về sau mà quên `ANH_CHUP_KHACH` vẫn đỏ ở ca ngay dưới.
+     */
+    const SAU_0120 = ['kh_co_so_y_te_snap', 'kh_nguoi_phu_trach_snap'];
+    expect(cot).toEqual([...COT_ANH_CHUP_KHACH].filter((c) => !SAU_0120.includes(c)).sort());
     expect(sql, 'người đề nghị không phải thông tin khách hàng').not.toContain('nguoi_de_nghi_snap');
     expect(sql).toMatch(/WHERE status = 'YEU_CAU_CHINH_SUA'/);
   });

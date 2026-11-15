@@ -76,6 +76,9 @@ const NHOM_HUONG_DAN: { nhan: string; khoa: string[] }[] = [
       'ho_so.chuc_danh_dai_dien',
       'ho_so.dien_thoai',
       'ho_so.cong_no',
+      // `0297` — hai ô của dòng *Tên khách hàng* trên tờ CSBH.
+      'ho_so.nguoi_phu_trach_ma_hang',
+      'ho_so.co_so_y_te',
     ],
   },
   {

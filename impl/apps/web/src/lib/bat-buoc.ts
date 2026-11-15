@@ -40,6 +40,9 @@ export const BAT_BUOC: Record<TenBieuMau, readonly string[]> = {
     'streetWard',
     'ownerName',
     'idNumber',
+    // `0297` — hai ô in trên dòng *Tên khách hàng* của tờ CSBH.
+    'nguoiPhuTrachMaHang',
+    'coSoYTe',
   ],
   'san-pham': ['code', 'name', 'groupCode', 'price'],
   gia: ['amount'],

@@ -269,6 +269,17 @@ export function ChiTietKhachHang({ id }: { id: string }) {
         hợp đồng. Loại khách là một phân loại, không phải một thông tin liên hệ.
       */}
       <dl className="the-so">
+        {/* `0297` — hai ô mới đứng đầu: cùng tên khách hàng, chúng là dòng *Tên khách hàng* của tờ
+            CSBH. Dấu gạch ở khách lập trước 15/11/2026 — chưa ai khai, và hồ sơ CSBH của khách ấy
+            không gửi duyệt được tới khi khai. */}
+        <div>
+          <dt>Tên cơ sở y tế</dt>
+          <dd>{kh.coSoYTe || '—'}</dd>
+        </div>
+        <div>
+          <dt>Tên người phụ trách mã hàng</dt>
+          <dd>{kh.nguoiPhuTrachMaHang || '—'}</dd>
+        </div>
         <div>
           <dt>Mã số thuế</dt>
           {/* `0175` — bắt buộc và duy nhất từ 05/09. Dấu gạch chỉ còn ở khách

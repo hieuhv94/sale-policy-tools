@@ -117,6 +117,8 @@ export class PolicyInternalController {
               kh_so_nha_snap, kh_tinh_thanh_snap,
               kh_noi_nhan_hang_snap, kh_nguoi_dai_dien_snap, kh_chuc_danh_dai_dien_snap,
               kh_dien_thoai_snap,
+              -- 0297: hai o in tren dong Ten khach hang (bay 0128 lan nua).
+              kh_nguoi_phu_trach_snap, kh_co_so_y_te_snap,
               -- bigint qua JSON mất chữ số, nên trả về dạng CHUOI (0061).
               kh_cong_no_snap::text AS kh_cong_no_snap,
               nguoi_de_nghi_snap, tbp_ky_ten_snap

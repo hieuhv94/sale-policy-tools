@@ -113,6 +113,7 @@ const hoSoDaGui = async () => {
   const kh = await c.post('/customers').set('Authorization', `Bearer ${tok['tdv01']}`).send({
     code: uniq('KH'), name: 'Nha thuoc thong bao', customerType: 1, province: 'Hà Nội', streetWard: 'Hà Nội',
     ownerName: 'Chu ho', ownerTitle: 'Chu ho', idNumber: mstDuyNhat(), phone: '0900000000',
+    nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
   });
   const sp = await (await http(catalog)).post('/catalog/products').set('Authorization', `Bearer ${tok['admin01']}`)
     .send({ code: uniq('SP'), name: 'Nutricare Gold', groupCode, price: '100000' });

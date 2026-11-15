@@ -102,6 +102,7 @@ const makeCustomer = async (who = 'tdv01'): Promise<string> => {
       province: 'Hà Nội',
       streetWard: 'Hà Nội',
       ownerName: 'Chu ho',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
@@ -6083,7 +6084,9 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
    * `makeCustomer` khai đủ từ `0104`, nên ca nào muốn thấy chốt chặn phải tự
    * tạo một khách thiếu — chứ không sửa `makeCustomer`, thứ mọi ca khác dựa vào.
    */
-  const khachThieu = async (bo: 'idNumber' | 'ownerTitle' | 'phone'): Promise<string> => {
+  const khachThieu = async (
+    bo: 'idNumber' | 'ownerTitle' | 'phone' | 'nguoiPhuTrachMaHang' | 'coSoYTe' | 'haiOMoi',
+  ): Promise<string> => {
     const than: Record<string, unknown> = {
       code: uniq('KHT'),
       name: 'Nha thuoc thieu truong',
@@ -6091,6 +6094,7 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
       province: 'Hà Nội',
       streetWard: 'Hà Nội',
       ownerName: 'Chu ho',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       ownerTitle: 'Chu nha thuoc',
       idNumber: mstDuyNhat(), phone: '0900000000' };
     /*
@@ -6103,14 +6107,25 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
      * cột bằng SQL. Bỏ chốt chặn đi vì "API không tạo ra được nữa" là bỏ lưới
      * duy nhất canh những khách hàng cũ.
      */
-    if (bo === 'idNumber') {
+    /*
+     * `0297` — hai ô mới cũng KHÔNG bỏ được qua API (bắt buộc lúc lập), nên khách thiếu chúng
+     * dựng đúng như khách cũ trên VPS: lập hợp lệ rồi đặt cột về NULL bằng SQL.
+     */
+    const COT_SQL: Partial<Record<typeof bo, string>> = {
+      idNumber: 'id_number = NULL',
+      nguoiPhuTrachMaHang: 'nguoi_phu_trach_ma_hang = NULL',
+      coSoYTe: 'co_so_y_te = NULL',
+      haiOMoi: 'nguoi_phu_trach_ma_hang = NULL, co_so_y_te = NULL',
+    };
+    const cot = COT_SQL[bo];
+    if (cot) {
       const r = await (await http(customer))
         .post('/customers')
         .set('Authorization', `Bearer ${tok['tdv01']}`)
         .send(than);
       expect(r.status, JSON.stringify(r.body)).toBe(201);
       await withAdminDb((c) =>
-        c.query(`UPDATE cus.customer SET id_number = NULL WHERE id = $1`, [r.body.id]),
+        c.query(`UPDATE cus.customer SET ${cot} WHERE id = $1`, [r.body.id]),
       );
       return r.body.id as string;
     }
@@ -6123,18 +6138,45 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     return r.body.id as string;
   };
 
-  it('thiếu MÃ SỐ THUẾ thì không gửi duyệt được', async () => {
+  it('`0297` thiếu MÃ SỐ THUẾ thì VẪN gửi duyệt được — MST rời tờ CSBH', async () => {
+    /*
+     * ĐẢO ca `0104` (*"thiếu MST thì không gửi được"*). Khách hàng chốt 15/11/2026 dòng *Tên
+     * khách hàng* mới *"không cần MST và địa chỉ nữa"*; luật `0134` hai chiều: thôi in thì
+     * thôi chặn (đúng đường `0171` đã đi cho chức danh và số điện thoại).
+     */
     const d = await draft({ customerId: await khachThieu('idNumber') });
+    const r = await act(d.id, 'SUBMIT', 'tdv01');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.status).toBe('CHO_TBP_DUYET');
+  }, 60_000);
+
+  it('`0297` thiếu NGƯỜI PHỤ TRÁCH MÃ HÀNG thì không gửi duyệt được', async () => {
+    const d = await draft({ customerId: await khachThieu('nguoiPhuTrachMaHang') });
     const r = await act(d.id, 'SUBMIT', 'tdv01');
     expect(r.status).toBe(422);
     expect(r.body.code).toBe('POLICY_FIELDS_MISSING');
-    expect(r.body.thieu).toEqual(['Mã số thuế']);
+    expect(r.body.thieu).toEqual(['Tên người phụ trách mã hàng']);
     // Câu phải nói ĐI ĐÂU MÀ SỬA. Người đọc đang đứng ở màn hình hồ sơ, còn
     // trường thiếu thì nằm ở hồ sơ khách hàng.
     expect(r.body.message).toContain('hồ sơ khách hàng');
     // Và KHÔNG được lộ tên trường trong mã (`0088`).
-    expect(r.body.message).not.toContain('idNumber');
+    expect(r.body.message).not.toContain('nguoiPhuTrachMaHang');
     expect(r.body.message).not.toContain('ho_so.');
+  }, 60_000);
+
+  it('`0297` thiếu TÊN CƠ SỞ Y TẾ thì không gửi duyệt được', async () => {
+    const d = await draft({ customerId: await khachThieu('coSoYTe') });
+    const r = await act(d.id, 'SUBMIT', 'tdv01');
+    expect(r.status).toBe(422);
+    expect(r.body.thieu).toEqual(['Tên cơ sở y tế']);
+  }, 60_000);
+
+  it('`0297` thiếu CẢ HAI ô thì câu kể cả hai, đúng thứ tự trên tờ giấy', async () => {
+    const d = await draft({ customerId: await khachThieu('haiOMoi') });
+    const r = await act(d.id, 'SUBMIT', 'tdv01');
+    expect(r.status).toBe(422);
+    expect(r.body.thieu).toEqual(['Tên người phụ trách mã hàng', 'Tên cơ sở y tế']);
+    expect(r.body.message).toContain('Tên người phụ trách mã hàng, Tên cơ sở y tế');
   }, 60_000);
 
   it('`0171` thiếu CHỨC DANH hoặc SỐ ĐIỆN THOẠI thì VẪN gửi duyệt được', async () => {
@@ -6182,7 +6224,9 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
      * chuyển xuống từng dòng, nơi cột `NOT NULL` và máy chủ điền mặc định, tức
      * không có trạng thái "thiếu" nào để mà chặn.
      */
-    expect([...TRUONG_CHAN_LUC_GUI].sort()).toEqual(['ho_so.ma_so_thue']);
+    // `0297` — MST ra (thôi in), hai ô mới vào.
+    expect([...TRUONG_CHAN_LUC_GUI].sort()).toEqual(['ho_so.co_so_y_te', 'ho_so.nguoi_phu_trach_ma_hang']);
+    expect(NHOM_TRUONG['ho_so.ma_so_thue'], 'MST thôi chặn').toBe('de-trong');
     expect(NHOM_TRUONG['ho_so.ngay_ap_dung'], 'khoá này phải biến mất khỏi bảng').toBeUndefined();
   });
 
@@ -6218,6 +6262,37 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     expect(snap.rows[0]!.kh_dien_thoai_snap).not.toBe('0999111222');
   }, 60_000);
 
+  it('`0297` hai ô mới ĐÓNG BĂNG lúc gửi, và bị XOÁ khi hồ sơ trả về TDV', async () => {
+    const customerId = await makeCustomer();
+    const d = await draft({ customerId });
+    expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(200);
+
+    const sua = await (await http(customer))
+      .patch(`/customers/${customerId}`)
+      .set('Authorization', `Bearer ${tok['tdv01']}`)
+      .send({ nguoiPhuTrachMaHang: 'Người MỚI', coSoYTe: 'Cơ sở MỚI' });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    expect(sua.body.nguoiPhuTrachMaHang).toBe('Người MỚI');
+
+    const doc = async () =>
+      (
+        await withAdminDb((c) =>
+          c.query<{ kh_nguoi_phu_trach_snap: string | null; kh_co_so_y_te_snap: string | null }>(
+            `SELECT kh_nguoi_phu_trach_snap, kh_co_so_y_te_snap FROM pol.policy WHERE id = $1`,
+            [d.id],
+          ),
+        )
+      ).rows[0]!;
+    // Hồ sơ giữ giá trị LÚC GỬI.
+    expect(await doc()).toEqual({ kh_nguoi_phu_trach_snap: 'Người phụ trách', kh_co_so_y_te_snap: 'Cơ sở y tế' });
+
+    // Trả về TDV (`0224`) — cả hai ô cùng các `kh_*_snap` khác về NULL, gửi lại thì chụp giá trị mới.
+    expect((await act(d.id, 'TBP_RETURN', 'tbp01', { reason: 'Kiểm tra lại' })).status).toBe(200);
+    expect(await doc()).toEqual({ kh_nguoi_phu_trach_snap: null, kh_co_so_y_te_snap: null });
+    expect((await act(d.id, 'RESUBMIT_AFTER_EDIT', 'tdv01')).status).toBe(200);
+    expect(await doc()).toEqual({ kh_nguoi_phu_trach_snap: 'Người MỚI', kh_co_so_y_te_snap: 'Cơ sở MỚI' });
+  }, 60_000);
+
   /*
    * `0177` — HAI Ô ĐỊA CHỈ ĐĂNG KÝ và ĐỊA CHỈ GIAO HÀNG trên khối khách hàng.
    *
@@ -6239,6 +6314,7 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
         streetWard: 'Số 12 ngõ 5, Phường Láng Hạ',
         deliveryAddresses: ['Kho 1, KCN Bắc Thăng Long', 'Số 8 Trần Duy Hưng'],
         ownerName: 'Nguyen Thi Dai Dien',
+        nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
         ownerTitle: 'Chu ho',
         idNumber: mstDuyNhat(),
         phone: '0900000000',
@@ -6392,27 +6468,28 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
   }, 60_000);
 
-  it('thiếu MÃ SỐ THUẾ thì không gửi duyệt được, và câu chỉ đúng chỗ phải sửa', async () => {
+  it('thiếu một ô chặn thì không gửi duyệt được, và câu chỉ đúng chỗ phải sửa', async () => {
     // `0180` — chỉ còn MỘT trường chặn, nên ca "kể hết nhiều trường" không còn
     // dựng được. Cái đáng giữ là vế thứ hai: câu báo lỗi phải nói người ta đi
     // đâu mà sửa (`0088` cấm lộ tên trường trong mã).
-    const d = await draft({ customerId: await khachThieu('idNumber') });
+    const d = await draft({ customerId: await khachThieu('coSoYTe') });
 
     const r = await act(d.id, 'SUBMIT', 'tdv01');
     expect(r.status).toBe(422);
-    expect(r.body.thieu).toEqual(['Mã số thuế']);
+    expect(r.body.thieu).toEqual(['Tên cơ sở y tế']);
     expect(r.body.message).toContain('hồ sơ khách hàng');
   }, 60_000);
 
   it('BỔ SUNG rồi gửi lại thì đi tiếp — chốt chặn không phải ngõ cụt', async () => {
-    const khId = await khachThieu('idNumber');
+    const khId = await khachThieu('haiOMoi');
     const d = await draft({ customerId: khId });
     expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(422);
 
-    await (await http(customer))
+    const sua = await (await http(customer))
       .patch(`/customers/${khId}`)
       .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({ idNumber: '5100999998' });
+      .send({ nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc', coSoYTe: 'Phòng khám Minh Châu' });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
 
     expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(200);
   }, 90_000);

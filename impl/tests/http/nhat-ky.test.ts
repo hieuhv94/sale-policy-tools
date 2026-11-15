@@ -229,6 +229,7 @@ describe('`0090` tên người đi TỪ NGỮ CẢNH vào sự kiện', () => {
         province: 'Hà Nội',
       streetWard: 'Hà Nội',
         ownerName: 'Chu ho',
+        nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
         // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
         // của bộ test phải giống khách hàng thật.
         ownerTitle: 'Chu ho',

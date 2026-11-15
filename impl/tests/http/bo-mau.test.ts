@@ -112,6 +112,8 @@ describe('`0165` ba mẫu mặc định', () => {
      */
     const MONG = [
       'bang_san_pham',
+      // `0297` — dòng *Tên khách hàng* mới: tên (người phụ trách mã hàng - cơ sở y tế) - tỉnh.
+      'ho_so.co_so_y_te',
       'ho_so.cong_no',
       // `ho_so.dia_chi_dang_ky` RỜI KHỎI hai mẫu ở `0182`, và địa chỉ KHÔNG mất:
       // chuỗi *Tên khách hàng* in nó thành HAI phần (`so_nha_phuong_xa` và
@@ -120,7 +122,8 @@ describe('`0165` ba mẫu mặc định', () => {
       // cho mẫu người dùng tự soạn.
       'ho_so.ke_toan',
       'ho_so.ma_khach_hang',
-      'ho_so.ma_so_thue',
+      // `ho_so.ma_so_thue`, `ho_so.nguoi_dai_dien`, `ho_so.so_nha_phuong_xa` RỜI hai mẫu ở `0297`
+      // (*"không cần MST và địa chỉ nữa"*) — xem ca `0297` ngay dưới.
       // `0182` — dòng *Tên khách hàng* nối NĂM phần, nên hai ô địa chỉ và tên
       // pháp nhân vào tập này. `ho_so.ten_khach_hang` QUAY LẠI sau `0171`: khi
       // ấy nó bị bỏ vì tranh chỗ với tên người đại diện trên cùng một dòng, giờ
@@ -133,9 +136,8 @@ describe('`0165` ba mẫu mặc định', () => {
       'ho_so.ngay_tbp_ky',
       // Dòng *Tên khách hàng* MỞ ĐẦU bằng tên người đại diện (`0171`), rồi mới
       // tới tên pháp nhân — xem chuỗi năm phần của `0182`.
-      'ho_so.nguoi_dai_dien',
       'ho_so.nguoi_de_nghi',
-      'ho_so.so_nha_phuong_xa',
+      'ho_so.nguoi_phu_trach_ma_hang',
       'ho_so.ten_khach_hang',
       'ho_so.tinh_thanh_pho',
       'ho_so.truong_bo_phan',
@@ -167,46 +169,25 @@ describe('`0165` ba mẫu mặc định', () => {
     expect(mong('HO_SO_RUT_GON')).not.toEqual(mong('HO_SO'));
   });
 
-  it('`0182` dòng *Tên khách hàng* nối ĐÚNG NĂM PHẦN, đúng thứ tự', () => {
+  it('`0297` dòng *Tên khách hàng* nối ĐÚNG BỐN PHẦN, đúng thứ tự, đúng dấu', () => {
     /*
-     * Khách hàng chốt 07/09, và họ viết ra cả chuỗi:
+     * THAY ca `0182` (năm phần: người đại diện – tên – số nhà – tỉnh – MST). Khách hàng chốt
+     * 15/11/2026 chuỗi mới:
      *
-     *   Tên người đại diện – Tên Hộ kinh doanh/Tên Công ty – Số nhà/Phường xã –
-     *   Tỉnh thành phố – Mã số thuế
+     *   Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố
      *
-     * Ca `0171` ngay trên ghim TẬP ô trống của cả tệp, và nó KHÔNG thấy được thứ
-     * tự: năm khoá ấy vẫn đủ khi chúng nằm rải ở năm dòng khác nhau, hay xếp
-     * ngược. Mà thứ tự chính là thứ khách hàng viết ra — nên nó cần một ca riêng.
-     *
-     * Đọc CHỮ của đoạn văn chứ không đọc tập khoá: thứ phải đúng là một dòng
-     * người ta sẽ đọc trên giấy, kể cả dấu ngăn giữa các phần.
+     * Ca `0171` ngay trên ghim TẬP ô trống, không thấy thứ tự. Ca này đọc CHỮ của đúng một đoạn
+     * và so cả dấu ngoặc lẫn gạch nối — chúng là một phần của yêu cầu.
      */
-    const PHAN = [
-      'ho_so.nguoi_dai_dien',
-      'ho_so.ten_khach_hang',
-      'ho_so.so_nha_phuong_xa',
-      'ho_so.tinh_thanh_pho',
-      'ho_so.ma_so_thue',
-    ];
     for (const m of MAU_MAC_DINH.filter((x) => x.kind !== 'HOP_DONG')) {
       const x = documentXml(readFileSync(`${GOC}/${m.tep}`));
       const doan = (x.match(/<w:p[ >](?:(?!<\/w:p>).)*<\/w:p>/gs) ?? [])
         .map((p2) => p2.replace(/<[^>]+>/g, ''))
-        .filter((t) => t.includes('{{ho_so.nguoi_dai_dien}}'));
-      expect(doan.length, `${m.tep}: chờ ĐÚNG MỘT đoạn có tên người đại diện`).toBe(1);
-
-      const viTri = PHAN.map((k) => doan[0]!.indexOf(`{{${k}}}`));
-      for (const [i, v] of viTri.entries()) {
-        expect(v, `${m.tep}: thiếu {{${PHAN[i]}}} trên dòng Tên khách hàng`).toBeGreaterThan(-1);
-      }
-      // Tăng dần = đúng thứ tự khách hàng viết. So từng cặp lân cận là đủ ở đây
-      // vì cả năm phần cùng nằm trên MỘT đoạn.
-      for (let i = 1; i < viTri.length; i += 1) {
-        expect(
-          viTri[i]!,
-          `${m.tep}: {{${PHAN[i]}}} phải đứng sau {{${PHAN[i - 1]}}}`,
-        ).toBeGreaterThan(viTri[i - 1]!);
-      }
+        .filter((t) => t.includes('{{ho_so.ten_khach_hang}}'));
+      expect(doan.length, `${m.tep}: chờ ĐÚNG MỘT đoạn có tên khách hàng`).toBe(1);
+      expect(doan[0], m.tep).toBe(
+        'Tên khách hàng: {{ho_so.ten_khach_hang}} ({{ho_so.nguoi_phu_trach_ma_hang}} - {{ho_so.co_so_y_te}}) - {{ho_so.tinh_thanh_pho}}',
+      );
     }
   });
 

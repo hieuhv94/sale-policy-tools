@@ -642,6 +642,9 @@ export const BANG_LOI: Record<string, Muc> = {
    * khi gửi, nên mã này canh lượt gọi API thẳng.
    */
   CUSTOMER_PHONE_INVALID: { dang: 'o-nhap', truong: 'phone', tuMayChu: true },
+  // `0297` — hai ô bắt buộc mới; câu của máy chủ đi xuống đúng ô.
+  CUSTOMER_NGUOI_PHU_TRACH_REQUIRED: { dang: 'o-nhap', truong: 'nguoiPhuTrachMaHang', tuMayChu: true },
+  CUSTOMER_CO_SO_Y_TE_REQUIRED: { dang: 'o-nhap', truong: 'coSoYTe', tuMayChu: true },
   CUSTOMER_RETIRED: { dang: 'hop-thoai', tuMayChu: true },
   CUSTOMER_ALREADY_RETIRED: { dang: 'hop-thoai', tuMayChu: true },
   CUSTOMER_HAS_POLICY: { dang: 'hop-thoai', tuMayChu: true },

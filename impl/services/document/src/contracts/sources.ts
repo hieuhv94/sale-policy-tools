@@ -72,6 +72,14 @@ const SCALAR: Record<string, (c: Ctx) => string | null> = {
   'ho_so.dien_thoai': (c) => c.customer.phone ?? null,
   'ho_so.chuc_danh_dai_dien': (c) => c.customer.ownerTitle,
   'ho_so.cong_no': (c) => c.customer.debt,
+  /*
+   * `0297` — hai ô in trên dòng *Tên khách hàng* của hai mẫu CSBH mặc định:
+   * `{{ten_khach_hang}} ({{nguoi_phu_trach_ma_hang}} - {{co_so_y_te}}) - {{tinh_thanh_pho}}`.
+   * Ô RỜI, không một chuỗi dựng sẵn: một đoạn văn mang được nhiều ô trống xen chữ (dòng năm
+   * phần của `0182` đã làm thế), và mẫu do Quản trị soạn thì đặt chúng ở đâu tuỳ ý.
+   */
+  'ho_so.nguoi_phu_trach_ma_hang': (c) => c.customer.nguoiPhuTrachMaHang ?? null,
+  'ho_so.co_so_y_te': (c) => c.customer.coSoYTe ?? null,
 
   // --- Người xử lý hồ sơ ---
   'ho_so.nguoi_de_nghi': (c) => c.people['TDV'] ?? null,
@@ -189,7 +197,12 @@ export const NHOM_TRUONG: Record<string, NhomTruong> = {
   ngay_in: 'luon-co', //                    now()
 
   // --- Chặn lúc gửi duyệt --------------------------------------------------
-  'ho_so.ma_so_thue': 'chan-moi', //        cus.customer.id_number NULL được
+  // `0297` — hai ô mới; NULL ở khách lập trước 15/11/2026.
+  'ho_so.nguoi_phu_trach_ma_hang': 'chan-moi',
+  'ho_so.co_so_y_te': 'chan-moi',
+  // `0297` — MST rời tờ CSBH (*"không cần MST và địa chỉ nữa"*) nên rời nhóm chặn, theo luật
+  // `0134` hai chiều. Vẫn bắt buộc lúc LẬP khách (`0175`), nên chỉ khách cũ trước 05/09 rỗng.
+  'ho_so.ma_so_thue': 'de-trong', //        cus.customer.id_number NULL được
 
   // `0182` — HAI Ô địa chỉ. `de-trong` chứ không `luon-co`: hai cột nguồn là
   // NOT NULL ở `cus.customer`, nhưng hồ sơ gửi duyệt TRƯỚC `0177` chỉ có ảnh

@@ -229,11 +229,14 @@ export class CustomerInternalController {
       phone: string | null;
       debt_term: string;
       debt_note: string | null;
+      nguoi_phu_trach_ma_hang: string | null;
+      co_so_y_te: string | null;
     }>(
       `SELECT id, code, name, customer_type, status::text AS status,
               tdv_user_id, id_number, registered_address, province, street_ward,
               delivery_address,
-              owner_name, owner_title, phone, debt_term, debt_note
+              owner_name, owner_title, phone, debt_term, debt_note,
+              nguoi_phu_trach_ma_hang, co_so_y_te
          FROM cus.customer WHERE id = $1`,
       [id],
     );
@@ -278,6 +281,10 @@ export class CustomerInternalController {
        * khác hẳn.
        */
       debt: cauNo(row.debt_term, row.debt_note),
+      // `0297` — `policy` chụp hai ô này lúc gửi duyệt và chặn gửi khi thiếu; `document`
+      // in chúng trên dòng *Tên khách hàng*. Bẫy `0128`: thiếu ở `SELECT` là `undefined`.
+      nguoiPhuTrachMaHang: row.nguoi_phu_trach_ma_hang,
+      coSoYTe: row.co_so_y_te,
     };
   }
 }

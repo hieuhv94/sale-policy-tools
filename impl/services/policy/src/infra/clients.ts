@@ -45,6 +45,9 @@ export type CustomerInfo = {
   ownerTitle?: string | null;
   /** `0128` — vào bản CSBH in ra, nên `policy` cũng phải chụp lại nó lúc gửi. */
   phone?: string | null;
+  /** `0297` — hai ô in trên dòng *Tên khách hàng*; thiếu thì chặn gửi duyệt. */
+  nguoiPhuTrachMaHang?: string | null;
+  coSoYTe?: string | null;
 };
 
 export type ProductSnapshot = {

@@ -133,6 +133,7 @@ const makeCustomer = async (who = 'tdv01') => {
       province: 'Hà Nội',
       streetWard: 'Số 8 Tôn Thất Thuyết',
       ownerName: 'Trần Thị Mỹ Hạnh',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
@@ -191,6 +192,22 @@ beforeAll(async () => {
 
   policy = await createPolicyApp();
   outbox = policy.get(PolicyOutbox);
+  /*
+   * `policy` phải NGHE cổng (P344): lượt dọn dữ liệu gọi `document` dọn tệp bình luận, và
+   * `document` hỏi `policy` tệp nào phải dọn (`0263`). Tới P343 ca kiểm xanh chỉ vì CSDL kiểm
+   * chưa có tệp bình luận nào quá 24 giờ — khi tệp của các lượt chạy trước tới tuổi ấy, lời hỏi
+   * sang một `POLICY_URL` không ai nghe làm cả bốn ca dọn dữ liệu đỏ với `fetch failed`.
+   */
+  await policy.listen(0, '127.0.0.1');
+  {
+    const cong = (policy.getHttpServer() as { address(): { port: number } }).address().port;
+    const truoc = process.env.POLICY_URL;
+    process.env.POLICY_URL = `http://127.0.0.1:${cong}`;
+    restores.push(() => {
+      if (truoc === undefined) delete process.env.POLICY_URL;
+      else process.env.POLICY_URL = truoc;
+    });
+  }
 
   const purge = new Bus();
   await purge.declareConsumer(

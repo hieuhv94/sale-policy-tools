@@ -1,0 +1,851 @@
+<title>Thông tin giao hàng</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Bố cục: dải điều khiển mockup ở trên, bên dưới là KHUNG ỨNG DỤNG mô phỏng đúng
+   phần mềm CSBH (thanh bên + thanh trên + trang). Token chép từ
+   impl/apps/web/src/styles/tokens.css; khung dùng container query để ba khổ
+   1440 / 768 / 390 hiện đúng bố cục trong cùng một cửa sổ. */
+:root {
+  --mau-thuong-hieu: #0b4da3; --mau-thuong-hieu-dam: #083c80; --mau-thuong-hieu-nhat: #e8eff9;
+  --mau-nut-chinh: #0b4da3; --mau-nut-chinh-hover: #083c80;
+  --mau-nut-nguy-hiem: #b3261e; --mau-nut-nguy-hiem-hover: #8f1e18;
+  --mau-chu-nguoc: #ffffff;
+  --mau-nen: #ffffff; --mau-nen-phu: #f4f6f9; --mau-nen-hover: #f0f3f7;
+  --mau-vien: #e1e6ed; --mau-vien-dam: #c6ceda;
+  --mau-chu: #121a26; --mau-chu-phu: #4a566a; --mau-chu-nhat: #7a8699;
+  --mau-tot: #136c33; --mau-tot-nen: #e3f5e9;
+  --mau-canh-bao: #a15c00; --mau-canh-bao-nen: #fdf3e2;
+  --mau-loi: #b3261e; --mau-loi-nen: #fdeceb;
+  --mau-viec-dai: #2f7ed8;
+  --mau-tt-tbp: #4338ca; --mau-tt-tbp-nen: #e9e9fb;
+  --mau-tt-kt1: #1d4ed8; --mau-tt-kt1-nen: #e4ecfd;
+  --mau-tt-hieu-luc: #136c33; --mau-tt-hieu-luc-nen: #e3f5e9;
+  --mau-tt-hong: #b3261e; --mau-tt-hong-nen: #fdeceb;
+  --mau-tt-ket-thuc: #475569; --mau-tt-ket-thuc-nen: #eef1f5;
+  --mau-lop-phu: rgb(11 37 69 / 55%);
+  --bong-menu: 0 1px 2px rgb(18 26 38 / 6%), 0 8px 24px rgb(18 26 38 / 12%);
+  --bong-noi: 0 1px 2px rgb(18 26 38 / 6%), 0 16px 40px rgb(18 26 38 / 16%);
+  --vong-tieu-diem: 0 0 0 3px rgb(11 77 163 / 22%);
+  --k1: 4px; --k2: 8px; --k3: 12px; --k4: 16px; --k5: 24px; --k6: 32px;
+  --chu-rat-nho: 0.75rem; --chu-nho: 0.8125rem; --chu-thuong: 0.875rem; --chu-to: 1rem; --chu-tieu-de: 1.375rem;
+  --phong: 'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --bo-goc-nho: 6px; --bo-goc: 8px; --bo-goc-to: 12px;
+  --vung-cham: 38px;
+  /* Riêng của trang mockup (dải điều khiển + ghi chú), không thuộc ứng dụng. */
+  --mk-nen: #e9edf2; --mk-chu: #121a26; --mk-phu: #4a566a; --mk-vien: #c6ceda; --mk-mat: #ffffff; --mk-nhan: #0b4da3;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --mk-nen: #0b0f15; --mk-chu: #e6ebf2; --mk-phu: #a7b2c3; --mk-vien: #36435a; --mk-mat: #151b24; --mk-nhan: #7fb0f0; color-scheme: dark;
+} }
+:root[data-theme="dark"] { --mk-nen: #0b0f15; --mk-chu: #e6ebf2; --mk-phu: #a7b2c3; --mk-vien: #36435a; --mk-mat: #151b24; --mk-nhan: #7fb0f0; color-scheme: dark; }
+
+/* Bảng tối của ỨNG DỤNG — đúng giá trị khối tối của tokens.css. */
+.app.toi {
+  --mau-thuong-hieu: #7fb0f0; --mau-thuong-hieu-dam: #9ccbfa; --mau-thuong-hieu-nhat: #17294a;
+  --mau-nut-chinh: #2a67c2; --mau-nut-chinh-hover: #3576d4;
+  --mau-nut-nguy-hiem: #b93a3a; --mau-nut-nguy-hiem-hover: #cf4a4a;
+  --mau-nen: #151b24; --mau-nen-phu: #0e131a; --mau-nen-hover: #1e2632;
+  --mau-vien: #263040; --mau-vien-dam: #36435a;
+  --mau-chu: #e6ebf2; --mau-chu-phu: #a7b2c3; --mau-chu-nhat: #76839a;
+  --mau-tot: #58d68d; --mau-tot-nen: #10331f;
+  --mau-canh-bao: #f0b352; --mau-canh-bao-nen: #382a11;
+  --mau-loi: #f28b82; --mau-loi-nen: #3b1b1a;
+  --mau-viec-dai: #8cc2fb;
+  --mau-tt-tbp: #a5b4fc; --mau-tt-tbp-nen: #1e2542;
+  --mau-tt-kt1: #8ab4f8; --mau-tt-kt1-nen: #16294a;
+  --mau-tt-hieu-luc: #58d68d; --mau-tt-hieu-luc-nen: #10331f;
+  --mau-tt-hong: #f28b82; --mau-tt-hong-nen: #3b1b1a;
+  --mau-tt-ket-thuc: #a7b2c3; --mau-tt-ket-thuc-nen: #1e2632;
+  --mau-lop-phu: rgb(3 8 17 / 70%);
+  --bong-menu: 0 8px 28px rgb(0 0 0 / 45%);
+  --bong-noi: 0 16px 48px rgb(0 0 0 / 55%);
+  --vong-tieu-diem: 0 0 0 3px rgb(127 176 240 / 30%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--mk-nen); color: var(--mk-chu); font-family: var(--phong); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 48px; }
+button, input, textarea, select { font-family: inherit; }
+
+/* ---------- Dải điều khiển mockup ---------- */
+.mk-dau { max-width: 1480px; margin: 0 auto 12px; display: flex; flex-direction: column; gap: 10px; }
+.mk-dau h1 { font-size: 1.125rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.mk-dau p { margin: 0; color: var(--mk-phu); font-size: 0.8125rem; max-width: 80ch; }
+.mk-hang { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.mk-nhom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mk-nhom > span { font-size: 0.75rem; color: var(--mk-phu); font-weight: 500; letter-spacing: 0.02em; }
+.mk-nut { border: 1px solid var(--mk-vien); background: var(--mk-mat); color: var(--mk-chu); border-radius: 6px;
+  padding: 4px 10px; font-size: 0.8125rem; cursor: pointer; }
+.mk-nut[aria-pressed="true"] { background: #0b4da3; border-color: #0b4da3; color: #fff; }
+.mk-nut:focus-visible { outline: 2px solid #0b4da3; outline-offset: 2px; }
+.mk-cuon { overflow-x: auto; max-width: 100%; }
+.mk-khung { margin: 0 auto; border: 1px solid var(--mk-vien); border-radius: 10px; overflow: hidden; transition: width .2s ease; }
+@media (prefers-reduced-motion: reduce) { .mk-khung { transition: none; } }
+
+/* ---------- Ứng dụng ---------- */
+.app { container-type: inline-size; container-name: app; background: var(--mau-nen-phu); color: var(--mau-chu);
+  font-size: var(--chu-thuong); line-height: 1.5; -webkit-font-smoothing: antialiased; position: relative; }
+.app-luoi { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 980px; }
+.thanh-ben { background: var(--mau-nen); border-right: 1px solid var(--mau-vien); padding: var(--k4) var(--k3); }
+.thuong-hieu { display: flex; align-items: center; gap: var(--k2); padding: 0 var(--k1) var(--k4); }
+.logo-o { width: 28px; height: 28px; border-radius: 7px; background: var(--mau-thuong-hieu); color: var(--mau-nen); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.thuong-hieu strong { display: block; letter-spacing: .06em; color: var(--mau-thuong-hieu); font-size: var(--chu-thuong); }
+.thuong-hieu small { color: var(--mau-chu-phu); font-size: var(--chu-rat-nho); }
+.dieu-huong { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dieu-huong a { display: flex; align-items: center; gap: var(--k3); padding: 8px var(--k3); border-radius: var(--bo-goc-nho); color: var(--mau-chu-phu); text-decoration: none; font-weight: 500; }
+.dieu-huong a.dang-mo { background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); }
+.chinh { min-width: 0; }
+.thanh-tieu-de { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--k3); min-height: 3.5rem;
+  padding: var(--k1) var(--k5); background: var(--mau-nen); border-bottom: 1px solid var(--mau-vien); }
+.tieu-de-gon { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nut-menu { display: none; }
+.nguoi-dung { margin-left: auto; display: flex; align-items: center; gap: var(--k2); position: relative; }
+.anh-dai-dien { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); font-size: var(--chu-nho); font-weight: 700; }
+.ten-tk { font-weight: 600; font-size: var(--chu-nho); line-height: 1.25; }
+.ten-tk small { display: block; font-weight: 400; color: var(--mau-chu-phu); font-size: var(--chu-rat-nho); }
+.trang { max-width: 1120px; margin: 0 auto; padding: var(--k5); }
+
+h1.tieu-de-trang { font-size: var(--chu-tieu-de); font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.mo-ta-trang { margin: 2px 0 var(--k4); color: var(--mau-chu-phu); }
+.app h2 { display: flex; align-items: center; gap: var(--k2); font-size: var(--chu-to); font-weight: 600; margin: var(--k6) 0 var(--k3); }
+.dem { color: var(--mau-chu-nhat); font-weight: 500; font-size: var(--chu-nho); font-variant-numeric: tabular-nums; }
+.hang-h2 { display: flex; align-items: center; justify-content: space-between; gap: var(--k3); flex-wrap: wrap; margin: var(--k6) 0 var(--k3); }
+.hang-h2 h2 { margin: 0; }
+.dau-trang { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k3); flex-wrap: wrap; }
+.ma-phu { color: var(--mau-chu-phu); font-variant-numeric: tabular-nums; }
+
+/* Nhãn trạng thái — chấm màu, cùng lối nhãn hồ sơ (P290) */
+.nhan { display: inline-flex; align-items: center; gap: 6px; padding: 2px var(--k2); border-radius: 4px; font-size: var(--chu-rat-nho); font-weight: 500; white-space: nowrap; }
+.nhan::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tt-tbp { background: var(--mau-tt-tbp-nen); color: var(--mau-tt-tbp); }
+.tt-kt { background: var(--mau-tt-kt1-nen); color: var(--mau-tt-kt1); }
+.tt-duyet { background: var(--mau-tt-hieu-luc-nen); color: var(--mau-tt-hieu-luc); }
+.tt-khong { background: var(--mau-tt-hong-nen); color: var(--mau-tt-hong); }
+/* Loại yêu cầu — chữ thường viền mảnh, KHÔNG màu: màu là của trạng thái */
+.loai-yc { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid var(--mau-vien-dam); border-radius: 4px;
+  font-size: var(--chu-rat-nho); color: var(--mau-chu-phu); font-weight: 500; white-space: nowrap; }
+
+.nut { display: inline-flex; align-items: center; justify-content: center; gap: var(--k2); min-height: var(--vung-cham);
+  padding: 0 var(--k4); border: 1px solid var(--mau-vien-dam); border-radius: var(--bo-goc-nho); background: var(--mau-nen);
+  color: var(--mau-chu); font: inherit; font-weight: 500; cursor: pointer; transition: background .14s ease, border-color .14s ease; white-space: nowrap; }
+.nut:hover { background: var(--mau-nen-hover); border-color: var(--mau-chu-nhat); }
+.nut:disabled { opacity: .55; cursor: not-allowed; }
+.nut:focus-visible, .nut-bieu-tuong:focus-visible, .nut-chu:focus-visible { outline: none; box-shadow: var(--vong-tieu-diem); }
+.nut-chinh { background: var(--mau-nut-chinh); border-color: var(--mau-nut-chinh); color: var(--mau-chu-nguoc); }
+.nut-chinh:hover { background: var(--mau-nut-chinh-hover); border-color: var(--mau-nut-chinh-hover); }
+.nut-chinh:disabled:hover { background: var(--mau-nut-chinh); border-color: var(--mau-nut-chinh); }
+/* Nút nguy hiểm NGOÀI hộp thoại = viền + chữ đỏ (P293); TRONG hộp thoại = nền đỏ */
+.nut-do { color: var(--mau-loi); border-color: var(--mau-loi); }
+.nut-do:hover { background: var(--mau-loi-nen); border-color: var(--mau-loi); }
+.hop-thoai .nut-do { background: var(--mau-nut-nguy-hiem); border-color: var(--mau-nut-nguy-hiem); color: var(--mau-chu-nguoc); }
+.hop-thoai .nut-do:hover { background: var(--mau-nut-nguy-hiem-hover); }
+.nut svg { width: 16px; height: 16px; }
+.nut-bieu-tuong { display: inline-grid; place-items: center; flex: none; width: var(--vung-cham); height: var(--vung-cham);
+  border: 1px solid transparent; border-radius: var(--bo-goc-nho); background: transparent; color: var(--mau-chu-phu); cursor: pointer; position: relative; }
+.nut-bieu-tuong:hover:not(:disabled) { background: var(--mau-nen-hover); color: var(--mau-thuong-hieu); }
+.nut-bieu-tuong:disabled { opacity: .4; cursor: not-allowed; }
+.nut-bieu-tuong.xoa:hover:not(:disabled) { color: var(--mau-loi); background: var(--mau-loi-nen); }
+.nut-bieu-tuong svg { width: 18px; height: 18px; }
+.nut-chu { border: 0; background: none; padding: 4px 6px; margin: 0 -6px; border-radius: 4px; font: inherit; font-size: var(--chu-nho); color: var(--mau-thuong-hieu); font-weight: 500; cursor: pointer; }
+.tb-huy-hieu { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  border: 2px solid var(--mau-nen); background: var(--mau-loi); color: var(--mau-nen); font-size: var(--chu-rat-nho); font-weight: 700; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.chi-doc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Khối thông tin khách hàng (giữ nguyên trang thật) */
+.the-so { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--k3) var(--k4); margin: 0; padding: var(--k4);
+  background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.the-so dt { font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.the-so dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ================= THÔNG TIN GIAO HÀNG ================= */
+.gh-ds { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.gh { padding: var(--k3) var(--k4); }
+.gh + .gh { border-top: 1px solid var(--mau-vien); }
+.gh-chinh { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem 5.5rem; gap: var(--k2) var(--k4); align-items: center; }
+.gh-dc { font-weight: 500; overflow-wrap: anywhere; }
+.gh-nn { color: var(--mau-chu-phu); font-size: var(--chu-nho); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 2px var(--k3); }
+.gh-nn b { font-weight: 500; color: var(--mau-chu); }
+.gh-sdt { font-variant-numeric: tabular-nums; }
+.gh-tt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.gh-tt small { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); font-variant-numeric: tabular-nums; }
+.gh-thao-tac { display: flex; gap: 2px; justify-content: flex-end; }
+.gh-khong .gh-dc { color: var(--mau-chu-phu); }
+
+/* Yêu cầu đang chờ — một mặt phụ trong dòng, không phải thẻ có dải màu */
+.yc { margin-top: var(--k3); background: var(--mau-nen-phu); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc-nho); padding: var(--k3); }
+.yc-dau { display: flex; align-items: center; gap: var(--k2); flex-wrap: wrap; }
+.yc-dau b { font-weight: 600; font-size: var(--chu-nho); }
+.yc-meta { color: var(--mau-chu-phu); font-size: var(--chu-nho); margin-top: var(--k1); display: flex; flex-wrap: wrap; gap: 2px var(--k4); }
+.yc-meta span { white-space: nowrap; }
+.yc-ghi-chu { margin: var(--k2) 0 0; font-size: var(--chu-nho); color: var(--mau-chu); max-width: 72ch; }
+.yc-ghi-chu em { font-style: normal; color: var(--mau-chu-phu); }
+.yc-khoa { margin: var(--k2) 0 0; font-size: var(--chu-rat-nho); color: var(--mau-chu-nhat); display: flex; gap: 6px; align-items: center; }
+.yc-khoa svg { width: 13px; height: 13px; flex: none; }
+.yc-nut { display: flex; justify-content: flex-end; gap: var(--k2); margin-top: var(--k3); flex-wrap: wrap; }
+
+/* Bảng so sánh đề xuất sửa */
+.so-sanh { width: 100%; border-collapse: collapse; margin-top: var(--k2); font-size: var(--chu-nho); }
+.so-sanh th, .so-sanh td { text-align: left; padding: 6px var(--k2); border-top: 1px solid var(--mau-vien); vertical-align: top; }
+.so-sanh thead th { border-top: 0; color: var(--mau-chu-phu); font-weight: 500; padding-top: 0; }
+.so-sanh tbody th { color: var(--mau-chu-phu); font-weight: 400; width: 9.5rem; }
+.so-sanh .cu { color: var(--mau-chu-nhat); text-decoration: line-through; text-decoration-thickness: 1px; }
+.so-sanh .moi { font-weight: 600; }
+.so-sanh .giu { color: var(--mau-chu-phu); }
+.so-sanh td { overflow-wrap: anywhere; }
+
+.trong { padding: var(--k6) var(--k4); text-align: center; color: var(--mau-chu-phu); }
+.trong b { display: block; color: var(--mau-chu); font-weight: 600; margin-bottom: 2px; }
+
+.the-csbh { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); padding: var(--k3) var(--k4); }
+.the-csbh .dau-trang a { color: var(--mau-thuong-hieu); font-weight: 600; text-decoration: none; }
+.the-csbh p { margin: 2px 0 0; color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+
+/* ================= TỔNG QUAN ================= */
+.tq-luoi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k4); align-items: start; }
+.khoi { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.khoi-dau { display: flex; align-items: baseline; gap: var(--k2); padding: var(--k3) var(--k4); border-bottom: 1px solid var(--mau-vien); }
+.khoi-dau h3 { margin: 0; font-size: var(--chu-thuong); font-weight: 600; }
+.khoi-dau .phu { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); }
+.danh-sach-viec { list-style: none; margin: 0; padding: var(--k1) 0; }
+.viec a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--k3); padding: var(--k2) var(--k4); color: inherit; text-decoration: none; }
+.viec a:hover { background: var(--mau-nen-hover); }
+.viec-tren { display: flex; align-items: center; gap: var(--k2); min-width: 0; flex-wrap: wrap; }
+.viec-ma { font-weight: 600; font-variant-numeric: tabular-nums; }
+.viec-ten { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viec-duoi { grid-column: 1 / -1; color: var(--mau-chu-phu); font-size: var(--chu-nho); display: flex; gap: var(--k3); flex-wrap: wrap; }
+.viec-han { color: var(--mau-chu-phu); font-size: var(--chu-nho); white-space: nowrap; font-variant-numeric: tabular-nums; align-self: center; }
+.the-chi-so { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--k3); margin-bottom: var(--k4); }
+.chi-so { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); padding: var(--k3) var(--k4); }
+.chi-so span { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.chi-so b { display: block; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ================= THÔNG BÁO ================= */
+.tb-luoi { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--k5); align-items: start; }
+.tb-hop { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); box-shadow: var(--bong-menu); overflow: hidden; }
+.tb-hop-dau { display: flex; justify-content: space-between; align-items: center; padding: var(--k3) var(--k4); border-bottom: 1px solid var(--mau-vien); }
+.tb-hop-dau b { font-weight: 600; }
+.tb-dong { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 10px; gap: var(--k2); padding: var(--k3) var(--k4); border-top: 1px solid var(--mau-vien); }
+.tb-dong:first-of-type { border-top: 0; }
+.tb-dong.viec::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mau-viec-dai); }
+.tb-tieu-de { font-weight: 500; font-size: var(--chu-nho); }
+.tb-than { color: var(--mau-chu-phu); font-size: var(--chu-rat-nho); margin-top: 2px; }
+.tb-luc { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); margin-top: 2px; }
+.tb-cham { width: 8px; height: 8px; border-radius: 50%; background: var(--mau-thuong-hieu); margin-top: 6px; }
+.thu { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.thu-dau { padding: var(--k3) var(--k4); border-bottom: 1px solid var(--mau-vien); font-size: var(--chu-nho); color: var(--mau-chu-phu); display: grid; gap: 2px; }
+.thu-dau b { color: var(--mau-chu); font-weight: 600; font-size: var(--chu-thuong); }
+.thu-than { padding: var(--k4); font-size: var(--chu-nho); }
+.thu-than p { margin: 0 0 var(--k3); max-width: 64ch; }
+.thu-than dl { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px var(--k3); margin: 0 0 var(--k3); }
+.thu-than dt { color: var(--mau-chu-phu); }
+.thu-than dd { margin: 0; overflow-wrap: anywhere; }
+.bang-ma-tran { width: 100%; border-collapse: collapse; background: var(--mau-nen); border: 1px solid var(--mau-vien); font-size: var(--chu-nho); }
+.bang-ma-tran th, .bang-ma-tran td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--mau-vien); vertical-align: top; }
+.bang-ma-tran thead th { background: var(--mau-nen-phu); color: var(--mau-chu-phu); font-weight: 500; }
+.bac { font-size: var(--chu-rat-nho); font-weight: 600; letter-spacing: .02em; }
+.bac.v { color: var(--mau-viec-dai); } .bac.t { color: var(--mau-chu-nhat); }
+.bang-cuon { overflow-x: auto; }
+
+/* Bản in */
+.giay { background: #fff; color: #111; border: 1px solid var(--mau-vien); box-shadow: var(--bong-menu); padding: 28px 36px; max-width: 720px;
+  font-family: 'Times New Roman', 'Liberation Serif', serif; font-size: 13px; }
+.giay table { border-collapse: collapse; width: 100%; }
+.giay td { padding: 3px 0; vertical-align: top; }
+.giay td:first-child { width: 150px; }
+.giay .xam { color: #777; }
+
+/* ================= HỘP THOẠI ================= */
+.lop-phu { position: absolute; inset: 0; z-index: 50; background: var(--mau-lop-phu); display: flex; align-items: flex-start; justify-content: center;
+  padding: 72px var(--k4) var(--k4); }
+.hop-thoai { width: min(100%, 700px); background: var(--mau-nen); border-radius: var(--bo-goc-to); box-shadow: var(--bong-noi); display: flex; flex-direction: column; max-height: calc(100% - 88px); }
+.hop-thoai.hep { width: min(100%, 520px); }
+.ht-dau { display: flex; align-items: flex-start; gap: var(--k3); padding: var(--k4) var(--k5) var(--k3); }
+.ht-dau h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.ht-dau p { margin: 2px 0 0; color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.ht-dau .nut-bieu-tuong { margin-left: auto; margin-top: -6px; margin-right: -10px; }
+.ht-buoc { font-size: var(--chu-rat-nho); color: var(--mau-chu-nhat); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
+.ht-than { padding: 0 var(--k5) var(--k4); overflow: auto; display: flex; flex-direction: column; gap: var(--k4); }
+.ht-chan { display: flex; justify-content: flex-end; gap: var(--k2); padding: var(--k3) var(--k5); border-top: 1px solid var(--mau-vien); flex-wrap: wrap; }
+.ht-chan .trai { margin-right: auto; }
+.truong { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.truong label { font-weight: 500; font-size: var(--chu-nho); }
+.truong .bb { color: var(--mau-loi); }
+.truong input, .truong textarea, .truong select { width: 100%; min-height: var(--vung-cham); border: 1px solid var(--mau-vien-dam); border-radius: var(--bo-goc-nho);
+  background: var(--mau-nen); color: var(--mau-chu); padding: 7px 10px; font: inherit; }
+.truong textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+.truong input:focus, .truong textarea:focus, .truong select:focus { outline: none; border-color: var(--mau-thuong-hieu); box-shadow: var(--vong-tieu-diem); }
+.truong.loi input { border-color: var(--mau-loi); }
+.truong .goi-y { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); }
+.truong .bao-loi { color: var(--mau-loi); font-size: var(--chu-rat-nho); }
+.hai-cot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k3) var(--k4); }
+.xem-lai { margin: 0; display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--k2) var(--k4); padding: var(--k3) var(--k4);
+  background: var(--mau-nen-phu); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc-nho); }
+.xem-lai dt { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.xem-lai dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.loi-ich { margin: 0; font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.loi-ich b { color: var(--mau-chu); font-weight: 600; }
+.tieu-de-nho { font-size: var(--chu-nho); font-weight: 600; margin: 0 0 -8px; color: var(--mau-chu); }
+
+/* ================= Ghi chú mockup ================= */
+.ghi { max-width: 1480px; margin: 28px auto 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ghi section { background: var(--mk-mat); border: 1px solid var(--mk-vien); border-radius: 10px; padding: 16px 20px; min-width: 0; }
+.ghi h2 { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
+.ghi ul, .ghi ol { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: .8125rem; }
+.ghi li b { font-weight: 600; }
+.ghi .rong { grid-column: 1 / -1; }
+
+/* ---------- Khổ trung bình (máy tính bảng) ---------- */
+@container app (max-width: 1100px) {
+  .app-luoi { grid-template-columns: minmax(0, 1fr); }
+  .thanh-ben { display: none; }
+  .nut-menu { display: inline-grid; }
+  .the-so { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tb-luoi { grid-template-columns: minmax(0, 1fr); }
+  .tq-luoi { grid-template-columns: minmax(0, 1fr); }
+}
+/* ---------- Khổ điện thoại ---------- */
+@container app (max-width: 640px) {
+  .thanh-tieu-de { padding: var(--k1) var(--k3); }
+  .ten-tk { display: none; }
+  .trang { padding: var(--k4) var(--k3); }
+  .the-so { grid-template-columns: minmax(0, 1fr); }
+  .gh-chinh { grid-template-columns: minmax(0, 1fr) auto; }
+  .gh-tt { grid-column: 1; grid-row: 2; flex-direction: row; align-items: center; gap: var(--k2); flex-wrap: wrap; }
+  .gh-thao-tac { grid-column: 2; grid-row: 1 / span 2; align-self: start; flex-direction: column; }
+  .gh-thao-tac .nut-bieu-tuong { width: 44px; height: 44px; }
+  .so-sanh tbody th { width: 6.5rem; }
+  .yc-nut .nut { flex: 1; min-height: 44px; }
+  .hang-h2 .nut { width: 100%; min-height: 44px; }
+  .hai-cot { grid-template-columns: minmax(0, 1fr); }
+  .xem-lai { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .xem-lai dd + dt { margin-top: var(--k2); }
+  .lop-phu { padding: 0; align-items: stretch; }
+  .hop-thoai, .hop-thoai.hep { width: 100%; max-height: none; border-radius: 0; }
+  .ht-dau, .ht-than, .ht-chan { padding-left: var(--k4); padding-right: var(--k4); }
+  .ht-chan .nut { flex: 1; min-height: 44px; }
+  .ht-chan .trai { flex-basis: 100%; }
+  .the-chi-so { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thu-than dl { grid-template-columns: minmax(0, 1fr); }
+  .giay { padding: 18px; }
+  .truong input, .truong textarea, .truong select { font-size: 1rem; }
+}
+@media (max-width: 900px) { .ghi { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="mk-dau">
+  <h1>Thông tin giao hàng — mockup để duyệt</h1>
+  <p>Mô phỏng đúng giao diện hiện tại của phần mềm (token màu, phông, nút, nhãn). Mọi nút trong khung đều bấm được: mở hộp thoại thêm, gửi duyệt, duyệt, không duyệt, xoá. Đổi vai trò để xem cùng một trang qua mắt TDV, Trưởng bộ phận và Kế toán.</p>
+  <div class="mk-hang">
+    <div class="mk-nhom" role="group" aria-label="Màn hình"><span>Màn hình</span>
+      <button class="mk-nut" data-man="kh">Trang khách hàng</button>
+      <button class="mk-nut" data-man="tq">Tổng quan</button>
+      <button class="mk-nut" data-man="tb">Thông báo &amp; thư</button>
+      <button class="mk-nut" data-man="khac">Sửa khách hàng &amp; bản in</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Vai trò"><span>Vai trò</span>
+      <button class="mk-nut" data-vai="TDV">TDV</button>
+      <button class="mk-nut" data-vai="TBP">Trưởng bộ phận</button>
+      <button class="mk-nut" data-vai="KT">Kế toán</button>
+      <button class="mk-nut" data-vai="SA">Sale Admin</button>
+      <button class="mk-nut" data-vai="BLD">Ban lãnh đạo</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Khổ"><span>Khổ</span>
+      <button class="mk-nut" data-kho="1440">1440</button>
+      <button class="mk-nut" data-kho="768">768</button>
+      <button class="mk-nut" data-kho="390">390</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Giao diện"><span>Giao diện</span>
+      <button class="mk-nut" data-toi="0">Sáng</button>
+      <button class="mk-nut" data-toi="1">Tối</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Hộp thoại mở nhanh" id="mk-hop"><span>Mở nhanh hộp</span></div>
+  </div>
+</div>
+
+<div class="mk-cuon"><div class="mk-khung" id="khung"><div class="app" id="app"></div></div></div>
+
+<div class="ghi">
+  <section>
+    <h2>Luật đã chốt (theo câu trả lời của bạn)</h2>
+    <ul>
+      <li><b>Mỗi thông tin giao hàng</b> gồm địa chỉ, tên người nhận, số điện thoại người nhận — <b>cả ba bắt buộc</b>, số điện thoại đúng 10 chữ số như số khách hàng.</li>
+      <li><b>Thêm · Sửa · Xoá đều phải duyệt</b>, thứ tự <b>TBP trước, Kế toán sau</b>. TDV chọn TBP và Kế toán ngay trong hộp gửi duyệt, có ô ghi chú.</li>
+      <li><b>Sửa/xoá một thông tin đã duyệt</b>: bản cũ <b>vẫn có hiệu lực</b> trong lúc chờ. Duyệt xong mới thay/xoá. Bị không duyệt thì bản cũ ở lại <i>Đã duyệt</i>.</li>
+      <li><b>Không duyệt</b> chỉ là trạng thái của thông tin <b>thêm mới</b> bị từ chối. TDV <b>sửa rồi gửi duyệt lại ngay trên dòng ấy</b> (đi lại từ TBP), hoặc xoá ngay không cần duyệt. Đề xuất sửa/xoá bị từ chối không để lại dấu gì trên dòng.</li>
+      <li><b>Sale Admin, Ban lãnh đạo</b> thấy danh sách kèm trạng thái, <b>không có nút nào</b>, không nhận thông báo.</li>
+      <li><b>Hai ô mới bắt buộc của khách hàng</b>: <i>Tên người phụ trách mã hàng</i> và <i>Tên cơ sở y tế</i>. Khách cũ chưa khai: lần sửa tiếp theo bắt buộc điền, và <b>hồ sơ CSBH của khách ấy không gửi duyệt được</b> cho tới khi khai đủ. Hai ô đóng băng vào hồ sơ lúc gửi duyệt như các thông tin khách hàng khác.</li>
+      <li><b>Mẫu CSBH đầy đủ và rút gọn</b>: <i>Tên khách hàng</i> = <i>Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố</i>; dòng <i>Thông tin giao hàng</i> ngay trước bảng sản phẩm, mỗi thông tin đã duyệt một dòng <i>địa chỉ - SĐT - người nhận</i>. <b>Hợp đồng</b> chỉ đổi dòng <i>Nơi nhận hàng</i> theo cùng mẫu ấy.</li>
+      <li><b>Trên VPS</b>, migration vô hiệu hoá hai mẫu CSBH mặc định cũ và nạp hai mẫu mới (tên mới) cùng mẫu hợp đồng mới; mẫu Quản trị tự tải lên giữ nguyên.</li>
+      <li><b>Đang trong luồng duyệt thì khoá</b>: không sửa, không xoá, <b>không rút lại</b>.</li>
+      <li>Ghi chú khi không duyệt <b>không bắt buộc</b>, chỉ đi trong thông báo và thư, <b>không hiện trên dòng</b>.</li>
+      <li><b>Hồ sơ CSBH</b> chỉ chụp các thông tin <b>Đã duyệt</b>; <b>không có cái nào thì để trống</b> (thôi rơi về địa chỉ đăng ký).</li>
+      <li><b>Địa chỉ giao hàng cũ bị xoá hết</b> khi nâng cấp (không xuất Excel), TDV khai lại và gửi duyệt từ đầu.</li>
+      <li><b>Việc của tôi</b>: TDV thấy cả cái đang chờ lẫn cái bị không duyệt; TBP/KT thấy cái đang chờ chính mình. Khối riêng, tách khỏi hồ sơ CSBH.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Tôi tự quyết, bạn xem lại</h2>
+    <ul>
+      <li><b>Ai được thêm/sửa/xoá</b>: chỉ <b>TDV phụ trách</b> khách hàng (cùng luật sửa thông tin khách hàng <code>0227</code>). Vai trò khác xem danh sách, không có nút.</li>
+      <li><b>Ai duyệt</b>: chỉ đúng TBP/Kế toán đã được chọn, và chỉ ở bước của mình. TBP/KT được chọn tự có quyền mở trang khách hàng ấy.</li>
+      <li><b>Kế toán không nhận gì lúc TDV gửi</b>, chỉ nhận việc khi TBP đã duyệt — tránh thư thừa.</li>
+      <li><b>Hộp duyệt có xác nhận</b> (bày lại nội dung) để người duyệt không bấm nhầm; <b>không có ô ghi chú khi Duyệt</b>.</li>
+      <li><b>Đổi TDV phụ trách</b> (Quản trị): yêu cầu đang chờ đi theo khách hàng sang TDV mới.</li>
+      <li><b>Không có hạn xử lý</b> (SLA) cho yêu cầu này. Ban lãnh đạo <b>không nhận</b> thông báo (luật <code>0260</code>).</li>
+      <li><b>Hồ sơ CSBH đã gửi duyệt giữ ảnh chụp cũ</b>: thông tin giao hàng đổi sau đó không sửa hồ sơ đang chờ ký (như mọi thông tin khách hàng — <code>0101</code>). Gửi lại thì chụp lại.</li>
+      <li><b>Danh sách sắp xếp</b>: dòng có việc lên trước (không duyệt, chờ duyệt), rồi tới đã duyệt theo ngày duyệt mới nhất.</li>
+    </ul>
+  </section>
+  <section class="rong">
+    <h2>Nâng cấp hệ thống đang chạy trên VPS</h2>
+    <ul>
+      <li><b>Migration</b> đi qua <code>./csbh cap-nhat</code> như mọi bản: sao lưu bằng ảnh cũ → kiểm nghiệm trên chồng riêng → migrate → dựng. Lược đồ mới: bảng thông tin giao hàng (địa chỉ, tên, SĐT, trạng thái, bản đang áp dụng) + bảng yêu cầu duyệt (loại, người gửi, TBP, Kế toán, ghi chú, mốc từng bước).</li>
+      <li><b>Khách hàng</b>: thêm hai cột <i>người phụ trách mã hàng</i> và <i>tên cơ sở y tế</i> (khách cũ để trống), cộng hai cột ảnh chụp trên hồ sơ CSBH. <b>Mẫu</b>: vô hiệu hoá hai mẫu CSBH mặc định cũ và mẫu hợp đồng mặc định cũ, nạp ba mẫu mới mang tên mới.</li>
+      <li><b>Dữ liệu cũ</b>: xoá các dòng <code>NHAN_HANG</code> của <code>cus.customer_address</code>, cột gộp <code>delivery_address</code> về rỗng. <b>Ảnh chụp trong hồ sơ CSBH đã gửi giữ nguyên</b> — tờ đã ký vẫn in đúng nơi nhận hàng cũ.</li>
+      <li><b>Sau migration này <code>lui-lai</code> không dùng được</b> (luật hiện hành: chỉ lùi khi chưa có migration mới); muốn quay lại phải phục hồi bản sao lưu tạo ngay trước <code>cap-nhat</code>.</li>
+      <li><b>Ca kiểm cho migration</b>: dựng CSDL ở lược đồ bản đang chạy, nạp dữ liệu giống thật (khách có 0/1/nhiều địa chỉ giao hàng, hồ sơ ở mọi trạng thái có ảnh chụp nơi nhận hàng) , mẫu mặc định cũ lẫn mẫu Quản trị tự tải → chạy migration → đối chiếu: địa chỉ cũ đã xoá, mẫu mặc định cũ đã vô hiệu và mẫu mới có mặt đúng một lần, mẫu Quản trị không bị đụng, khách cũ còn nguyên mọi trường với hai cột mới rỗng, mọi bảng khác <b>khớp bảng kê trước/sau</b> (số dòng + md5, dùng lại <code>ban-ke</code>), ảnh chụp hồ sơ không đổi, bản in hồ sơ cũ vẫn ra nơi nhận hàng cũ, chạy migration lần hai không đổi gì, và kiểm nghiệm 21 ca của <code>cap-nhat</code> vẫn xanh. Thêm một lượt <b>diễn tập thật</b> bằng <code>cap-nhat</code> trên chồng cô lập, ghi số đo vào nhật ký.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const ICON = {
+  cong: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  but: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  thung: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  khoa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  dong: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chuong: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+};
+const NGUOI = {
+  TDV: { ten: 'Nguyễn Văn An', vai: 'Trình dược viên', tat: 'NA' },
+  TBP: { ten: 'Lê Văn Bình', vai: 'Trưởng bộ phận', tat: 'LB' },
+  KT:  { ten: 'Trần Thu Cúc', vai: 'Kế toán', tat: 'TC' },
+  SA:  { ten: 'Phan Hải Yến', vai: 'Sale Admin', tat: 'PY' },
+  BLD: { ten: 'Đinh Quốc Huy', vai: 'Ban lãnh đạo', tat: 'ĐH' },
+};
+const chiXem = () => S.vai === 'SA' || S.vai === 'BLD';
+const TT = { CHO_TBP: ['Chờ TBP duyệt', 'tt-tbp'], CHO_KT: ['Chờ KT duyệt', 'tt-kt'], DA_DUYET: ['Đã duyệt', 'tt-duyet'], KHONG_DUYET: ['Không duyệt', 'tt-khong'] };
+const nhan = (k) => `<span class="nhan ${TT[k][1]}">${TT[k][0]}</span>`;
+
+/* Dữ liệu mẫu — khách hàng KH-00123. `yc` = yêu cầu đang chờ. */
+const DS0 = [
+  { id: 5, dc: 'Số 210 Nguyễn Trãi, Phường Thượng Đình, Quận Thanh Xuân, Hà Nội', ten: 'Lê Thị Hoa', sdt: '0933 210 455', tt: 'KHONG_DUYET', luc: '14/11/2026' },
+  { id: 3, dc: 'Số 8 Lê Văn Lương, Phường Nhân Chính, Quận Thanh Xuân, Hà Nội', ten: 'Phạm Minh Đức', sdt: '0904 556 677', tt: 'CHO_TBP',
+    yc: { loai: 'THEM', tt: 'CHO_TBP', luc: '15/11/2026 09:12', ghiChu: 'Chi nhánh mới mở từ 01/12, nhận hàng giờ hành chính.' } },
+  { id: 2, dc: 'Kho số 3, KCN Quang Minh, Thị trấn Quang Minh, Huyện Mê Linh, Hà Nội', ten: 'Trần Văn Hùng', sdt: '0987 111 222', tt: 'DA_DUYET', luc: '02/10/2026',
+    yc: { loai: 'SUA', tt: 'CHO_KT', luc: '14/11/2026 16:40', ghiChu: 'Anh Hùng nghỉ việc, chị Ngọc nhận thay.', moi: { ten: 'Đỗ Bảo Ngọc', sdt: '0987 111 333' } } },
+  { id: 4, dc: 'Số 45 Phố Huế, Phường Ngô Thì Nhậm, Quận Hai Bà Trưng, Hà Nội', ten: 'Vũ Thanh Tâm', sdt: '0916 004 588', tt: 'DA_DUYET', luc: '18/09/2026',
+    yc: { loai: 'XOA', tt: 'CHO_TBP', luc: '15/11/2026 08:05', ghiChu: 'Điểm bán Phố Huế đã đóng cửa.' } },
+  { id: 1, dc: 'Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà, Quận Cầu Giấy, Hà Nội', ten: 'Nguyễn Thị Lan', sdt: '0912 345 678', tt: 'DA_DUYET', luc: '02/11/2026' },
+];
+let DS = JSON.parse(JSON.stringify(DS0));
+const LOAI = { THEM: 'Thêm mới', SUA: 'Đề xuất sửa', XOA: 'Đề xuất xoá' };
+
+const S = { man: 'kh', vai: 'TDV', kho: 1440, toi: false, hop: null, dong: null, form: { dc: '', ten: '', sdt: '' }, nhap: false };
+try { const h = location.hash.slice(1); if (['kh', 'tq', 'tb', 'khac'].includes(h)) S.man = h; } catch (e) {}
+const $ = (s) => document.querySelector(s);
+const coViecToi = (d) => d.yc && ((S.vai === 'TBP' && d.yc.tt === 'CHO_TBP') || (S.vai === 'KT' && d.yc.tt === 'CHO_KT'));
+
+function dongGH(d) {
+  const tdv = S.vai === 'TDV';
+  const khoa = !!d.yc;
+  let thaoTac = '';
+  if (tdv) {
+    if (d.tt === 'KHONG_DUYET') {
+      thaoTac = `<button class="nut-bieu-tuong" data-hop="sua1" data-id="${d.id}" aria-label="Sửa và gửi duyệt lại" title="Sửa và gửi duyệt lại">${ICON.but}</button>
+                 <button class="nut-bieu-tuong xoa" data-hop="xoaKD" data-id="${d.id}" aria-label="Xoá thông tin không duyệt" title="Xoá">${ICON.thung}</button>`;
+    } else if (d.tt === 'DA_DUYET') {
+      thaoTac = `<button class="nut-bieu-tuong" ${khoa ? 'disabled' : ''} data-hop="sua1" data-id="${d.id}" aria-label="Sửa thông tin giao hàng" title="Sửa">${ICON.but}</button>
+                 <button class="nut-bieu-tuong xoa" ${khoa ? 'disabled' : ''} data-hop="xoa" data-id="${d.id}" aria-label="Xoá thông tin giao hàng" title="Xoá">${ICON.thung}</button>`;
+    } else {
+      thaoTac = `<button class="nut-bieu-tuong" disabled aria-label="Sửa thông tin giao hàng — đang chờ duyệt">${ICON.but}</button>
+                 <button class="nut-bieu-tuong xoa" disabled aria-label="Xoá thông tin giao hàng — đang chờ duyệt">${ICON.thung}</button>`;
+    }
+  }
+  const phuTT = d.tt === 'DA_DUYET' ? `<small>Duyệt ${d.luc}</small>` : d.tt === 'KHONG_DUYET' ? `<small>${d.luc}</small>` : '';
+  return `<li class="gh ${d.tt === 'KHONG_DUYET' ? 'gh-khong' : ''}" id="gh-${d.id}">
+    <div class="gh-chinh">
+      <div style="min-width:0">
+        <div class="gh-dc">${d.dc}</div>
+        <div class="gh-nn"><span>Người nhận: <b>${d.ten}</b></span><span class="gh-sdt">${d.sdt}</span></div>
+      </div>
+      <div class="gh-tt">${nhan(d.tt)}${phuTT}</div>
+      <div class="gh-thao-tac">${thaoTac}</div>
+    </div>
+    ${d.yc ? khoiYC(d) : ''}
+  </li>`;
+}
+
+function soSanh(d) {
+  const m = d.yc.moi || {};
+  const hang = (nhanTr, cu, moi) => moi !== undefined && moi !== cu
+    ? `<tr><th scope="row">${nhanTr}</th><td class="cu">${cu}</td><td class="moi">${moi}</td></tr>`
+    : `<tr><th scope="row">${nhanTr}</th><td class="giu" colspan="2">${cu} <span class="chi-doc">(không đổi)</span></td></tr>`;
+  return `<table class="so-sanh"><thead><tr><th></th><th>Đang áp dụng</th><th>Đề xuất</th></tr></thead><tbody>
+    ${hang('Địa chỉ giao hàng', d.dc, m.dc)}${hang('Tên người nhận', d.ten, m.ten)}${hang('Số điện thoại', d.sdt, m.sdt)}</tbody></table>`;
+}
+
+function khoiYC(d) {
+  const y = d.yc;
+  const nguoiDuyet = `<span>TBP: ${NGUOI.TBP.ten}${y.tt === 'CHO_KT' ? ' — đã duyệt 15/11' : ''}</span><span>Kế toán: ${NGUOI.KT.ten}</span>`;
+  const toi = coViecToi(d);
+  let duoi = '';
+  if (toi) {
+    duoi = `<div class="yc-nut"><button class="nut nut-do" data-hop="khongDuyet" data-id="${d.id}">Không duyệt</button>
+            <button class="nut nut-chinh" data-hop="duyet" data-id="${d.id}">Duyệt</button></div>`;
+  } else if (S.vai === 'TDV') {
+    const cau = y.loai === 'THEM' ? 'Đang chờ duyệt — chưa sửa hay xoá được.'
+      : y.loai === 'SUA' ? 'Bản đang áp dụng vẫn dùng cho tới khi duyệt xong. Đang chờ duyệt nên chưa sửa hay xoá được.'
+      : 'Thông tin vẫn dùng cho tới khi Kế toán duyệt xoá. Đang chờ duyệt nên chưa sửa được.';
+    duoi = `<p class="yc-khoa">${ICON.khoa}${cau}</p>`;
+  } else if (chiXem()) {
+    duoi = '';
+  } else {
+    duoi = `<p class="yc-khoa">${y.tt === 'CHO_TBP' ? 'Đang chờ Trưởng bộ phận ' + NGUOI.TBP.ten + '.' : 'Đang chờ Kế toán ' + NGUOI.KT.ten + '.'}</p>`;
+  }
+  // Dòng THÊM MỚI: trạng thái đã nằm trên dòng chính, mặt phụ chỉ nói ai gửi, ai duyệt.
+  const dau = y.loai === 'THEM'
+    ? `<div class="yc-dau"><span class="loai-yc">${LOAI[y.loai]}</span></div>`
+    : `<div class="yc-dau"><span class="loai-yc">${LOAI[y.loai]}</span>${nhan(y.tt)}</div>`;
+  return `<div class="yc">
+    ${dau}
+    <div class="yc-meta"><span>Gửi ${y.luc} bởi ${NGUOI.TDV.ten}</span>${nguoiDuyet}</div>
+    ${y.loai === 'SUA' ? soSanh(d) : ''}
+    ${y.ghiChu ? `<p class="yc-ghi-chu"><em>Ghi chú của TDV:</em> ${y.ghiChu}</p>` : ''}
+    ${duoi}
+  </div>`;
+}
+
+function khung(tieuDe, noiDung, muc) {
+  const n = NGUOI[S.vai];
+  const menu = ['Tổng quan', 'Khách hàng', 'Hồ sơ CSBH', 'Sản phẩm', 'Chiết khấu', 'Thống kê', 'Hướng dẫn'];
+  const soViec = { TDV: 3, TBP: 2, KT: 1, SA: 1, BLD: 0 }[S.vai];
+  return `<div class="app-luoi">
+    <aside class="thanh-ben"><div class="thuong-hieu"><span class="logo-o">N</span><span><strong>CSBH</strong><small>Nutricare</small></span></div>
+      <ul class="dieu-huong">${menu.map((m) => `<li><a href="#" class="${m === muc ? 'dang-mo' : ''}" onclick="return false">${m}</a></li>`).join('')}</ul></aside>
+    <div class="chinh">
+      <header class="thanh-tieu-de">
+        <button class="nut-bieu-tuong nut-menu" aria-label="Mở menu">${ICON.menu}</button>
+        <span class="tieu-de-gon">${tieuDe}</span>
+        <div class="nguoi-dung">
+          <button class="nut-bieu-tuong" aria-label="Thông báo — ${soViec} việc">${ICON.chuong}${soViec ? `<span class="tb-huy-hieu">${soViec}</span>` : ''}</button>
+          <span class="anh-dai-dien">${n.tat}</span><span class="ten-tk">${n.ten}<small>${n.vai}</small></span>
+        </div>
+      </header>
+      <main class="trang">${noiDung}</main>
+    </div>
+  </div>`;
+}
+
+function trangKH() {
+  const ds = [...DS].sort((a, b) => (b.yc || b.tt === 'KHONG_DUYET' ? 1 : 0) - (a.yc || a.tt === 'KHONG_DUYET' ? 1 : 0));
+  const tdv = S.vai === 'TDV';
+  const nutThem = tdv ? `<button class="nut nut-chinh" data-hop="them1">${ICON.cong}Thêm thông tin giao hàng</button>` : '';
+  const daDuyet = DS.filter((d) => d.tt === 'DA_DUYET').length;
+  return `
+    <div class="dau-trang"><div><h1 class="tieu-de-trang">Nhà thuốc Minh Châu</h1><p class="mo-ta-trang"><span class="ma-phu">KH-00123</span> · Loại 2 — Nhà thuốc · TDV phụ trách: ${NGUOI.TDV.ten}</p></div>
+      ${tdv ? '<button class="nut">' + ICON.but + 'Sửa thông tin</button>' : ''}</div>
+    <dl class="the-so">
+      <div><dt>Tên cơ sở y tế</dt><dd>Phòng khám Đa khoa Minh Châu</dd></div>
+      <div><dt>Tên người phụ trách mã hàng</dt><dd>Nguyễn Văn Phúc</dd></div>
+      <div><dt>Mã số thuế</dt><dd>0108 456 721</dd></div>
+      <div><dt>Tỉnh/Thành phố</dt><dd>Hà Nội</dd></div>
+      <div><dt>Số nhà, Phường xã</dt><dd>Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà</dd></div>
+      <div><dt>Người đại diện</dt><dd>Nguyễn Minh Châu</dd></div>
+      <div><dt>Chức danh người đại diện</dt><dd>Chủ hộ kinh doanh</dd></div>
+      <div><dt>Số điện thoại</dt><dd>0912 888 123</dd></div>
+      <div><dt>Công nợ</dt><dd>Thanh toán sau khi nhận hàng</dd></div>
+    </dl>
+
+    <div class="hang-h2"><h2 id="tieu-de-gh">Thông tin giao hàng <span class="dem">${DS.length} · ${daDuyet} đã duyệt</span></h2>${nutThem}</div>
+    ${DS.length === 0
+      ? `<div class="gh-ds"><div class="trong"><b>Chưa có thông tin giao hàng nào</b>${tdv ? 'Bấm Thêm thông tin giao hàng để khai, rồi gửi Trưởng bộ phận và Kế toán duyệt.' : 'Trình dược viên phụ trách khai và gửi duyệt.'}</div></div>`
+      : `<ul class="gh-ds" aria-labelledby="tieu-de-gh" style="list-style:none;margin:0;padding:0">${ds.map(dongGH).join('')}</ul>`}
+
+    <h2>CSBH đang áp dụng</h2>
+    <div class="the-csbh"><div class="dau-trang"><a href="#" onclick="return false">CSBH-2026-000214</a><span class="nhan tt-duyet">Đang có hiệu lực</span></div><p>14 sản phẩm · có hiệu lực từ 05/10/2026</p></div>
+    <h2>Lịch sử CSBH</h2>
+    <div class="the-csbh"><p>3 phiên bản trước — bấm để xem.</p></div>`;
+}
+
+function trangTQ() {
+  const v = S.vai;
+  const viecCSBH = {
+    TDV: [['CSBH-2026-000231', 'Nhà thuốc Phúc Khang', 'Nháp', 'tt-tbp', 'Chưa gửi duyệt']],
+    SA: [['CSBH-2026-000201', 'Nhà thuốc Hồng Đức', 'SA đang xử lý', 'tt-kt', 'Hạn xử lý 27/11/2026']],
+    BLD: [],
+    TBP: [['CSBH-2026-000228', 'Nhà thuốc An Bình', 'Chờ TBP duyệt', 'tt-tbp', 'Hạn xử lý 26/11/2026'], ['CSBH-2026-000226', 'Công ty TNHH Dược Hoà Phát', 'Chờ TBP duyệt', 'tt-tbp', 'Hạn xử lý 24/11/2026']],
+    KT: [['CSBH-2026-000219', 'Nhà thuốc Thu Trang', 'Chờ KT duyệt L1', 'tt-kt', 'Hạn xử lý 22/11/2026']],
+  }[v];
+  const ghFor = DS.filter((d) => v === 'TDV' ? (d.yc || d.tt === 'KHONG_DUYET') : coViecToi(d));
+  const dongGHV = (d) => {
+    const loai = d.yc ? LOAI[d.yc.loai] : 'Thêm mới';
+    const tt = d.yc ? d.yc.tt : d.tt;
+    const tom = d.yc && d.yc.loai === 'SUA' ? 'Đổi người nhận: ' + d.yc.moi.ten + ' · ' + d.yc.moi.sdt : d.dc;
+    const luc = d.yc ? 'Gửi ' + d.yc.luc.slice(0, 10) : d.luc;
+    return `<li class="viec"><a href="#gh-${d.id}" data-di-kh="${d.id}">
+      <span class="viec-tren"><span class="viec-ma">KH-00123</span><span class="viec-ten">Nhà thuốc Minh Châu</span></span>
+      <span class="viec-han">${luc}</span>
+      <span class="viec-duoi"><span class="loai-yc">${loai}</span>${nhan(tt)}<span style="min-width:0;overflow-wrap:anywhere">${tom}</span></span></a></li>`;
+  };
+  const moTaTrong = v === 'TDV' ? 'Yêu cầu bạn gửi đi sẽ hiện ở đây tới khi được duyệt.' : 'Yêu cầu sẽ hiện ở đây khi tới bước bạn duyệt.';
+  return `
+    <h1 class="tieu-de-trang">Tổng quan</h1>
+    <p class="mo-ta-trang">Xin chào ${NGUOI[v].ten}.</p>
+    <div class="the-chi-so">
+      <div class="chi-so"><span>Hồ sơ đang chờ bạn</span><b>${viecCSBH.length}</b></div>
+      ${chiXem() ? '<div class="chi-so"><span>Hồ sơ đang trong luồng</span><b>17</b></div>' : `<div class="chi-so"><span>Thông tin giao hàng ${v === 'TDV' ? 'chưa duyệt xong' : 'chờ bạn duyệt'}</span><b>${ghFor.length}</b></div>`}
+      <div class="chi-so"><span>CSBH đang hiệu lực</span><b>128</b></div>
+      <div class="chi-so"><span>Sắp quá hạn</span><b>2</b></div>
+    </div>
+    <div class="tq-luoi">
+      <section class="khoi"><div class="khoi-dau"><h3>Việc của tôi — Hồ sơ CSBH</h3><span class="phu">${viecCSBH.length} hồ sơ</span></div>
+        <ul class="danh-sach-viec">${viecCSBH.map((r) => `<li class="viec"><a href="#" onclick="return false"><span class="viec-tren"><span class="viec-ma">${r[0]}</span><span class="viec-ten">${r[1]}</span></span><span class="viec-han">${r[4]}</span><span class="viec-duoi"><span class="nhan ${r[3]}">${r[2]}</span></span></a></li>`).join('')}</ul></section>
+      ${chiXem() ? '' : `<section class="khoi"><div class="khoi-dau"><h3>Việc của tôi — Thông tin giao hàng</h3><span class="phu">${ghFor.length} yêu cầu</span></div>
+        ${ghFor.length ? `<ul class="danh-sach-viec">${ghFor.map(dongGHV).join('')}</ul>` : `<div class="trong"><b>Không có thông tin giao hàng nào ${v === 'TDV' ? 'đang chờ' : 'chờ bạn duyệt'}</b>${moTaTrong}</div>`}
+      </section>`}
+    </div>`;
+}
+
+function trangTB() {
+  if (chiXem()) return `<h1 class="tieu-de-trang">Thông báo &amp; thư</h1>
+    <div class="khoi" style="margin-top:var(--k4)"><div class="trong"><b>${NGUOI[S.vai].vai} không nhận thông báo về thông tin giao hàng</b>Mở trang khách hàng để xem danh sách và trạng thái; không có nút thao tác nào.</div></div>`;
+  const dongTB = (viec, tieuDe, than, luc, chuaDoc = true) => `<div class="tb-dong ${viec ? 'viec' : ''}"><div><div class="tb-tieu-de">${tieuDe}</div><div class="tb-than">${than}</div><div class="tb-luc">${luc}</div></div>${chuaDoc ? '<span class="tb-cham" aria-label="Chưa đọc"></span>' : '<span></span>'}</div>`;
+  const tb = {
+    TBP: dongTB(true, 'Duyệt thông tin giao hàng — Nhà thuốc Minh Châu', 'Thêm mới · Số 8 Lê Văn Lương, Thanh Xuân · do Nguyễn Văn An gửi', '15/11 09:12')
+       + dongTB(true, 'Duyệt xoá thông tin giao hàng — Nhà thuốc Minh Châu', 'Đề xuất xoá · Số 45 Phố Huế · do Nguyễn Văn An gửi', '15/11 08:05')
+       + dongTB(false, 'Kế toán đã duyệt thông tin giao hàng — Nhà thuốc Phúc Khang', 'Thêm mới · Số 3 Hàng Bài · đã có hiệu lực', '13/11 10:30', false),
+    KT: dongTB(true, 'Duyệt sửa thông tin giao hàng — Nhà thuốc Minh Châu', 'Đề xuất sửa · Kho số 3 KCN Quang Minh · TBP Lê Văn Bình đã duyệt', '15/11 10:02')
+       + dongTB(false, 'Trưởng bộ phận không duyệt thông tin giao hàng — Nhà thuốc An Bình', 'Yêu cầu dừng ở bước TBP, bạn không cần làm gì', '14/11 15:20', false),
+    TDV: dongTB(true, 'Xem lại thông tin giao hàng không được duyệt — Nhà thuốc Minh Châu', 'Kế toán Trần Thu Cúc không duyệt · Ghi chú: "Số 210 Nguyễn Trãi không thuộc tuyến giao, đề nghị bỏ."', '14/11 17:45')
+       + dongTB(false, 'Trưởng bộ phận đã duyệt sửa thông tin giao hàng — Nhà thuốc Minh Châu', 'Kho số 3 KCN Quang Minh · chuyển sang Kế toán Trần Thu Cúc', '15/11 10:02')
+       + dongTB(false, 'Kế toán đã duyệt thông tin giao hàng — Nhà thuốc Phúc Khang', 'Thêm mới · Số 3 Hàng Bài · đã có hiệu lực', '13/11 10:30', false),
+  }[S.vai];
+  const thu = {
+    TBP: { tieuDe: 'Duyệt thông tin giao hàng — KH-00123 Nhà thuốc Minh Châu', mo: `Nguyễn Văn An gửi bạn duyệt một thông tin giao hàng THÊM MỚI. Sau khi bạn duyệt, yêu cầu chuyển sang Kế toán Trần Thu Cúc.`,
+      dl: [['Loại yêu cầu', 'Thêm mới'], ['Địa chỉ giao hàng', 'Số 8 Lê Văn Lương, Phường Nhân Chính, Quận Thanh Xuân, Hà Nội'], ['Tên người nhận', 'Phạm Minh Đức'], ['SĐT người nhận', '0904 556 677'], ['Ghi chú của TDV', 'Chi nhánh mới mở từ 01/12, nhận hàng giờ hành chính.']], nut: 'Mở trang khách hàng để duyệt' },
+    KT: { tieuDe: 'Duyệt sửa thông tin giao hàng — KH-00123 Nhà thuốc Minh Châu', mo: 'Trưởng bộ phận Lê Văn Bình đã duyệt. Yêu cầu SỬA dưới đây chờ bạn duyệt; bản đang áp dụng vẫn dùng cho tới khi bạn duyệt.',
+      dl: [['Loại yêu cầu', 'Đề xuất sửa'], ['Địa chỉ giao hàng', 'Kho số 3, KCN Quang Minh, Huyện Mê Linh, Hà Nội (không đổi)'], ['Tên người nhận', 'Trần Văn Hùng → Đỗ Bảo Ngọc'], ['SĐT người nhận', '0987 111 222 → 0987 111 333'], ['Ghi chú của TDV', 'Anh Hùng nghỉ việc, chị Ngọc nhận thay.']], nut: 'Mở trang khách hàng để duyệt' },
+    TDV: { tieuDe: 'Thông tin giao hàng không được duyệt — KH-00123 Nhà thuốc Minh Châu', mo: 'Kế toán Trần Thu Cúc không duyệt thông tin giao hàng thêm mới dưới đây. Bạn có thể xoá nó ngay trên trang khách hàng, không cần gửi duyệt.',
+      dl: [['Địa chỉ giao hàng', 'Số 210 Nguyễn Trãi, Phường Thượng Đình, Quận Thanh Xuân, Hà Nội'], ['Tên người nhận', 'Lê Thị Hoa'], ['SĐT người nhận', '0933 210 455'], ['Ghi chú của Kế toán', 'Số 210 Nguyễn Trãi không thuộc tuyến giao, đề nghị bỏ.']], nut: 'Mở trang khách hàng' },
+  }[S.vai];
+  const MT = [
+    ['TDV gửi duyệt (thêm · sửa · xoá)', '<span class="bac v">VIỆC</span> TBP được chọn', '—'],
+    ['TBP duyệt', '<span class="bac v">VIỆC</span> Kế toán được chọn', '<span class="bac t">TIN</span> TDV'],
+    ['TBP không duyệt', '<span class="bac v">VIỆC</span> TDV — nếu là thêm mới (phải xoá)', '<span class="bac t">TIN</span> TDV — nếu là sửa/xoá (dòng về Đã duyệt)'],
+    ['Kế toán duyệt', '—', '<span class="bac t">TIN</span> TDV, TBP'],
+    ['Kế toán không duyệt', '<span class="bac v">VIỆC</span> TDV — nếu là thêm mới', '<span class="bac t">TIN</span> TBP; TDV nếu là sửa/xoá'],
+    ['TDV xoá thông tin Không duyệt', '—', '— (không ai cần biết)'],
+  ];
+  return `
+    <h1 class="tieu-de-trang">Thông báo &amp; thư</h1>
+    <p class="mo-ta-trang">Chuông và thư là hai mặt của một thông báo: cùng người nhận, cùng câu chữ. Ghi chú khi không duyệt chỉ đi ở đây.</p>
+    <div class="tb-luoi">
+      <div class="tb-hop" role="region" aria-label="Hộp thông báo"><div class="tb-hop-dau"><b>Thông báo</b><button class="nut-chu">Đánh dấu đã đọc hết</button></div>${tb}</div>
+      <article class="thu"><div class="thu-dau"><span>Từ: Phần mềm CSBH Nutricare · Tới: ${NGUOI[S.vai].ten}</span><b>${thu.tieuDe}</b></div>
+        <div class="thu-than"><p>Chào ${NGUOI[S.vai].ten},</p><p>${thu.mo}</p><dl>${thu.dl.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+        <p><button class="nut nut-chinh">${thu.nut}</button></p><p style="color:var(--mau-chu-nhat)">Thư gửi tự động, vui lòng không trả lời.</p></div></article>
+    </div>
+    <h2>Ai nhận gì</h2>
+    <div class="bang-cuon"><table class="bang-ma-tran"><thead><tr><th>Lúc</th><th>Có việc phải làm</th><th>Chỉ để biết</th></tr></thead>
+      <tbody>${MT.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
+    <p class="mo-ta-trang" style="margin-top:8px">Ban lãnh đạo không nhận thông báo nào (luật hiện hành). Dòng VIỆC có kẻ dọc xanh như thông báo hồ sơ CSBH.</p>`;
+}
+
+function trangKhac() {
+  const giao = `<tr><td>Thông tin giao hàng:</td><td>Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà, Quận Cầu Giấy, Hà Nội - 0912 345 678 - Nguyễn Thị Lan<br>
+          Kho số 3, KCN Quang Minh, Huyện Mê Linh, Hà Nội - 0987 111 222 - Trần Văn Hùng<br>
+          Số 45 Phố Huế, Phường Ngô Thì Nhậm, Quận Hai Bà Trưng, Hà Nội - 0916 004 588 - Vũ Thanh Tâm</td></tr>`;
+  const bangGia = `<table style="margin-top:10px;border:1px solid #444"><tbody><tr><td style="border:1px solid #444;padding:4px 6px;font-weight:bold">Tên sản phẩm</td><td style="border:1px solid #444;padding:4px 6px;font-weight:bold">Giá bán buôn</td><td style="border:1px solid #444;padding:4px 6px;font-weight:bold">…</td></tr>
+        <tr><td style="border:1px solid #444;padding:4px 6px">Nutri Gold 900g</td><td style="border:1px solid #444;padding:4px 6px">615.000</td><td style="border:1px solid #444;padding:4px 6px">…</td></tr></tbody></table>`;
+  return `
+    <h1 class="tieu-de-trang">Hộp sửa khách hàng &amp; bản in</h1>
+    <p class="mo-ta-trang">Hai ô bắt buộc mới; ô <i>Địa chỉ giao hàng</i> rời khỏi hộp thêm/sửa khách hàng. Bản in lấy thông tin đã duyệt.</p>
+    <h2>Hộp <i>Sửa thông tin khách hàng</i> (đoạn liên quan)</h2>
+    <div class="hop-thoai" style="box-shadow:none;border:1px solid var(--mau-vien);max-height:none">
+      <div class="ht-than" style="padding-top:var(--k4)">
+        <div class="truong"><label for="kh-ten">Tên Hộ kinh doanh/Tên Công ty <span class="bb">*</span></label><input id="kh-ten" value="Nhà thuốc Minh Châu"></div>
+        <div class="hai-cot">
+          <div class="truong"><label for="kh-csyt">Tên cơ sở y tế <span class="bb">*</span></label><input id="kh-csyt" value="Phòng khám Đa khoa Minh Châu"></div>
+          <div class="truong loi"><label for="kh-ptmh">Tên người phụ trách mã hàng <span class="bb">*</span></label><input id="kh-ptmh" value=""><span class="bao-loi">Nhập tên người phụ trách mã hàng.</span></div>
+        </div>
+        <div class="hai-cot">
+          <div class="truong"><label for="kh-sdt">Số điện thoại</label><input id="kh-sdt" value="0912888123"></div>
+          <div class="truong"><label for="kh-cn">Công nợ</label><select id="kh-cn"><option>Thanh toán sau khi nhận hàng</option></select></div>
+        </div>
+        <p class="loi-ich">Thông tin giao hàng khai riêng ở trang khách hàng, mục <b>Thông tin giao hàng</b>, và phải qua Trưởng bộ phận, Kế toán duyệt.</p>
+      </div>
+      <div class="ht-chan"><button class="nut">Huỷ</button><button class="nut nut-chinh" disabled>Lưu</button></div>
+    </div>
+
+    <h2>Hồ sơ CSBH của khách chưa khai hai ô mới — nút <i>Gửi duyệt</i></h2>
+    <div class="the-csbh"><div class="dau-trang"><strong>CSBH-2026-000240 · Nháp</strong><button class="nut nut-chinh" disabled>Gửi duyệt</button></div>
+      <p style="color:var(--mau-canh-bao)">Khách hàng chưa khai <b>Tên người phụ trách mã hàng</b> và <b>Tên cơ sở y tế</b> — hai mục in trên tờ CSBH. <a href="#" onclick="return false" style="color:var(--mau-thuong-hieu)">Sửa thông tin khách hàng</a> rồi gửi duyệt.</p></div>
+
+    <h2>Bản in CSBH đầy đủ &amp; rút gọn (đầu tờ)</h2>
+    <div class="bang-cuon"><div class="giay">
+      <p style="margin:0 0 8px;font-weight:bold;text-align:center">GIẤY ĐỀ NGHỊ CHÍNH SÁCH KHÁCH HÀNG</p>
+      <table><tbody>
+        <tr><td>Mã khách hàng:</td><td>KH-00123</td></tr>
+        <tr><td>Tên khách hàng:</td><td>Nhà thuốc Minh Châu (Nguyễn Văn Phúc - Phòng khám Đa khoa Minh Châu) - Hà Nội</td></tr>
+        <tr><td>Công nợ:</td><td>Thanh toán sau khi nhận hàng</td></tr>
+        ${giao}
+      </tbody></table>
+      ${bangGia}
+      <p class="xam" style="margin:14px 0 0;font-family:var(--phong);font-size:12px">Tên khách hàng thôi in người đại diện, số nhà và MST. <i>Thông tin giao hàng</i> đứng ngay trước bảng sản phẩm, mỗi thông tin <b>Đã duyệt</b> một dòng theo thứ tự <i>địa chỉ - SĐT - người nhận</i>; không có cái nào thì dòng ấy để trống.</p>
+    </div></div>
+
+    <h2>Bản in Hợp đồng — chỉ đổi dòng <i>Nơi nhận hàng</i></h2>
+    <div class="bang-cuon"><div class="giay">
+      <table><tbody>
+        <tr><td>Bên mua:</td><td>Nguyễn Minh Châu – Nhà thuốc Minh Châu – Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà – Hà Nội – 0108456721 <span class="xam">(giữ nguyên)</span></td></tr>
+        ${giao.replace('Thông tin giao hàng:', 'Nơi nhận hàng:')}
+      </tbody></table>
+    </div></div>`;
+}
+
+/* ---------- Hộp thoại ---------- */
+function hop() {
+  const d = DS.find((x) => x.id === S.dong);
+  const chonNguoi = `<div class="hai-cot">
+      <div class="truong"><label for="chon-tbp">Trưởng bộ phận duyệt <span class="bb">*</span></label><select id="chon-tbp"><option>Lê Văn Bình</option><option>Hoàng Thị Mai</option></select></div>
+      <div class="truong"><label for="chon-kt">Kế toán duyệt <span class="bb">*</span></label><select id="chon-kt"><option>Trần Thu Cúc</option><option>Đặng Văn Khoa</option></select></div>
+    </div>
+    <div class="truong"><label for="ghi-chu-gui">Ghi chú gửi người duyệt</label><textarea id="ghi-chu-gui" placeholder="Không bắt buộc. Ví dụ: điểm bán mới, đổi người nhận…"></textarea><span class="goi-y">Ghi chú đi kèm thư, thông báo và hiện cho người duyệt trên trang khách hàng.</span></div>`;
+  const dlXem = (x) => `<dl class="xem-lai"><dt>Địa chỉ giao hàng</dt><dd>${x.dc}</dd><dt>Tên người nhận</dt><dd>${x.ten}</dd><dt>Số điện thoại người nhận</dt><dd>${x.sdt}</dd></dl>`;
+  const H = (tieu, moTa, than, chan, hep = false, buoc = '') => `<div class="lop-phu"><div class="hop-thoai ${hep ? 'hep' : ''}" role="dialog" aria-modal="true" aria-labelledby="ht-td">
+    <div class="ht-dau"><div>${buoc ? `<div class="ht-buoc">${buoc}</div>` : ''}<h3 id="ht-td">${tieu}</h3>${moTa ? `<p>${moTa}</p>` : ''}</div><button class="nut-bieu-tuong" data-dong aria-label="Đóng" tabindex="-1">${ICON.dong}</button></div>
+    <div class="ht-than">${than}</div><div class="ht-chan">${chan}</div></div></div>`;
+  const f = S.form;
+  const sdtSo = f.sdt.replace(/[\s.\-]/g, '');
+  const sdtLoi = f.sdt !== '' && !/^\d{10}$/.test(sdtSo);
+  const du = f.dc.trim() && f.ten.trim() && /^\d{10}$/.test(sdtSo);
+  const form = (laSua) => `
+      <div class="truong"><label for="f-dc">Địa chỉ giao hàng <span class="bb">*</span></label><textarea id="f-dc" rows="2" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố">${f.dc}</textarea></div>
+      <div class="hai-cot">
+        <div class="truong"><label for="f-ten">Tên người nhận <span class="bb">*</span></label><input id="f-ten" value="${f.ten}" autocomplete="off"></div>
+        <div class="truong ${sdtLoi ? 'loi' : ''}"><label for="f-sdt">Số điện thoại người nhận <span class="bb">*</span></label><input id="f-sdt" inputmode="numeric" value="${f.sdt}" aria-describedby="f-sdt-gy">
+          <span id="f-sdt-gy" class="${sdtLoi ? 'bao-loi' : 'goi-y'}">${sdtLoi ? 'Số điện thoại phải đúng 10 chữ số.' : '10 chữ số, ví dụ 0912345678'}</span></div>
+      </div>
+      ${laSua === 'KD' ? '<p class="loi-ich">Thông tin này chưa được duyệt. Sửa xong sẽ gửi duyệt lại từ Trưởng bộ phận như một thông tin mới.</p>'
+        : laSua ? '<p class="loi-ich">Bản đang áp dụng vẫn dùng cho tới khi Trưởng bộ phận và Kế toán duyệt bản sửa.</p>' : ''}`;
+  const kd = d && d.tt === 'KHONG_DUYET';
+  switch (S.hop) {
+    case 'them1': return H('Thêm thông tin giao hàng', 'Nhà thuốc Minh Châu · KH-00123', form(false),
+      `<button class="nut" data-dong>Huỷ</button><button class="nut nut-chinh" data-hop="them2" ${du ? '' : 'disabled'}>Tiếp tục</button>`, false, 'Bước 1/2 · Khai thông tin');
+    case 'sua1': return H(kd ? 'Sửa và gửi duyệt lại' : 'Sửa thông tin giao hàng', 'Nhà thuốc Minh Châu · KH-00123', form(kd ? 'KD' : true),
+      `<button class="nut" data-dong>Huỷ</button><button class="nut nut-chinh" data-hop="${kd ? 'suaKD2' : 'sua2'}" ${du && (kd || f.dc !== d.dc || f.ten !== d.ten || f.sdt !== d.sdt) ? '' : 'disabled'}>Tiếp tục</button>`, false, 'Bước 1/2 · Sửa thông tin');
+    case 'suaKD2': return H('Kiểm tra lại và gửi duyệt lại', 'Đọc lại thông tin trước khi gửi. Đã gửi thì không sửa, xoá hay rút lại được cho tới khi có kết quả.',
+      `<p class="tieu-de-nho">Thông tin sẽ gửi duyệt</p>${dlXem(f)}${chonNguoi}`,
+      `<button class="nut trai" data-hop="sua1">Quay lại sửa</button><button class="nut" data-dong>Huỷ</button><button class="nut nut-chinh" data-gui="LAI">Gửi duyệt lại</button>`, false, 'Bước 2/2 · Kiểm tra và gửi duyệt');
+    case 'them2': return H('Kiểm tra lại và gửi duyệt', 'Đọc lại thông tin trước khi gửi. Đã gửi thì không sửa, xoá hay rút lại được cho tới khi có kết quả.',
+      `<p class="tieu-de-nho">Thông tin sẽ gửi duyệt</p>${dlXem(f)}${chonNguoi}`,
+      `<button class="nut trai" data-hop="them1">Quay lại sửa</button><button class="nut" data-dong>Huỷ</button><button class="nut nut-chinh" data-gui="THEM">Gửi duyệt</button>`, false, 'Bước 2/2 · Kiểm tra và gửi duyệt');
+    case 'sua2': return H('Kiểm tra lại và gửi duyệt bản sửa', 'Chỉ những ô in đậm là thay đổi. Đã gửi thì không sửa, xoá hay rút lại được cho tới khi có kết quả.',
+      `${soSanh({ ...d, yc: { moi: { dc: f.dc, ten: f.ten, sdt: f.sdt } } })}${chonNguoi}`,
+      `<button class="nut trai" data-hop="sua1">Quay lại sửa</button><button class="nut" data-dong>Huỷ</button><button class="nut nut-chinh" data-gui="SUA">Gửi duyệt</button>`, false, 'Bước 2/2 · Kiểm tra và gửi duyệt');
+    case 'xoa': return H('Gửi duyệt xoá thông tin giao hàng', 'Thông tin vẫn dùng cho tới khi Kế toán duyệt xoá.',
+      `${dlXem(d)}${chonNguoi}`,
+      `<button class="nut" data-dong>Huỷ</button><button class="nut nut-do" data-gui="XOA">Gửi duyệt xoá</button>`);
+    case 'xoaKD': return H('Xoá thông tin không được duyệt?', 'Thông tin này chưa từng được duyệt nên xoá ngay, không cần gửi duyệt và không gửi thông báo cho ai.',
+      dlXem(d), `<button class="nut" data-dong>Huỷ</button><button class="nut nut-do" data-xoa-ngay>Xoá</button>`, true);
+    case 'duyet': {
+      const y = d.yc;
+      const sau = S.vai === 'TBP' ? `Sau khi bạn duyệt, yêu cầu chuyển sang Kế toán <b>${NGUOI.KT.ten}</b>.`
+        : y.loai === 'XOA' ? 'Sau khi bạn duyệt, thông tin bị xoá và thôi in trên CSBH lập sau đó.'
+        : y.loai === 'SUA' ? 'Sau khi bạn duyệt, bản sửa thay bản đang áp dụng.' : 'Sau khi bạn duyệt, thông tin có hiệu lực và được in trên CSBH lập sau đó.';
+      return H(y.loai === 'THEM' ? 'Duyệt thông tin giao hàng' : y.loai === 'SUA' ? 'Duyệt bản sửa thông tin giao hàng' : 'Duyệt xoá thông tin giao hàng',
+        `Nhà thuốc Minh Châu · gửi bởi ${NGUOI.TDV.ten} lúc ${y.luc}`,
+        `${y.loai === 'SUA' ? soSanh(d) : dlXem(d)}${y.ghiChu ? `<p class="yc-ghi-chu" style="margin:0"><em>Ghi chú của TDV:</em> ${y.ghiChu}</p>` : ''}<p class="loi-ich">${sau}</p>`,
+        `<button class="nut" data-dong>Huỷ</button><button class="nut nut-chinh" data-duyet>Duyệt</button>`);
+    }
+    case 'khongDuyet': {
+      const y = d.yc;
+      const hau = y.loai === 'THEM' ? 'Thông tin chuyển sang <b>Không duyệt</b>; TDV xoá nó mà không cần gửi duyệt.' : 'Yêu cầu bị huỷ; thông tin giữ nguyên bản đang áp dụng.';
+      return H('Không duyệt yêu cầu này?', `${LOAI[y.loai]} · Nhà thuốc Minh Châu`,
+        `${y.loai === 'SUA' ? soSanh(d) : dlXem(d)}
+         <div class="truong"><label for="ghi-chu-kd">Ghi chú gửi TDV</label><textarea id="ghi-chu-kd" placeholder="Không bắt buộc. Ví dụ: địa chỉ không thuộc tuyến giao."></textarea><span class="goi-y">Ghi chú chỉ đi trong thông báo và thư gửi TDV${S.vai === 'KT' ? ' và Trưởng bộ phận' : ''}.</span></div>
+         <p class="loi-ich">${hau}</p>`,
+        `<button class="nut" data-dong>Huỷ</button><button class="nut nut-do" data-khong-duyet>Không duyệt</button>`);
+    }
+  }
+  return '';
+}
+
+function ve() {
+  const man = { kh: ['Khách hàng', trangKH, 'Khách hàng'], tq: ['Tổng quan', trangTQ, 'Tổng quan'], tb: ['Thông báo', trangTB, ''], khac: ['Khách hàng', trangKhac, 'Khách hàng'] }[S.man];
+  const app = $('#app');
+  app.className = 'app' + (S.toi ? ' toi' : '');
+  app.innerHTML = khung(man[0], man[1](), man[2]) + (S.hop ? hop() : '');
+  $('#khung').style.width = S.kho + 'px';
+  document.querySelectorAll('[data-man]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.man === S.man)));
+  document.querySelectorAll('[data-vai]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vai === S.vai)));
+  document.querySelectorAll('[data-kho]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.kho === S.kho)));
+  document.querySelectorAll('[data-toi]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.toi === '1') === S.toi)));
+  // Mở nhanh hộp — theo vai trò
+  const nhanh = S.vai === 'TDV'
+    ? [['Thêm — bước 1', 'them1', null], ['Thêm — bước 2', 'them2', null], ['Sửa — bước 2', 'sua2', 1], ['Gửi duyệt xoá', 'xoa', 1], ['Xoá không duyệt', 'xoaKD', 5]]
+    : S.vai === 'TBP' ? [['Duyệt (thêm mới)', 'duyet', 3], ['Không duyệt', 'khongDuyet', 3], ['Duyệt xoá', 'duyet', 4]]
+    : S.vai === 'KT' ? [['Duyệt bản sửa', 'duyet', 2], ['Không duyệt', 'khongDuyet', 2]] : [];
+  if (S.vai === 'TDV') nhanh.splice(4, 0, ['Sửa không duyệt', 'sua1', 5]);
+  $('#mk-hop').innerHTML = '<span>Mở nhanh hộp</span>' + nhanh.map((n) => `<button class="mk-nut" data-nhanh="${n[1]}" data-nid="${n[2] ?? ''}">${n[0]}</button>`).join('');
+  const dau = app.querySelector('.lop-phu input, .lop-phu textarea, .lop-phu select');
+  if (dau && S.nhap) { const el = app.querySelector('#' + S.nhap); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }
+}
+
+function moHop(ten, id) {
+  const truoc = S.hop;
+  S.hop = ten; S.dong = id ?? S.dong; S.nhap = false;
+  if (ten === 'them1' && !S.form.dc && !S.form.ten) S.form = { dc: '', ten: '', sdt: '' };
+  if (ten === 'them2' && !S.form.dc) S.form = { dc: 'Số 26 Hoàng Quốc Việt, Phường Nghĩa Đô, Quận Cầu Giấy, Hà Nội', ten: 'Bùi Văn Long', sdt: '0975 260 118' };
+  if (ten === 'sua1' && (truoc === 'sua2' || truoc === 'suaKD2')) {} else if (ten === 'sua1' || ten === 'sua2') { const d = DS.find((x) => x.id === S.dong); if (ten === 'sua1' || S.form.dc !== d.dc) S.form = ten === 'sua2' ? { dc: d.dc, ten: 'Đỗ Bảo Ngọc', sdt: '0987 111 333' } : { dc: d.dc, ten: d.ten, sdt: d.sdt }; }
+  ve();
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, a');
+  if (!t) return;
+  if (t.dataset.man) { S.man = t.dataset.man; S.hop = null; try { history.replaceState(null, '', '#' + S.man); } catch (er) {} ve(); return; }
+  if (t.dataset.vai) { S.vai = t.dataset.vai; S.hop = null; ve(); return; }
+  if (t.dataset.kho) { S.kho = +t.dataset.kho; ve(); return; }
+  if (t.dataset.toi) { S.toi = t.dataset.toi === '1'; ve(); return; }
+  if (t.dataset.nhanh) { S.man = 'kh'; if (t.dataset.nhanh.startsWith('them')) S.form = { dc: '', ten: '', sdt: '' }; moHop(t.dataset.nhanh, t.dataset.nid ? +t.dataset.nid : undefined); return; }
+  if (t.dataset.diKh) { e.preventDefault(); S.man = 'kh'; ve(); const el = document.getElementById('gh-' + t.dataset.diKh); if (el) el.scrollIntoView({ block: 'center' }); return; }
+  if (t.hasAttribute('data-dong')) { S.hop = null; if (!['sua1', 'sua2'].includes(S.hop)) {} ve(); return; }
+  if (t.dataset.hop) { if (t.dataset.hop === 'them1' && !t.closest('.lop-phu')) S.form = { dc: '', ten: '', sdt: '' }; moHop(t.dataset.hop, t.dataset.id ? +t.dataset.id : undefined); return; }
+  if (t.dataset.gui) {
+    const ghi = ($('#ghi-chu-gui') || {}).value || '';
+    const luc = '15/11/2026 11:20';
+    if (t.dataset.gui === 'LAI') { const d = DS.find((x) => x.id === S.dong); Object.assign(d, S.form, { tt: 'CHO_TBP', yc: { loai: 'THEM', tt: 'CHO_TBP', luc, ghiChu: ghi } }); }
+    else if (t.dataset.gui === 'THEM') DS.unshift({ id: Date.now(), ...S.form, tt: 'CHO_TBP', yc: { loai: 'THEM', tt: 'CHO_TBP', luc, ghiChu: ghi } });
+    else { const d = DS.find((x) => x.id === S.dong); d.yc = { loai: t.dataset.gui, tt: 'CHO_TBP', luc, ghiChu: ghi, ...(t.dataset.gui === 'SUA' ? { moi: { ...S.form } } : {}) }; }
+    S.hop = null; S.form = { dc: '', ten: '', sdt: '' }; ve(); return;
+  }
+  if (t.hasAttribute('data-xoa-ngay')) { DS = DS.filter((x) => x.id !== S.dong); S.hop = null; ve(); return; }
+  if (t.hasAttribute('data-duyet')) {
+    const d = DS.find((x) => x.id === S.dong);
+    if (d.yc.tt === 'CHO_TBP') { d.yc.tt = 'CHO_KT'; if (d.yc.loai === 'THEM') d.tt = 'CHO_KT'; }
+    else { if (d.yc.loai === 'XOA') DS = DS.filter((x) => x !== d); else { if (d.yc.moi) Object.assign(d, d.yc.moi); d.tt = 'DA_DUYET'; d.luc = '15/11/2026'; delete d.yc; } }
+    S.hop = null; ve(); return;
+  }
+  if (t.hasAttribute('data-khong-duyet')) {
+    const d = DS.find((x) => x.id === S.dong);
+    if (d.yc.loai === 'THEM') { d.tt = 'KHONG_DUYET'; d.luc = '15/11/2026'; }
+    delete d.yc; S.hop = null; ve(); return;
+  }
+});
+document.addEventListener('input', (e) => {
+  const m = { 'f-dc': 'dc', 'f-ten': 'ten', 'f-sdt': 'sdt' }[e.target.id];
+  if (m) { S.form[m] = e.target.value; S.nhap = e.target.id; ve(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.hop) { S.hop = null; ve(); } });
+document.querySelectorAll('[data-dat-lai]').forEach((b) => b.addEventListener('click', () => { DS = JSON.parse(JSON.stringify(DS0)); ve(); }));
+ve();
+</script>

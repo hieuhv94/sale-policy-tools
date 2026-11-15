@@ -66,6 +66,8 @@ export const khachHangCua = (
     | 'kh_chuc_danh_dai_dien_snap'
     | 'kh_dien_thoai_snap'
     | 'kh_cong_no_snap'
+    | 'kh_nguoi_phu_trach_snap'
+    | 'kh_co_so_y_te_snap'
   >,
   song: CustomerFull,
 ): CustomerFull =>
@@ -97,6 +99,10 @@ export const khachHangCua = (
         ownerTitle: p.kh_chuc_danh_dai_dien_snap,
         phone: p.kh_dien_thoai_snap,
         debt: p.kh_cong_no_snap ?? song.debt,
+        // `0297` — KHÔNG rơi về `song` (cùng lẽ hai ô địa chỉ `0182`): hồ sơ gửi trước bản này
+        // không chụp hai ô ấy, và đọc sống là trộn dữ liệu hôm nay vào khối đã đóng băng.
+        nguoiPhuTrachMaHang: p.kh_nguoi_phu_trach_snap ?? null,
+        coSoYTe: p.kh_co_so_y_te_snap ?? null,
       };
 
 /**

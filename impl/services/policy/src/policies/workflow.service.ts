@@ -68,6 +68,9 @@ export const ANH_CHUP_KHACH: ReadonlyArray<readonly [string, (c: CustomerInfo) =
   ['kh_chuc_danh_dai_dien_snap', (c) => c.ownerTitle ?? null],
   ['kh_dien_thoai_snap', (c) => c.phone ?? null],
   ['kh_cong_no_snap', (c) => c.debt ?? null],
+  // `0297` — hai ô in trên dòng *Tên khách hàng* của tờ CSBH.
+  ['kh_nguoi_phu_trach_snap', (c) => c.nguoiPhuTrachMaHang ?? null],
+  ['kh_co_so_y_te_snap', (c) => c.coSoYTe ?? null],
 ];
 export const COT_ANH_CHUP_KHACH = ANH_CHUP_KHACH.map(([cot]) => cot);
 
@@ -211,7 +214,18 @@ export const phanCongCua = (
  * muc 2.9 đã chọn cho Trưởng bộ phận.
  */
 export const TRUONG_CHAN_LUC_GUI = [
-  'ho_so.ma_so_thue',
+  /*
+   * `0297` (chốt 15/11/2026) — HAI Ô MỚI vào, MÃ SỐ THUẾ ra.
+   *
+   * Dòng *Tên khách hàng* của hai mẫu CSBH đổi thành
+   * `Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố`, và khách
+   * hàng nói thẳng *"không cần MST và địa chỉ nữa"*. Luật `0134` hai chiều: trường in ra mà
+   * có thể rỗng thì chặn; trường thôi in thì thôi chặn (`0171` đã đi đúng đường này cho chức
+   * danh và số điện thoại). MST vẫn BẮT BUỘC lúc lập khách hàng (`0175`) — chỉ thôi chặn ở
+   * đây, nên thứ duy nhất thay đổi là khách cũ trước 05/09 chưa có MST gửi duyệt được.
+   */
+  'ho_so.nguoi_phu_trach_ma_hang',
+  'ho_so.co_so_y_te',
   /*
    * `chuc_danh_dai_dien` và `dien_thoai` ĐÃ RA KHỎI DANH SÁCH (`0171`, chốt
    * 31/08), và lý do là một luật chứ không phải một ý thích.
@@ -234,25 +248,33 @@ export const TRUONG_CHAN_LUC_GUI = [
    * mà chặn. Ô *Thời gian áp dụng* cũng rời khỏi hai mẫu hồ sơ mặc định, nên
    * luật `0134` vẫn được giữ ở cả hai vế.
    *
-   * Còn ĐÚNG MỘT trường chặn. Danh sách một phần tử trông như thừa, nhưng nó là
-   * chỗ `NHOM_TRUONG` của `document` đối chiếu sang — và ca kiểm hai chiều ở
+   * Tới `0296` còn đúng một trường chặn (MST); từ `0297` là hai ô ở đầu danh sách. Danh
+   * sách này là chỗ `NHOM_TRUONG` của `document` đối chiếu sang — và ca kiểm hai chiều ở
    * `policy.test.ts` đọc chính nó.
    */
 ] as const;
 
 /** Nhãn người dùng đọc. Câu báo lỗi KHÔNG được lộ tên trường trong mã (`0088`). */
 const NHAN_CHAN: Record<(typeof TRUONG_CHAN_LUC_GUI)[number], string> = {
-  'ho_so.ma_so_thue': 'Mã số thuế',
+  'ho_so.nguoi_phu_trach_ma_hang': 'Tên người phụ trách mã hàng',
+  'ho_so.co_so_y_te': 'Tên cơ sở y tế',
 };
 
 const rong = (v: unknown): boolean =>
   v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
 
 export function thieuTruongLucGui(
-  kh: { idNumber?: string | null; ownerTitle?: string | null; phone?: string | null },
+  kh: {
+    idNumber?: string | null;
+    ownerTitle?: string | null;
+    phone?: string | null;
+    nguoiPhuTrachMaHang?: string | null;
+    coSoYTe?: string | null;
+  },
 ): void {
   const thieu: string[] = [];
-  if (rong(kh.idNumber)) thieu.push('ho_so.ma_so_thue');
+  if (rong(kh.nguoiPhuTrachMaHang)) thieu.push('ho_so.nguoi_phu_trach_ma_hang');
+  if (rong(kh.coSoYTe)) thieu.push('ho_so.co_so_y_te');
   /*
    * `ownerTitle` và `phone` THÔI BỊ CHẶN (`0171`) — xem `TRUONG_CHAN_LUC_GUI`.
    * Tham số `kh` giữ nguyên hình dạng: `attach`/`detach` và hai chỗ khác đọc

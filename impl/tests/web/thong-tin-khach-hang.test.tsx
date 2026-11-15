@@ -43,6 +43,8 @@ const KHACH = {
   streetWard: 'So 1 Lang Ha, Ba Dinh',
   deliveryAddresses: [],
   ownerName: 'Tran Thi B',
+  nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc',
+  coSoYTe: 'Phòng khám Minh Châu',
   ownerTitle: null,
   idNumber: '0101234567',
   phone: '0912345678',
@@ -135,6 +137,9 @@ describe('`0153` khối thông tin khách hàng', () => {
 
     await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
     expect(nhanTrongKhoi()).toEqual([
+      // `0297` — hai ô mới ĐỨNG ĐẦU: cùng tên khách, chúng là dòng *Tên khách hàng* của tờ CSBH.
+      'Tên cơ sở y tế',
+      'Tên người phụ trách mã hàng',
       'Mã số thuế',
       'Tỉnh/Thành phố',
       'Số nhà, Phường xã',
@@ -145,6 +150,23 @@ describe('`0153` khối thông tin khách hàng', () => {
       'Công nợ',
       'Loại khách hàng',
     ]);
+  });
+
+  it('`0297` hai ô mới hiện giá trị; khách cũ chưa khai thì dấu gạch', async () => {
+    dangNhapLa(TDV_ID, 'TDV');
+    chanMang();
+    mo();
+    await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
+    expect(giaTri('Tên cơ sở y tế')).toBe('Phòng khám Minh Châu');
+    expect(giaTri('Tên người phụ trách mã hàng')).toBe('Nguyễn Văn Phúc');
+
+    cleanup();
+    dangNhapLa(TDV_ID, 'TDV');
+    chanMang({ ...KHACH, nguoiPhuTrachMaHang: null, coSoYTe: null } as unknown as typeof KHACH);
+    mo();
+    await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
+    expect(giaTri('Tên cơ sở y tế')).toBe('—');
+    expect(giaTri('Tên người phụ trách mã hàng')).toBe('—');
   });
 
   it('`0229` chức danh người đại diện hiện đúng câu chữ đã lưu; chưa khai thì dấu gạch', async () => {

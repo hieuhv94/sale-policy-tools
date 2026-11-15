@@ -76,6 +76,7 @@ const makeCustomer = async () => {
       province: 'Hà Nội',
       streetWard: 'Hà Nội',
       ownerName: 'Chu ho',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       ownerTitle: 'Chu ho',
       idNumber: mstDuyNhat(),
       phone: '0900000000',

@@ -142,6 +142,9 @@ export class CustomersController {
        */
       debtTerm: opt(oneOf(...DIEU_KHOAN_NO)),
       debtNote: opt(str(1, 500)),
+      // `0297` — hai ô bắt buộc mới, in trên dòng *Tên khách hàng* của tờ CSBH.
+      nguoiPhuTrachMaHang: str(1, 200),
+      coSoYTe: str(1, 300),
     });
     return this.customers.create(b, me);
   }
@@ -211,6 +214,13 @@ export class CustomersController {
        */
       debtTerm: opt(oneOf(...DIEU_KHOAN_NO)),
       debtNote: opt(str(1, 500)),
+      /*
+       * `0297` — `str(0, …)` chứ không `str(1, …)`, cùng lẽ với `province`: chuỗi rỗng phải
+       * tới được service để thành `CUSTOMER_*_REQUIRED` đi xuống đúng ô, không phải một câu
+       * về độ dài chuỗi.
+       */
+      nguoiPhuTrachMaHang: opt(str(0, 200)),
+      coSoYTe: opt(str(0, 300)),
       tdvUserId: opt(str(36, 36)),
     });
     return this.customers.update(id, b, me);

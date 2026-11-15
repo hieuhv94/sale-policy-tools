@@ -65,6 +65,8 @@ const KHACH: KhachHangDayDu = {
   streetWard: 'So 1 Lang Ha',
   deliveryAddresses: [],
   ownerName: 'Nguyen Van A',
+  nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc',
+  coSoYTe: 'Phòng khám Minh Châu',
   ownerTitle: null,
   // `0175` — mã số thuế BẮT BUỘC, nên `null` ở đây làm nút Lưu xám và mọi ca
   // gửi request bên dưới im lặng không gửi gì.
@@ -565,5 +567,79 @@ describe('`0226` ô mã khách hàng khi SỬA', () => {
     moSua();
     await waitFor(() => expect(screen.getByText(/Chỉ Trình dược viên phụ trách/)).toBeDefined());
     expect(f.mock.calls.some((c) => String(c[0]).includes('/policies/current'))).toBe(false);
+  });
+});
+
+/**
+ * `0297` — hai ô BẮT BUỘC mới: Tên cơ sở y tế, Tên người phụ trách mã hàng.
+ *
+ * Khách cũ trên VPS có hai cột NULL; mở hộp sửa ra là thấy hai ô trống có dấu sao, và nút Lưu xám
+ * tới khi điền — đúng câu *"lần sửa tiếp theo bắt buộc điền"*. Máy chủ chặn cùng luật
+ * (`CUSTOMER_*_REQUIRED`), nên đây là chốt THỨ HAI.
+ */
+describe('`0297` hai ô bắt buộc mới', () => {
+  const nutLuu = () => screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement;
+  const oCoSo = () => screen.getByLabelText(/Tên cơ sở y tế/) as HTMLInputElement;
+  const oPhuTrach = () => screen.getByLabelText(/Tên người phụ trách mã hàng/) as HTMLInputElement;
+  const moCu = () =>
+    dung(
+      <BieuMauKhachHang
+        khach={{ ...KHACH, nguoiPhuTrachMaHang: null, coSoYTe: null }}
+        dong={() => undefined}
+        xong={() => undefined}
+      />,
+    );
+
+  it('hai ô có mặt, mang dấu bắt buộc, đặt sẵn giá trị của khách', () => {
+    chanFetch();
+    moSua();
+    expect(oCoSo().value).toBe('Phòng khám Minh Châu');
+    expect(oPhuTrach().value).toBe('Nguyễn Văn Phúc');
+    // Dấu bắt buộc nằm ở NHÃN (`Truong`), cả dấu sao lẫn chữ cho trình đọc màn hình.
+    for (const o of [oCoSo(), oPhuTrach()]) {
+      expect(o.labels?.[0]?.textContent ?? '', o.id).toContain('(bắt buộc)');
+    }
+  });
+
+  it('hai ô đứng NGAY DƯỚI tên khách hàng — cùng một dòng trên tờ CSBH', () => {
+    chanFetch();
+    moSua();
+    const ten = screen.getByLabelText(/Tên Hộ kinh doanh/);
+    const tinh = screen.getByLabelText(/Tỉnh\/Thành phố/);
+    const truoc = (a: Element, b: Element) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(truoc(ten, oCoSo())).toBe(true);
+    expect(truoc(oCoSo(), oPhuTrach())).toBe(true);
+    expect(truoc(oPhuTrach(), tinh)).toBe(true);
+  });
+
+  it('khách CŨ chưa khai: hai ô trống và nút Lưu XÁM', () => {
+    chanFetch();
+    moCu();
+    expect(oCoSo().value).toBe('');
+    expect(oPhuTrach().value).toBe('');
+    expect(nutLuu().disabled).toBe(true);
+  });
+
+  it('điền MỘT ô vẫn xám; đủ hai ô thì lưu được và thân request mang cả hai (đã cắt khoảng trắng)', async () => {
+    const nguoi = userEvent.setup();
+    const f = chanFetch();
+    moCu();
+    await nguoi.type(oCoSo(), '  Nhà thuốc Tâm ');
+    expect(nutLuu().disabled).toBe(true);
+    await nguoi.type(oPhuTrach(), 'Lê Thị Tâm');
+    expect(nutLuu().disabled).toBe(false);
+    await nguoi.click(nutLuu());
+    await waitFor(() => expect(thanDaGui(f)).toBeDefined());
+    expect(thanDaGui(f).coSoYTe).toBe('Nhà thuốc Tâm');
+    expect(thanDaGui(f).nguoiPhuTrachMaHang).toBe('Lê Thị Tâm');
+  });
+
+  it('xoá trắng một ô của khách đã đủ thì nút Lưu xám', async () => {
+    const nguoi = userEvent.setup();
+    chanFetch();
+    moSua();
+    await nguoi.clear(oPhuTrach());
+    expect(nutLuu().disabled).toBe(true);
   });
 });

@@ -149,6 +149,8 @@ describe('thiếu trường bắt buộc thì không gửi được', () => {
     streetWard: '12 Ly Thuong Kiet',
     idNumber: '0101234567',
     ownerName: 'Nguyen Van A',
+    nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc',
+    coSoYTe: 'Phòng khám Minh Châu',
   };
 
   it('điền đủ thì không thiếu gì', () => {

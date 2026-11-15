@@ -976,12 +976,24 @@ type CoId = { id: string };
  * dùng cho dữ liệu cũ — chỉ khác là ở đây dữ liệu do chính bộ nạp viết ra nên
  * nó luôn khớp.
  */
+/**
+ * `0297` — hai ô bắt buộc mới. Người phụ trách mã hàng xoay vòng một danh sách tên; cơ sở y tế
+ * lấy theo loại khách (nhà thuốc tự là cơ sở; công ty phân phối ghi phòng khám đầu mối;
+ * bệnh viện/trung tâm là chính nó) — đủ để tờ CSBH bày ra dòng tên đầy đủ.
+ */
+const NGUOI_PHU_TRACH = ['Nguyễn Văn Phúc', 'Lê Thị Thanh Tâm', 'Phạm Quốc Bảo', 'Đỗ Thị Hương', 'Vũ Đức Thịnh'];
+const haiOMoi = (k: (typeof KHACH)[number], i: number) => ({
+  nguoiPhuTrachMaHang: NGUOI_PHU_TRACH[i % NGUOI_PHU_TRACH.length]!,
+  coSoYTe: k.customerType === 2 ? `Phòng khám Đa khoa ${k.name.replace(/^Công ty (TNHH|CP) ?/, '')}` : k.name,
+});
+
 const thanKhach = (k: (typeof KHACH)[number]) => {
   const [dau, ...con] = k.registeredAddresses;
   const i = (dau ?? '').lastIndexOf(',');
   const { registeredAddresses: _bo, ...con_lai } = k;
   return {
     ...con_lai,
+    ...haiOMoi(k, KHACH.indexOf(k)),
     province: i < 0 ? '' : (dau ?? '').slice(i + 1).trim(),
     streetWard: i < 0 ? (dau ?? '') : (dau ?? '').slice(0, i).trim(),
     deliveryAddresses: [...con, ...(k.deliveryAddresses ?? [])],

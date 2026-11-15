@@ -52,6 +52,9 @@ export type KhachHangDayDu = {
   ownerTitle: string | null;
   phone: string | null;
   idNumber: string | null;
+  /** `0297` — `null` ở khách lập trước 15/11/2026; biểu mẫu buộc điền ở lượt sửa kế tiếp. */
+  nguoiPhuTrachMaHang: string | null;
+  coSoYTe: string | null;
   /** Câu chữ đã dựng xong — chỉ để hiện, không sửa qua ô này (`0138`). */
   debt: string;
   debtTerm: string;
@@ -84,6 +87,8 @@ type Gia = {
   idNumber: string;
   debtTerm: string;
   debtNote: string;
+  nguoiPhuTrachMaHang: string;
+  coSoYTe: string;
 };
 
 const rong: Gia = {
@@ -100,6 +105,8 @@ const rong: Gia = {
   idNumber: '',
   debtTerm: 'SAU_NHAN_HANG',
   debtNote: '',
+  nguoiPhuTrachMaHang: '',
+  coSoYTe: '',
 };
 
 const tuDto = (k: KhachHangDayDu): Gia => ({
@@ -127,6 +134,8 @@ const tuDto = (k: KhachHangDayDu): Gia => ({
   idNumber: k.idNumber ?? '',
   debtTerm: k.debtTerm,
   debtNote: k.debtNote ?? '',
+  nguoiPhuTrachMaHang: k.nguoiPhuTrachMaHang ?? '',
+  coSoYTe: k.coSoYTe ?? '',
 });
 
 /**
@@ -361,6 +370,9 @@ export function BieuMauKhachHang({
         // `sach()` bỏ ô trống và cắt khoảng trắng — đúng một chỗ, ở lượt gửi.
         deliveryAddresses: sach(g.deliveryAddresses),
         ownerName: g.ownerName.trim(),
+        // `0297` — gửi ở MỌI lượt: hai ô bắt buộc, cả lượt lập lẫn lượt sửa.
+        nguoiPhuTrachMaHang: g.nguoiPhuTrachMaHang.trim(),
+        coSoYTe: g.coSoYTe.trim(),
         ...opt('ownerTitle', coGiaTri(gopChucDanh(g.ownerTitleChon, g.ownerTitleKhac))),
         ...opt('phone', coGiaTri(g.phone)),
         // MÃ SỐ THUẾ gửi ở MỌI lượt từ `0175` — nó thôi là ô tuỳ chọn.
@@ -422,6 +434,8 @@ export function BieuMauKhachHang({
     // là bắt người dùng đi một vòng thừa cho một câu trả lời đã có sẵn.
     trungMst === null &&
     g.ownerName.trim() !== '' &&
+    g.nguoiPhuTrachMaHang.trim() !== '' &&
+    g.coSoYTe.trim() !== '' &&
     // Chọn *Khác* mà chưa gõ gì thì nút Lưu xám (`0138`) — máy chủ cũng chặn,
     // nhưng bắt người dùng bấm Lưu mới biết là bắt họ đi một vòng thừa.
     (g.debtTerm !== 'KHAC' || g.debtNote.trim() !== '') &&
@@ -526,6 +540,32 @@ export function BieuMauKhachHang({
         <Truong id="kh-ten" nhan="Tên Hộ kinh doanh/Tên Công ty" bắtBuộc>
           {(p) => (
             <input {...p} className="o-nhap" value={g.name} onChange={(e) => sua({ name: e.target.value })} />
+          )}
+        </Truong>
+        {/*
+          HAI Ô BẮT BUỘC MỚI (`0297`, chốt 15/11/2026) — đứng ngay dưới tên vì cả ba đi chung một
+          dòng trên tờ CSBH: `Tên (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố`.
+          Khách cũ chưa khai mở hộp này ra là thấy hai ô trống có dấu sao, và nút Lưu xám tới
+          khi điền — đúng câu *"lần sửa tiếp theo bắt buộc điền"*.
+        */}
+        <Truong id="kh-co-so-y-te" nhan="Tên cơ sở y tế" bắtBuộc>
+          {(p) => (
+            <input
+              {...p}
+              className="o-nhap"
+              value={g.coSoYTe}
+              onChange={(e) => sua({ coSoYTe: e.target.value })}
+            />
+          )}
+        </Truong>
+        <Truong id="kh-phu-trach-ma-hang" nhan="Tên người phụ trách mã hàng" bắtBuộc>
+          {(p) => (
+            <input
+              {...p}
+              className="o-nhap"
+              value={g.nguoiPhuTrachMaHang}
+              onChange={(e) => sua({ nguoiPhuTrachMaHang: e.target.value })}
+            />
           )}
         </Truong>
         {/*

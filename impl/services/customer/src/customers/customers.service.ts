@@ -66,6 +66,15 @@ export type CustomerInput = {
    */
   debtTerm?: DieuKhoanNo | undefined;
   debtNote?: string | undefined;
+  /**
+   * Hai ô BẮT BUỘC từ `0297` (chốt 15/11/2026) — in trên dòng *Tên khách hàng* của tờ CSBH.
+   *
+   * Bắt buộc ở lượt LẬP (controller `str(1, …)`) và ở MỌI lượt sửa thông tin của TDV
+   * (`assertHaiOMoi` — khách cũ chưa khai bị buộc điền ở lần sửa kế tiếp). Cột ở CSDL vẫn
+   * NULL được: khách lập trước bản này chưa ai khai.
+   */
+  nguoiPhuTrachMaHang: string;
+  coSoYTe: string;
 };
 
 type Row = {
@@ -84,6 +93,8 @@ type Row = {
   phone: string | null;
   debt_term: string;
   debt_note: string | null;
+  nguoi_phu_trach_ma_hang: string | null;
+  co_so_y_te: string | null;
   tdv_user_id: string;
   /** `0034` — ngừng hợp tác thì khách biến khỏi ô chọn lúc lập hồ sơ. */
   status: string;
@@ -299,8 +310,9 @@ export class CustomersService {
              (code, name, id_number, customer_type,
               owner_name, owner_title, owner_id_number, phone, debt_term, debt_note,
               province, street_ward,
-              tdv_user_id, created_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13)
+              tdv_user_id, created_by,
+              nguoi_phu_trach_ma_hang, co_so_y_te)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$14,$15)
            RETURNING *`,
           [
             input.code,
@@ -318,6 +330,8 @@ export class CustomersService {
             input.streetWard.trim(),
             // TDV phụ trách mặc định là người tạo (CUST-01).
             me.id,
+            input.nguoiPhuTrachMaHang.trim(),
+            input.coSoYTe.trim(),
           ],
         )
         .catch((e: unknown) => {
@@ -444,7 +458,10 @@ export class CustomersService {
      * kiểm dữ liệu vào trả khoá vắng mặt dưới dạng `undefined`.
      */
     const suaThongTin = Object.entries(patch).some(([k, v]) => k !== 'tdvUserId' && v !== undefined);
-    if (suaThongTin) this.assertChinhTdv(cur, me);
+    if (suaThongTin) {
+      this.assertChinhTdv(cur, me);
+      this.assertHaiOMoi(patch, cur);
+    }
 
     // TRỪ CHÍNH MÌNH: lượt sửa nào cũng gửi lại mã số thuế đang có, và không trừ
     // ra thì không khách hàng nào sửa được gì nữa.
@@ -552,6 +569,9 @@ export class CustomersService {
             street_ward        = coalesce($13, street_ward),
             -- 0226: ma khach hang sua duoc (chi TDV phu trach, kiem o tren).
             code               = coalesce($14, code),
+            -- 0297: hai o bat buoc moi; rong da bi chan o assertHaiOMoi.
+            nguoi_phu_trach_ma_hang = coalesce($15, nguoi_phu_trach_ma_hang),
+            co_so_y_te         = coalesce($16, co_so_y_te),
             -- debt_note KHONG dung coalesce (0138). Doi tu *Khac* sang phuong an
             -- 1 hay 2 thi phan go tay phai BIEN MAT; coalesce giu no lai, va no
             -- nam im trong CSDL cho toi ngay ai do doi nguoc ve *Khac* va thay
@@ -583,6 +603,8 @@ export class CustomersService {
           tinhThanh ?? null,
           patch.streetWard?.trim() ?? null,
           doiMa ? maMoi : null,
+          patch.nguoiPhuTrachMaHang?.trim() ?? null,
+          patch.coSoYTe?.trim() ?? null,
         ],
       ).catch((e: unknown) => {
         // Đối chiếu TÊN chỉ mục, không chỉ mã lỗi: dòng khách hàng còn chỉ mục
@@ -756,6 +778,38 @@ export class CustomersService {
    * phụ trách, và đó là đúng vai trò hành chính của họ — còn quyết định nghiệp
    * vụ thì thuộc người làm nghiệp vụ.
    */
+  /**
+   * HAI Ô MỚI PHẢI CÓ GIÁ TRỊ SAU LƯỢT SỬA (`0297`).
+   *
+   * Tính trên giá trị SAU khi gộp (gửi lên thắng, vắng mặt thì giữ của CSDL): lượt sửa chỉ đụng
+   * số điện thoại của một khách cũ chưa khai hai ô này cũng bị chặn — đó là chủ ý, khách hàng
+   * chốt *"lần sửa tiếp theo bắt buộc điền"*. Chỉ gọi khi lượt PATCH là sửa thông tin (của TDV),
+   * KHÔNG khi Quản trị chỉ đổi TDV phụ trách: Quản trị không điền được tên người hay tên cơ sở
+   * của khách, và chặn họ là khoá mất lượt bàn giao.
+   *
+   * Hai mã riêng chứ không một, vì câu lỗi đi xuống đúng một ô của biểu mẫu (`field`).
+   */
+  private assertHaiOMoi(
+    patch: { nguoiPhuTrachMaHang?: string | undefined; coSoYTe?: string | undefined },
+    cur: Row,
+  ): void {
+    const sau = (moi: string | undefined, cu: string | null) => (moi ?? cu ?? '').trim();
+    if (sau(patch.nguoiPhuTrachMaHang, cur.nguoi_phu_trach_ma_hang) === '') {
+      throw new BadRequestException({
+        code: 'CUSTOMER_NGUOI_PHU_TRACH_REQUIRED',
+        message: 'Nhập tên người phụ trách mã hàng.',
+        field: 'nguoiPhuTrachMaHang',
+      });
+    }
+    if (sau(patch.coSoYTe, cur.co_so_y_te) === '') {
+      throw new BadRequestException({
+        code: 'CUSTOMER_CO_SO_Y_TE_REQUIRED',
+        message: 'Nhập tên cơ sở y tế.',
+        field: 'coSoYTe',
+      });
+    }
+  }
+
   private assertChinhTdv(cur: Row, me: AuthUser): void {
     if (cur.tdv_user_id !== me.id) {
       throw new ForbiddenException({
@@ -982,5 +1036,8 @@ const toDto = (r: Row) => ({
    * cũ `debt` cũng vì thế: nó là khoá mà `ho_so.cong_no` vẫn đang đọc.
    */
   debt: cauNo(r.debt_term, r.debt_note),
+  // `0297` — `null` ở khách lập trước 15/11/2026; màn hình hiện dấu gạch.
+  nguoiPhuTrachMaHang: r.nguoi_phu_trach_ma_hang,
+  coSoYTe: r.co_so_y_te,
   tdvUserId: r.tdv_user_id,
 });

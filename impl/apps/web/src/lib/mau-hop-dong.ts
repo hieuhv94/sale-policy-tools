@@ -249,6 +249,9 @@ export const NHAN_KHOA: Record<string, string> = {
   'ho_so.chuc_danh_dai_dien': 'Chức danh người đại diện',
   'ho_so.dien_thoai': 'Số điện thoại',
   'ho_so.cong_no': 'Công nợ',
+  // `0297` — dòng *Tên khách hàng* mới của tờ CSBH.
+  'ho_so.nguoi_phu_trach_ma_hang': 'Tên người phụ trách mã hàng',
+  'ho_so.co_so_y_te': 'Tên cơ sở y tế',
 
   'ho_so.nguoi_de_nghi': 'Người đề nghị',
   'ho_so.truong_bo_phan': 'Trưởng bộ phận',

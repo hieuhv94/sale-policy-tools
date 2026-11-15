@@ -43,6 +43,8 @@ const KHACH = {
   streetWard: 'Hà Nội',
   deliveryAddresses: [],
   ownerName: 'Chu ho',
+  nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc',
+  coSoYTe: 'Phòng khám Minh Châu',
   ownerTitle: null,
   idNumber: null,
   debt: '0',

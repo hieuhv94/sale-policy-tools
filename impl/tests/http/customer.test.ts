@@ -58,6 +58,7 @@ const base = (over: Record<string, unknown> = {}) => ({
   streetWard: 'So 1 Lang Ha',
   idNumber: mstDuyNhat(),
   ownerName: 'Nguyen Van A',
+  nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
   ...over, phone: '0900000000' });
 
 const cleanup = () =>

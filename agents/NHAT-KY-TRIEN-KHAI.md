@@ -22893,3 +22893,43 @@ Khách hàng xem `0295` trên demo (15/11): tên từng nhóm (*Thời gian* · 
 - `make test` đầy đủ không chạy (demo bật; không đụng máy chủ). Typecheck xanh.
 
 **1388/1388 xanh.**
+
+## P344 — `0297`: hai ô bắt buộc mới của khách hàng, dòng *Tên khách hàng* mới trên tờ CSBH
+
+Chặng 1/7 của tính năng *Thông tin giao hàng* (kế hoạch: `agents/KE-HOACH-GIAO-HANG.md`, mockup đã duyệt
+https://claude.ai/artifact/JxSfnyqTkMNWqbfkjZinQ9). Khách hàng chốt 15/11/2026: thêm *Tên người phụ trách mã hàng* và
+*Tên cơ sở y tế* (bắt buộc); hai mẫu CSBH mặc định in *Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) -
+Tỉnh/Thành phố*, *"không cần MST và địa chỉ nữa"*; hợp đồng giữ dòng bên mua cũ.
+
+- **Cột NULL được** (`0138_khach_hang_co_so_y_te.sql`): khách đang có trên VPS chưa ai khai, hệ thống không bịa được tên
+  người. Bắt buộc là luật tầng ứng dụng: lập khách `str(1, …)`; sửa khách thì `assertHaiOMoi` tính trên giá trị SAU khi
+  gộp (gửi lên thắng, vắng mặt thì giữ của CSDL), nên lượt sửa chỉ đụng số điện thoại của khách cũ cũng bị chặn — đúng
+  *"lần sửa tiếp theo bắt buộc điền"*. Chỉ gọi khi lượt `PATCH` là sửa thông tin (`suaThongTin`); **Quản trị chỉ đổi TDV
+  không bị chặn** — họ không điền được tên người của khách, chặn là khoá mất lượt bàn giao.
+- **`opt()` coi `''` là VẮNG MẶT** (`http-kit`): gửi chuỗi rỗng qua API là giữ nguyên, không xoá được. Chú thích ở
+  controller nói `str(0, …)` *"để chuỗi rỗng tới được service"* — chỉ đúng với chuỗi TOÀN KHOẢNG TRẮNG (`str` cắt thành
+  `''` SAU khi `opt` đã cho qua). Ca kiểm ghi cả hai vế; bản đầu của ca kiểm đoán sai vế thứ nhất.
+- **MST thôi chặn gửi duyệt** — tôi tự quyết, theo luật `0134` hai chiều (trường chặn phải được in; thôi in thì thôi
+  chặn — đúng đường `0171`). MST vẫn bắt buộc lúc LẬP khách (`0175`), nên chỉ khách cũ trước 05/09 bị ảnh hưởng. Danh sách
+  chặn giờ là hai ô mới, câu lỗi kể đúng thứ tự trên tờ giấy.
+- **Đóng băng**: `kh_nguoi_phu_trach_snap`/`kh_co_so_y_te_snap` vào `ANH_CHUP_KHACH`, nên tự xoá khi trả về TDV (`0224`).
+  `khachHangCua` (document) **không rơi về đọc sống** — hồ sơ gửi trước bản này in ra hai chỗ trống trong ngoặc, đúng lẽ
+  `0182`. `internal.controller` của cả `customer` lẫn `policy` thêm cột (bẫy `0128` lần thứ năm — có ca kiểm riêng).
+- **Mẫu**: `templates/default/ho-so-{day-du,rut-gon}.docx` sửa đúng một `<w:t>` (dòng năm phần → bốn phần), qua
+  container `-u 0` (thư mục `root:root`). Ô RỜI chứ không một khoá dựng sẵn: một đoạn văn mang được nhiều ô trống xen chữ.
+  **Trên hệ đang chạy các mẫu đã nạp vào CSDL KHÔNG đổi** (bộ nạp idempotent theo `(kind, name)`) — việc thay mẫu trên
+  VPS để P347 làm một lượt cùng dòng *Thông tin giao hàng*, tránh đổi tên mẫu hai lần.
+- Ca `0120` (migration dọn ảnh chụp) so tập cột với `ANH_CHUP_KHACH` → đỏ vì hai cột mới SAU nó. Migration đã áp không sửa
+  được và cũng không cần (cột chưa tồn tại lúc ấy); khai `SAU_0120` tường minh.
+- **Lỗi có sẵn, sửa kèm**: bốn ca dọn dữ liệu của `sla.test.ts` đỏ với `fetch failed` — lượt dọn gọi `document` dọn tệp
+  bình luận, `document` hỏi `policy`, mà tệp kiểm dựng `policy` KHÔNG nghe cổng. Xanh tới P343 chỉ vì CSDL kiểm chưa có
+  tệp bình luận nào quá 24 giờ; tệp của các lượt chạy trước vừa tới tuổi ấy. Giờ `policy.listen(0)` + `POLICY_URL`.
+
+**Phá lại** — ba lượt, đỏ đúng tầng: bỏ `assertHaiOMoi` + bỏ một trường ở `internal.controller` → 4 đỏ
+(`khach-hang-hai-o`); bỏ hai cột khỏi `ANH_CHUP_KHACH` + bỏ một phép chặn → 4 đỏ (ba ca `0297` của `policy` + ca
+`information_schema` của `0224`); bỏ hai điều kiện ở nút Lưu → 3 đỏ (`tests/web`). Ca mẫu in đỏ ở lượt `make test` đầu
+khi bản cũ của `bo-mau` còn ghim dòng năm phần — tức nó đọc đúng nội dung tệp.
+
+Tài liệu: YCNV §6.1 + Phụ lục B, HDSD §5 + *Gửi duyệt*, số migration (89) ở `CLAUDE.md` · `KIEN-TRUC` · `02-CHAY-DEMO`.
+
+**3858/3858 xanh.**

@@ -2263,6 +2263,8 @@ describe('`0224` sửa thông tin khách hàng tại trang hồ sơ', () => {
     registeredAddresses: [],
     deliveryAddresses: [],
     ownerName: 'Nguyen Thi Dai Dien',
+    nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc',
+    coSoYTe: 'Phòng khám Minh Châu',
     ownerTitle: 'Giám đốc',
     phone: '0912345678',
     idNumber: '0101234567',

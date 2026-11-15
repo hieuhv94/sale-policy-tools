@@ -99,6 +99,9 @@ export type PolicyFull = {
   kh_nguoi_dai_dien_snap: string | null;
   kh_chuc_danh_dai_dien_snap: string | null;
   kh_dien_thoai_snap: string | null;
+  /** `0297` — tuỳ chọn: `policy` cũ hơn `document` không gửi hai cột này. */
+  kh_nguoi_phu_trach_snap?: string | null;
+  kh_co_so_y_te_snap?: string | null;
   kh_cong_no_snap: string | null;
   nguoi_de_nghi_snap: string | null;
   tbp_ky_ten_snap: string | null;
@@ -123,6 +126,9 @@ export type CustomerFull = {
   /** `0128` — in ra bản CSBH, và đóng băng vào hồ sơ lúc gửi duyệt. */
   phone: string | null;
   debt: string;
+  /** `0297` — `null` ở khách lập trước 15/11/2026; `customer` cũ không gửi. */
+  nguoiPhuTrachMaHang?: string | null;
+  coSoYTe?: string | null;
 };
 
 @Injectable()

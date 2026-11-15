@@ -505,6 +505,8 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 |---|---|
 | Mã khách hàng | **Khóa định danh.** Kế toán cấp bên ngoài phần mềm; hệ thống chặn trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu). **Sửa được** `sửa 28/09`: chỉ TDV phụ trách, chỉ khi khách **chưa có CSBH đang có hiệu lực**; mã cũ dùng lại được |
 | Tên khách hàng / hộ kinh doanh / công ty | Nhập tay, dùng tra cứu và lọc |
+| **Tên cơ sở y tế** `mới 15/11` | **Bắt buộc.** In trong dòng *Tên khách hàng* của tờ CSBH. Khách lập trước 15/11 chưa có thì hiện `—`, **lần sửa kế tiếp bắt buộc điền**, và **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền. Đóng băng vào hồ sơ lúc gửi duyệt |
+| **Tên người phụ trách mã hàng** `mới 15/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
 | CCCD / Mã số thuế | Kiểm tra định dạng, cảnh báo trùng, dùng lọc |
 | Loại khách hàng | Loại 1: HKD của KH · Loại 2: HKD cộng tác · Loại 3: HKD/công ty là điểm bán hoặc cơ sở y tế. **Sửa được sau khi lưu** `sửa 15/08` — xem dưới bảng |
 | Địa chỉ đăng ký / Nơi nhận hàng | Cho phép khác nhau; hiển thị đúng trên hợp đồng; dùng lọc |
@@ -3931,3 +3933,10 @@ vẫn tìm ra**, và mục khớp đầu từ đứng trước.
 **Bỏ tên nhóm tiêu chí trên bộ lọc** (15/11) — khách hàng: tên từng nhóm (*Thời gian* · *Khách hàng* · *Sản phẩm*
 · *Xử lý*) *"không cần thiết"* · giữ nguyên bốn hàng và thứ tự ô đã duyệt 14/11, chỉ bỏ chữ; giữa hai hàng còn một
 đường kẻ mảnh · tên nhóm chỉ còn cho trình đọc màn hình.
+
+**Hai ô bắt buộc mới của khách hàng; dòng Tên khách hàng trên tờ CSBH đổi** (15/11) — khách hàng thêm *Tên
+người phụ trách mã hàng* và *Tên cơ sở y tế* (bắt buộc) · dòng *Tên khách hàng* của hai mẫu CSBH mặc định (đầy đủ,
+rút gọn) thành *Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố*, *"không cần MST và địa
+chỉ nữa"* · khách cũ chưa khai: lần sửa kế tiếp bắt buộc điền, hồ sơ CSBH không gửi duyệt được tới khi khai · hai ô
+**chặn gửi duyệt**, còn **Mã số thuế THÔI chặn** (luật *trường chặn phải được in* — MST rời tờ CSBH; vẫn bắt buộc
+lúc lập khách) · Quản trị đổi TDV phụ trách không bị chặn bởi hai ô này · hợp đồng giữ dòng bên mua cũ.

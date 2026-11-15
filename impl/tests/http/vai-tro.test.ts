@@ -94,6 +94,7 @@ const lapVaGui = async (): Promise<{ id: string; code: string }> => {
       province: 'Hà Nội',
       streetWard: 'Hà Nội',
       ownerName: 'Chu ho',
+      nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
@@ -614,6 +615,7 @@ describe('`0032` vô hiệu hoá tài khoản và chuyển giao hồ sơ', () =>
         province: 'Hà Nội',
       streetWard: 'Hà Nội',
         ownerName: 'Chu ho',
+        nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
         // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
         // của bộ test phải giống khách hàng thật.
         ownerTitle: 'Chu ho',
