@@ -23080,3 +23080,34 @@ Chặng 6/7. CHỈ GIAO DIỆN — đường máy chủ `GET /customers/giao-han
 **Phá lại** — bỏ khối khỏi TDV · bỏ `#giao-hang` khỏi liên kết → 2 đỏ.
 
 Demo bật nên `make test` đầy đủ không chạy; chặng không đụng máy chủ. **`tests/web` 1424/1424 xanh**, typecheck xanh.
+
+## P350 — `0303`: nâng cấp VPS có ca kiểm migration, diễn tập trên dữ liệu thật, dữ liệu demo, hướng dẫn + ảnh
+
+Chặng 7/7 — tính năng *Thông tin giao hàng* XONG.
+
+- **Điểm xuất phát đúng là `0136`, không phải `0137`**: bản `1.5.1` (commit P341) dừng ở `0136`; `0137` (P342, bộ
+  lọc tỉnh) chưa đóng gói nên đi CÙNG lượt nâng cấp này. Bản đầu của ca kiểm cắt ở `0138` và sẽ xanh mà không bao
+  giờ chạy `0137` trên dữ liệu cũ — đọc `git diff 7c7fdc9 HEAD -- db/migrations` mới thấy.
+- **Ca kiểm `tests/db/nang-cap-giao-hang.test.ts`**: CSDL RIÊNG dựng bằng `scripts/migrate.sh` với thư mục chỉ chứa
+  migration của `1.5.1`; nạp khách 0/1/2 địa chỉ giao hàng, hồ sơ đã chụp nơi nhận hàng, ba mẫu mặc định do hệ thống
+  nạp và hai mẫu Quản trị (một cái tên gần trùng); bảng kê `chuyen-may.sh ban-ke` trước/sau. Đòi: áp ĐÚNG bốn
+  migration; chỉ sáu bảng đã chốt đổi (`cus.customer`, `cus.customer_address`, `pol.policy`, `doc.contract_template`,
+  `rpt.policy_row`, `sys.schema_migration`), hai bảng mới rỗng, mọi bảng + sequence khác khớp từng byte; ảnh chụp hồ
+  sơ cũ giữ nguyên; đúng hai mẫu CSBH mặc định do hệ thống nạp bị vô hiệu; chạy lần hai không đổi gì. Phá lại (bỏ
+  lệnh xoá địa chỉ cũ · vô hiệu nhầm mẫu Quản trị) → 2 đỏ.
+- **Diễn tập trên dữ liệu thật** (`git worktree` ở `7c7fdc9` → `make demo` + `make demo-mau` bản `1.5.1`: 38 khách, 6
+  địa chỉ giao hàng, 117 hồ sơ, 3 mẫu → bảng kê → `migrate` của bản mới → bảng kê → dựng lại service KHÔNG xoá CSDL):
+  migrate **21 giây**, áp `0137`–`0140`; bảng kê lệch ĐÚNG sáu bảng trên (+2 bảng mới rỗng), 64 bảng còn lại khớp.
+  Sau khi dựng: hai mẫu tên mới được nạp, hai bản cũ vô hiệu, hợp đồng nguyên; hồ sơ `CSBH-2026-000003` vẫn bày ba
+  nơi nhận hàng cũ; khách cũ có hai ô mới rỗng và lượt sửa số điện thoại bị chặn `CUSTOMER_NGUOI_PHU_TRACH_REQUIRED`.
+  Chưa chạy `./csbh cap-nhat` thật (cần đẩy ảnh lên registry) — đường ấy không đổi ở tính năng này.
+- **Bộ nạp demo** (`napGiaoHang`): mọi khách mẫu có thông tin giao hàng ĐÃ DUYỆT đi qua đúng luồng API (gửi → TBP →
+  Kế toán), chạy TRƯỚC khi lập hồ sơ để hồ sơ gửi duyệt chụp được nơi nhận hàng; `KH-0001` bày đủ trạng thái (đề
+  xuất sửa chờ KT, đề xuất xoá chờ TBP, thêm mới chờ TBP, không duyệt). `make demo-mau`: 44 thông tin giao hàng.
+  Thân lập khách thôi gửi `deliveryAddresses`.
+- **Hướng dẫn trong ứng dụng**: TDV (hai ô mới, thêm/gửi duyệt, sửa/xoá/gửi lại), TBP và Kế toán (duyệt), ba khối
+  *Tổng quan*; **4 ảnh mới** chụp trên `make demo-mau` bản mới bằng Chrome không giao diện + CDP, 1440×900 như ảnh cũ.
+- Tài liệu: `04-TRIEN-KHAI` mục *Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT* (năm điều xảy ra + ai làm gì),
+  HDSD (từ P344–P349). **`VERSION` CHƯA nâng** — chờ người dùng quyết đóng gói.
+
+**4043/4043 xanh.**

@@ -378,6 +378,25 @@ hiện đúng một cột — cái tên — nên hai mẫu trùng tên là hai d
 phân biệt được. Hệ quả khi sửa một mẫu: tải bản mới lên phải đặt **tên khác**,
 rồi vô hiệu hoá bản cũ; tên cũ không dùng lại được.
 
+### Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT `mới 15/11`
+
+Bốn migration chưa có trên máy chạy `1.5.1`: `0137` (bộ lọc tỉnh), `0138` (hai ô khách hàng mới), `0139`
+(thông tin giao hàng), `0140` (thay hai mẫu CSBH mặc định). Đi bằng `./csbh cap-nhat` như mọi bản. **Không
+có bước dừng** — không migration nào chặn trên dữ liệu cũ.
+
+| Điều xảy ra | Ai làm gì sau đó |
+| --- | --- |
+| **Mọi địa chỉ giao hàng nhập theo cách cũ bị XOÁ** (chưa từng qua duyệt, không có người nhận) | Trình dược viên khai lại từng thông tin giao hàng ở trang khách hàng và gửi duyệt. Báo trước cho họ |
+| Hồ sơ CSBH **đã gửi duyệt** giữ nguyên nơi nhận hàng lúc gửi | Không ai làm gì. Hồ sơ gửi SAU nâng cấp mà khách chưa có thông tin giao hàng đã duyệt thì dòng *Thông tin giao hàng* trên tờ CSBH để trống |
+| Khách hàng cũ chưa có *Tên cơ sở y tế* và *Tên người phụ trách mã hàng* | Trình dược viên điền ở lần sửa kế tiếp; **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền |
+| Hai mẫu CSBH mặc định đổi tên (thêm *11/2026*), hai bản tên cũ bị vô hiệu hoá | Không ai làm gì — `document` nạp bản mới khi khởi động. Mẫu Quản trị tự tải lên giữ nguyên, nhưng **không** có dòng *Thông tin giao hàng*: muốn thì tải mẫu mặc định mới về sửa |
+| **`lui-lai` không dùng được** sau bản này (đã có migration mới) | Muốn quay lại thì phục hồi bản sao lưu mà `cap-nhat` tạo ngay trước khi nâng cấp |
+
+Ca kiểm `tests/db/nang-cap-giao-hang.test.ts` dựng CSDL ở đúng lược đồ `1.5.1`, nạp dữ liệu, chạy migration và
+đòi bảng kê (số dòng + md5 mọi bảng) chỉ đổi ở đúng năm bảng trên.
+
+---
+
 ### Nâng cấp lên bản MỘT HỒ SƠ ĐANG XỬ LÝ MỖI KHÁCH HÀNG `mới 26/09`
 
 **Bước migration `0119` DỪNG LẠI nếu còn khách hàng đang có nhiều hơn một hồ sơ

@@ -135,6 +135,7 @@ const TDV: HuongDanVaiTro = {
   ],
   ngayLamViec: [
     'Mở Tổng quan và đọc khối “Việc của tôi”: hồ sơ Nháp dở dang và hồ sơ bị trả về nằm ở đây.',
+    'Đọc khối “Việc của tôi — Thông tin giao hàng”: thông tin giao hàng đang chờ duyệt, và cái bị không duyệt cần bạn sửa-gửi lại hoặc xoá.',
     'Sửa các hồ sơ bị trả về theo lý do, rồi gửi lại.',
     'Có khách hàng mới thì lập khách hàng trước, rồi mới lập hồ sơ CSBH cho họ.',
     'Thêm từng dòng sản phẩm vào hồ sơ Nháp, rà tỷ lệ chiết khấu từng dòng, rồi gửi duyệt.',
@@ -149,6 +150,7 @@ const TDV: HuongDanVaiTro = {
       khoi: [
         'Dải thẻ đếm hồ sơ: Yêu cầu chỉnh sửa, Sắp quá hạn, Quá hạn, Đang chờ, Đang có hiệu lực.',
         'Việc của tôi: hồ sơ đang chờ chính bạn, hạn gần nhất đứng trước.',
+        'Việc của tôi — Thông tin giao hàng: thông tin giao hàng đang chờ bạn (hoặc của khách bạn phụ trách đang chờ duyệt, bị không duyệt), tách riêng khỏi hồ sơ CSBH.',
         'Yêu cầu cập nhật: hồ sơ có số liệu lệch so với danh mục hiện tại.',
       ],
       chiTiet: true,
@@ -189,8 +191,8 @@ const TDV: HuongDanVaiTro = {
       mucDich: 'Lập và giữ thông tin khách hàng. Phải có khách hàng thì mới lập được hồ sơ CSBH cho họ.',
       khoi: [
         'Danh sách khách hàng do bạn phụ trách, tìm theo tên, địa chỉ hoặc mã số thuế.',
-        'Thông tin chung: Mã số thuế, địa chỉ, người đại diện, chức danh, điện thoại, công nợ, loại khách hàng.',
-        'Địa chỉ giao hàng: khách có thể có nhiều địa chỉ.',
+        'Thông tin chung: Tên cơ sở y tế, Tên người phụ trách mã hàng, Mã số thuế, địa chỉ, người đại diện, chức danh, điện thoại, công nợ, loại khách hàng.',
+        'Thông tin giao hàng: địa chỉ, người nhận, số điện thoại — mỗi cái phải qua Trưởng bộ phận rồi Kế toán duyệt.',
         'Hồ sơ pháp lý: giấy tờ của khách hàng.',
         'Lịch sử CSBH: các hồ sơ đã lập cho khách hàng này.',
       ],
@@ -199,7 +201,8 @@ const TDV: HuongDanVaiTro = {
         {
           tieuDe: 'Lập khách hàng mới',
           noiDung: [
-            'Vào Khách hàng, bấm nút lập mới rồi điền: mã khách hàng, tên hộ kinh doanh hoặc tên công ty, loại khách hàng, Tỉnh/Thành phố, Số nhà và Phường xã, người đại diện, chức danh, mã số thuế, số điện thoại.',
+            'Vào Khách hàng, bấm nút lập mới rồi điền: mã khách hàng, tên hộ kinh doanh hoặc tên công ty, tên cơ sở y tế, tên người phụ trách mã hàng, loại khách hàng, Tỉnh/Thành phố, Số nhà và Phường xã, người đại diện, chức danh, mã số thuế, số điện thoại.',
+            'Tên cơ sở y tế và Tên người phụ trách mã hàng là bắt buộc — chúng in trên dòng Tên khách hàng của tờ CSBH. Khách lập trước 15/11 chưa có thì lần sửa tiếp theo phải điền, và hồ sơ CSBH của khách ấy chưa gửi duyệt được cho tới khi điền.',
             'Mã số thuế bắt buộc và không được trùng khách đang hợp tác. Gõ xong phần mềm kiểm ngay, trùng thì báo dưới ô và nút Lưu không bấm được.',
             'Tỉnh/Thành phố (theo phân cách hành chính cũ) là ô chọn trong danh sách 63 đơn vị, theo tên cũ như trên giấy đăng ký kinh doanh. Bấm vào ô rồi gõ vài chữ để tìm, gõ không dấu cũng được. Số điện thoại không bắt buộc, nhưng nếu điền thì phải đủ 10 chữ số.',
             'Chức danh chọn Giám đốc hoặc Chủ hộ kinh doanh. Chức danh khác thì chọn “Khác (tự nhập)” và gõ vào ô hiện ra.',
@@ -207,10 +210,22 @@ const TDV: HuongDanVaiTro = {
           anh: ANH('tdv/khach-hang-danh-sach.png', 'Danh sách khách hàng của Trình dược viên.'),
         },
         {
-          tieuDe: 'Nhiều địa chỉ giao hàng',
+          tieuDe: 'Thông tin giao hàng — thêm và gửi duyệt',
           noiDung: [
-            'Một chủ hộ mở nhiều điểm bán thì khai nhiều địa chỉ giao hàng trên cùng một khách. Địa chỉ đăng ký thì chỉ có một, theo giấy đăng ký kinh doanh.',
+            'Mục Thông tin giao hàng nằm trên trang khách hàng, ngay dưới khối thông tin. Bấm “Thêm thông tin giao hàng”, điền địa chỉ, tên người nhận, số điện thoại người nhận (cả ba bắt buộc), bấm Tiếp tục.',
+            'Phần mềm bày lại để bạn kiểm tra. Chọn Trưởng bộ phận và Kế toán duyệt, ghi chú nếu cần, rồi bấm Gửi duyệt. Thông tin đi Trưởng bộ phận trước, Kế toán sau.',
+            'Đã gửi thì không sửa, xoá hay rút lại được cho tới khi có kết quả. Gõ nhầm thì nhờ người duyệt bấm Không duyệt.',
           ],
+          anh: ANH('tdv/thong-tin-giao-hang.png', 'Mục Thông tin giao hàng: đã duyệt, đề xuất sửa chờ Kế toán, thêm mới chờ Trưởng bộ phận, không duyệt.'),
+        },
+        {
+          tieuDe: 'Thông tin giao hàng — sửa, xoá, gửi lại',
+          noiDung: [
+            'Sửa hoặc xoá một thông tin đã duyệt cũng phải gửi duyệt. Bản đã duyệt vẫn dùng (vẫn in lên CSBH) cho tới khi Kế toán duyệt xong; bị không duyệt thì giữ nguyên như cũ.',
+            'Thông tin thêm mới bị Không duyệt: bấm bút chì để sửa rồi gửi duyệt lại, hoặc bấm thùng rác để xoá ngay — không cần ai duyệt việc xoá ấy. Ghi chú của người duyệt (nếu có) đến trong thông báo và thư.',
+            'Tờ CSBH chỉ in thông tin Đã duyệt, mỗi cái một dòng “địa chỉ - SĐT - người nhận”, ngay trước bảng sản phẩm.',
+          ],
+          anh: ANH('tdv/giao-hang-gui-duyet.png', 'Bước 2: kiểm tra lại và chọn người duyệt.'),
         },
         {
           tieuDe: 'Sửa thông tin khách hàng',
@@ -483,6 +498,7 @@ const TBP: HuongDanVaiTro = {
   ],
   ngayLamViec: [
     'Mở Tổng quan và đọc khối “Việc của tôi”: hồ sơ nào hạn gần nhất thì xử lý trước.',
+    'Duyệt thông tin giao hàng đang chờ bạn ở khối “Việc của tôi — Thông tin giao hàng”.',
     'Mở từng hồ sơ chờ bạn, đọc thông tin khách hàng và bảng dòng sản phẩm, chú ý dòng đỏ và dòng đã thay đổi.',
     'Ký số duyệt nếu ổn; nếu chưa ổn thì trả lại, ghi lý do đủ rõ để Trình dược viên sửa một lần là xong.',
     'Nếu sau khi ký bạn thấy cần xem lại, dùng Hoàn duyệt (chỉ khi hồ sơ chưa có hiệu lực).',
@@ -497,6 +513,7 @@ const TBP: HuongDanVaiTro = {
       khoi: [
         'Dải thẻ: Chờ TBP duyệt, Sắp quá hạn, Quá hạn, Đang chờ, Đang có hiệu lực.',
         'Việc của tôi: hồ sơ đang chờ chính bạn ký, hạn gần nhất đứng trước.',
+        'Việc của tôi — Thông tin giao hàng: thông tin giao hàng đang chờ bạn (hoặc của khách bạn phụ trách đang chờ duyệt, bị không duyệt), tách riêng khỏi hồ sơ CSBH.',
         'Bảng hồ sơ theo từng Trình dược viên, ở cuối trang.',
       ],
       chiTiet: true,
@@ -545,6 +562,15 @@ const TBP: HuongDanVaiTro = {
             'Chỉ Trình dược viên phụ trách mới sửa được thông tin khách hàng. Thấy thông tin sai thì trả lại hồ sơ kèm lý do để họ sửa.',
           ],
           anh: ANH('tbp/khach-hang.png', 'Danh sách khách hàng của Trưởng bộ phận.'),
+        },
+        {
+          tieuDe: 'Duyệt thông tin giao hàng',
+          noiDung: [
+            'Trình dược viên gửi bạn duyệt một thông tin giao hàng (thêm mới, đề xuất sửa hoặc đề xuất xoá) thì bạn nhận thông báo và thư, và nó hiện ở khối “Việc của tôi — Thông tin giao hàng” trên Tổng quan.',
+            'Bấm vào là mở trang khách hàng, ngay mục Thông tin giao hàng. Đọc nội dung — đề xuất sửa có bảng “Đang áp dụng / Đề xuất” — rồi bấm Duyệt (có hộp xác nhận) hoặc Không duyệt (ghi chú không bắt buộc, chỉ đi trong thông báo).',
+            'Bạn duyệt xong thì yêu cầu chuyển sang Kế toán được chọn.',
+          ],
+          anh: ANH('tbp/giao-hang-duyet.png', 'Trưởng bộ phận thấy nút Duyệt / Không duyệt ở đúng yêu cầu chờ mình.'),
         },
       ],
     },
@@ -745,6 +771,7 @@ const KE_TOAN: HuongDanVaiTro = {
   ],
   ngayLamViec: [
     'Mở Tổng quan và đọc khối “Việc của tôi”: cả hồ sơ chờ tiếp nhận lần 1 lẫn lần 2 nằm chung một danh sách, hạn gần nhất đứng trước.',
+    'Duyệt thông tin giao hàng đã qua Trưởng bộ phận ở khối “Việc của tôi — Thông tin giao hàng” — bạn là bước cuối.',
     'Hồ sơ vừa được Trưởng bộ phận ký: đọc rồi Tiếp nhận lần 1, hoặc Trả lại kèm lý do.',
     'Xuất hợp đồng khi cần, từ sau tiếp nhận lần 1.',
     'Khi Sale Admin bàn giao bản cứng: đối chiếu bản cứng với bản mềm và file scan, rồi Tiếp nhận lần 2, hoặc Trả lại, hoặc Yêu cầu in lại.',
@@ -807,6 +834,14 @@ const KE_TOAN: HuongDanVaiTro = {
             'Chỉ Trình dược viên phụ trách mới sửa được thông tin khách hàng. Thấy thông tin sai thì trả lại hồ sơ kèm lý do để họ sửa.',
           ],
           anh: ANH('ke-toan/khach-hang.png', 'Danh sách khách hàng của Kế toán.'),
+        },
+        {
+          tieuDe: 'Duyệt thông tin giao hàng',
+          noiDung: [
+            'Sau khi Trưởng bộ phận duyệt, thông tin giao hàng tới lượt bạn — có thông báo, thư, và dòng ở khối “Việc của tôi — Thông tin giao hàng” trên Tổng quan.',
+            'Bạn là bước cuối: Duyệt thì thông tin có hiệu lực (thêm mới), thay bản cũ (đề xuất sửa) hoặc bị xoá (đề xuất xoá). Không duyệt thì thêm mới chuyển sang Không duyệt, còn sửa/xoá giữ nguyên bản đang áp dụng.',
+          ],
+          anh: ANH('ke-toan/giao-hang-duyet.png', 'Hộp xác nhận duyệt bản sửa thông tin giao hàng.'),
         },
       ],
     },

@@ -996,9 +996,85 @@ const thanKhach = (k: (typeof KHACH)[number]) => {
     ...haiOMoi(k, KHACH.indexOf(k)),
     province: i < 0 ? '' : (dau ?? '').slice(i + 1).trim(),
     streetWard: i < 0 ? (dau ?? '') : (dau ?? '').slice(0, i).trim(),
-    deliveryAddresses: [...con, ...(k.deliveryAddresses ?? [])],
+    // `0298` — API khách hàng thôi nhận `deliveryAddresses`; địa chỉ giao hàng của bộ nạp thành THÔNG TIN
+    // GIAO HÀNG có duyệt ở `napGiaoHang` (gỡ khoá khỏi thân, không để nó im lặng bị bỏ qua).
+    deliveryAddresses: undefined,
   };
 };
+
+/** Địa chỉ giao hàng của một khách mẫu: địa chỉ đăng ký phụ (`0154`) cộng địa chỉ giao hàng cũ. */
+const noiNhanCua = (k: (typeof KHACH)[number]): string[] => [...k.registeredAddresses.slice(1), ...(k.deliveryAddresses ?? [])];
+
+/**
+ * THÔNG TIN GIAO HÀNG MẪU (`0303`) — qua ĐÚNG luồng API thật (gửi → TBP duyệt → Kế toán duyệt), chạy TRƯỚC
+ * khi lập hồ sơ để các hồ sơ gửi duyệt chụp được nơi nhận hàng đã duyệt.
+ *
+ *   - mọi khách của tdv01/tdv02/tdv03: các địa chỉ giao hàng cũ (hoặc địa chỉ đăng ký nếu không có) thành
+ *     thông tin ĐÃ DUYỆT, người nhận là chủ hộ;
+ *   - `KH-0001` bày ĐỦ trạng thái để màn hình có cái mà xem: đề xuất sửa chờ Kế toán, thêm mới chờ TBP, một
+ *     cái không duyệt (kèm ghi chú), đề xuất xoá chờ TBP.
+ */
+async function napGiaoHang(khach: Record<string, string>, chuCua: (ma: string) => string): Promise<number> {
+  const nguoi = { tbpUserId: idNguoiDung['tbp01']!, keToanUserId: idNguoiDung['kt01']! };
+  const duyetHet = async (ycId: string) => {
+    await goi(`/customers/giao-hang/yeu-cau/${ycId}/duyet`, 'tbp01', {});
+    await goi(`/customers/giao-hang/yeu-cau/${ycId}/duyet`, 'kt01', {});
+  };
+  type Gh = { id: string; yeuCau: { id: string } };
+  let n = 0;
+  for (const k of KHACH) {
+    const id = khach[k.code];
+    if (!id) continue;
+    const ds = noiNhanCua(k);
+    const diaChi = ds.length > 0 ? ds : [k.registeredAddresses[0]!];
+    for (const [i, d] of diaChi.entries()) {
+      const r = await goi<Gh>(`/customers/${id}/giao-hang`, chuCua(k.code), {
+        diaChi: d,
+        tenNguoiNhan: k.ownerName,
+        sdtNguoiNhan: `09${String(87000000 + n * 7 + i).padStart(8, '0')}`,
+        ...nguoi,
+      });
+      await duyetHet(r.yeuCau.id);
+      n++;
+    }
+  }
+
+  // KH-0001 — đủ bốn trạng thái của luồng.
+  const kh1 = khach['KH-0001']!;
+  const ds1 = await goi<{ items: { id: string; tenNguoiNhan: string; diaChi: string; sdtNguoiNhan: string }[] }>(
+    `/customers/${kh1}/giao-hang`,
+    'tdv01',
+    undefined,
+    'GET',
+  );
+  const [g1, g2] = ds1.items;
+  if (g1) {
+    const s1 = await goi<Gh>(`/customers/${kh1}/giao-hang/${g1.id}/sua`, 'tdv01', {
+      diaChi: g1.diaChi,
+      tenNguoiNhan: 'Đỗ Bảo Ngọc',
+      sdtNguoiNhan: '0987111333',
+      ghiChu: 'Người nhận cũ nghỉ việc, chị Ngọc nhận thay.',
+      ...nguoi,
+    });
+    await goi(`/customers/giao-hang/yeu-cau/${s1.yeuCau.id}/duyet`, 'tbp01', {});
+  }
+  if (g2) await goi(`/customers/${kh1}/giao-hang/${g2.id}/xoa`, 'tdv01', { ...nguoi, ghiChu: 'Điểm bán đã đóng cửa.' });
+  await goi(`/customers/${kh1}/giao-hang`, 'tdv01', {
+    diaChi: 'Số 8 Lê Văn Lương, Phường Nhân Chính, Quận Thanh Xuân, Hà Nội',
+    tenNguoiNhan: 'Phạm Minh Đức',
+    sdtNguoiNhan: '0904556677',
+    ghiChu: 'Chi nhánh mới mở từ 01/12.',
+    ...nguoi,
+  });
+  const kd = await goi<Gh>(`/customers/${kh1}/giao-hang`, 'tdv01', {
+    diaChi: 'Số 210 Nguyễn Trãi, Phường Thượng Đình, Quận Thanh Xuân, Hà Nội',
+    tenNguoiNhan: 'Lê Thị Hoa',
+    sdtNguoiNhan: '0933210455',
+    ...nguoi,
+  });
+  await goi(`/customers/giao-hang/yeu-cau/${kd.yeuCau.id}/khong-duyet`, 'tbp01', { ghiChu: 'Không thuộc tuyến giao.' });
+  return n + 2;
+}
 
 async function main(): Promise<void> {
   await xoaDuLieuCu();
@@ -1079,6 +1155,10 @@ async function main(): Promise<void> {
     const r = await goi<CoId>('/customers', chu, thanKhach(k));
     khach[k.code] = r.id;
   }
+  // `0303` — trước khi lập hồ sơ: hồ sơ gửi duyệt chụp nơi nhận hàng ĐÃ DUYỆT.
+  const soGiaoHang = await napGiaoHang(khach, (ma) =>
+    cuaTdv02.has(ma) ? 'tdv02' : cuaTdv03.has(ma) ? 'tdv03' : 'tdv01',
+  );
 
   /**
    * Khách của tdv01 — nguồn để sinh hồ sơ hàng loạt. 32 mã từ `0220` (22 trước đó).
@@ -1697,7 +1777,7 @@ async function main(): Promise<void> {
       // sẽ nói về thứ nó không làm.
       `${SO_THU_HONG} thư hỏng, ` +
       `${lech} hồ sơ cần cập nhật, ${tb.tong} thông báo (${tb.chuaDoc} chưa đọc), ` +
-      `${bl} bình luận mẫu`,
+      `${bl} bình luận mẫu, ${soGiaoHang} thông tin giao hàng`,
   );
 }
 

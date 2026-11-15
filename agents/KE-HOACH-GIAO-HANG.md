@@ -1,7 +1,10 @@
 # Kế hoạch: Thông tin giao hàng có duyệt · hai ô khách hàng mới · mẫu CSBH mới
 
-> **TRẠNG THÁI (15/11/2026): mockup ĐÃ DUYỆT** — https://claude.ai/artifact/JxSfnyqTkMNWqbfkjZinQ9
-> (nguồn `artifacts/thong-tin-giao-hang-mockup.html`, bản 3). Chưa chặng nào xong.
+> **TRẠNG THÁI (15/11/2026): XONG cả bảy chặng P344–P350.** Mockup đã duyệt —
+> https://claude.ai/artifact/JxSfnyqTkMNWqbfkjZinQ9 (nguồn `artifacts/thong-tin-giao-hang-mockup.html`, bản 3).
+> Lệch so với kế hoạch: bỏ `deliveryAddresses` khỏi API ở P345 (không phải P344); đổi tên mẫu một lần ở P347; không
+> thêm thẻ đếm ở dải thẻ Tổng quan (P349, lý do ở nhật ký); điểm xuất phát nâng cấp là `0136` (bản `1.5.1`), nên lượt
+> nâng cấp áp cả `0137`. `VERSION` chưa nâng.
 >
 > Bảy chặng **P344–P350**, mã thay đổi **`0297`–`0303`**, tệp migration bắt đầu từ **`0138_`**.
 > Cách chạy: tự làm từng chặng trong phiên (không chia tác tử), mỗi chặng đủ sáu bước của `CLAUDE.md`

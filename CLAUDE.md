@@ -114,7 +114,16 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
 
-Chặng gần nhất **P317** (`0277`): **Quản trị sửa tài khoản CHƯA kích hoạt** (họ tên · tên tài khoản · email · vai trò) — mọi lượt
+**XONG — THÔNG TIN GIAO HÀNG CÓ DUYỆT + hai ô khách hàng mới + mẫu CSBH mới** (P344–P350, `0297`–`0303`,
+migration `0138`–`0140`). Kế hoạch + luật đã chốt: **`agents/KE-HOACH-GIAO-HANG.md`**; mockup đã duyệt
+https://claude.ai/artifact/JxSfnyqTkMNWqbfkjZinQ9. Thông tin giao hàng ở service `customer` (`giao-hang/`, luật thuần
+`luong.ts`): thêm/sửa/xoá đều qua **TBP rồi Kế toán**, bản đã duyệt còn hiệu lực trong lúc chờ sửa/xoá, đang chờ thì khoá;
+thông báo qua `giao_hang.*` (người nhận tính sẵn ở `customer`). Tờ CSBH chỉ in thông tin ĐÃ DUYỆT (`deliveryAddress` của
+đường nội bộ), không còn rơi về địa chỉ đăng ký. **Nâng cấp VPS** (`1.5.1` dừng ở `0136`) áp `0137`–`0140`, xoá địa chỉ
+giao hàng cũ — ca kiểm `tests/db/nang-cap-giao-hang.test.ts` + diễn tập trên dữ liệu thật. **`VERSION` chưa nâng.**
+**4043/4043 xanh.**
+
+Trước đó chặng **P317** (`0277`): **Quản trị sửa tài khoản CHƯA kích hoạt** (họ tên · tên tài khoản · email · vai trò) — mọi lượt
 sửa có đổi giá trị thu hồi thư mời cũ rồi gửi thư mới trong cùng transaction; tài khoản ĐÃ kích hoạt vẫn chỉ sửa họ tên
 (`409 USER_ACTIVATED_LOCKED` nếu gửi trường khác). Nút *Sửa thông tin* nằm trong hộp *Xem*. Chốt kiểm lại trong transaction
 (`FOR UPDATE`) **chưa có ca kiểm** (cần hai lượt song song). **3463/3463 xanh.** Trước đó **P315** (`0276`, CHỈ FRONTEND): trang *Hướng dẫn* — **XONG CẢ SÁU VAI TRÒ** (thêm Sale Admin · Ban lãnh đạo ·
