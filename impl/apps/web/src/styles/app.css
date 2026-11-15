@@ -5066,3 +5066,65 @@ svg.bd-nho { width: 62px; margin: 0; }
   /* Vùng chạm của một liên kết giữa dòng: nới chiều dọc tới `--vung-cham` (cỡ chữ ~20px + hai lề). */
   .lien-xem { padding-block: calc((var(--vung-cham) - 1.25rem) / 2); }
 }
+
+/* --- Thông tin giao hàng trên trang khách hàng (`0301`) --------------------------
+   Theo mockup đã duyệt 15/11/2026. Danh sách DÒNG trong một mặt viền (không thẻ cho từng dòng);
+   yêu cầu đang chờ là một MẶT PHỤ nền xám trong dòng, không dải màu bên mép (đó là kiểu thẻ lặp
+   lại mà tài liệu thiết kế cấm). Màu trạng thái dùng lại bốn cặp của hồ sơ — không token mới. */
+.muc-giao-hang { scroll-margin-top: 4.5rem; }
+.hang-h2 { display: flex; align-items: center; justify-content: space-between; gap: var(--k3); flex-wrap: wrap; margin: var(--k6) 0 var(--k3); }
+.hang-h2 h2 { margin: 0; }
+.hang-h2 .dem { margin-left: var(--k2); color: var(--mau-chu-nhat); font-weight: 500; font-size: var(--chu-nho); font-variant-numeric: tabular-nums; }
+.gh-ds { list-style: none; margin: 0; padding: 0; background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.gh { padding: var(--k3) var(--k4); }
+.gh + .gh { border-top: 1px solid var(--mau-vien); }
+.gh-chinh { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem auto; gap: var(--k2) var(--k4); align-items: center; }
+.gh-noi-dung { min-width: 0; }
+.gh-dc { font-weight: 500; overflow-wrap: anywhere; }
+.gh-khong .gh-dc { color: var(--mau-chu-phu); }
+.gh-nn { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 2px var(--k3); color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.gh-nn b { font-weight: 500; color: var(--mau-chu); }
+.gh-tt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.gh-tt small { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); font-variant-numeric: tabular-nums; }
+.gh-thao-tac { display: flex; gap: 2px; justify-content: flex-end; }
+.gh-yc { margin-top: var(--k3); padding: var(--k3); background: var(--mau-nen-phu); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc-nho); }
+.gh-yc-dau { display: flex; align-items: center; gap: var(--k2); flex-wrap: wrap; }
+.loai-yc { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid var(--mau-vien-dam); border-radius: 4px; font-size: var(--chu-rat-nho); color: var(--mau-chu-phu); font-weight: 500; white-space: nowrap; }
+.gh-yc-meta { margin-top: var(--k1); display: flex; flex-wrap: wrap; gap: 2px var(--k4); color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.gh-ghi-chu { margin: var(--k2) 0 0; font-size: var(--chu-nho); max-width: 72ch; }
+.gh-ghi-chu span { color: var(--mau-chu-phu); }
+.gh-khoa { margin: var(--k2) 0 0; font-size: var(--chu-rat-nho); color: var(--mau-chu-nhat); }
+.gh-yc-nut { justify-content: flex-end; margin-top: var(--k3); }
+.gh-so-sanh { width: 100%; border-collapse: collapse; margin-top: var(--k2); font-size: var(--chu-nho); }
+/* Bề rộng CHIA ĐỀU theo khung, không đo nội dung: địa chỉ dài ở ô gộp hai cột làm bảng nở quá khung và
+   khung cuộn giấu mất cột *Đề xuất* ở khổ điện thoại (QA ảnh thật P348). */
+.gh-so-sanh { table-layout: fixed; }
+/* Luật bảng chung đặt `nowrap` cho ô; ở đây chữ PHẢI xuống dòng, nếu không địa chỉ bị cắt ngang ô. */
+.gh-so-sanh th, .gh-so-sanh td { white-space: normal; }
+.gh-so-sanh th, .gh-so-sanh td { text-align: left; padding: 6px var(--k2); border-top: 1px solid var(--mau-vien); vertical-align: top; overflow-wrap: anywhere; }
+.gh-so-sanh thead th { border-top: 0; padding-top: 0; color: var(--mau-chu-phu); font-weight: 500; }
+.gh-so-sanh tbody th { width: 9.5rem; color: var(--mau-chu-phu); font-weight: 400; }
+.gh-so-sanh .cu { color: var(--mau-chu-nhat); text-decoration: line-through; text-decoration-thickness: 1px; }
+.gh-so-sanh .moi { font-weight: 600; }
+.gh-so-sanh .giu { color: var(--mau-chu-phu); }
+.gh-xem-lai { margin: 0 0 var(--k3); display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--k2) var(--k4); padding: var(--k3) var(--k4);
+  background: var(--mau-nen-phu); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc-nho); }
+.gh-xem-lai dt { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.gh-xem-lai dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.trong-gon { padding: var(--k5) var(--k4); text-align: center; color: var(--mau-chu-phu); }
+.trong-gon b { display: block; color: var(--mau-chu); font-weight: 600; margin-bottom: 2px; }
+.buoc-hop { margin: 0 0 var(--k2); font-size: var(--chu-rat-nho); color: var(--mau-chu-nhat); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.hai-cot-hop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--k4); }
+.nhom-nut .nut-trai { margin-right: auto; }
+@media (max-width: 640px) {
+  .gh-chinh { grid-template-columns: minmax(0, 1fr) auto; }
+  .gh-tt { grid-column: 1; grid-row: 2; flex-direction: row; align-items: center; gap: var(--k2); flex-wrap: wrap; }
+  .gh-thao-tac { grid-column: 2; grid-row: 1 / span 2; align-self: start; flex-direction: column; }
+  .gh-so-sanh tbody th { width: 6.5rem; }
+  .gh-yc-nut .nut { flex: 1; }
+  /* Nút *Thêm* xuống dòng riêng, trọn bề ngang — để chung hàng với tiêu đề thì flex bóp nó thành bốn dòng chữ. */
+  .hang-h2 > .nut { flex: 1 1 100%; }
+  .gh-xem-lai { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .gh-xem-lai dd + dt { margin-top: var(--k2); }
+  .hai-cot-hop { grid-template-columns: minmax(0, 1fr); }
+}

@@ -47,6 +47,8 @@
     "./chiet-khau-ui": "./src/components/danh-muc/ChietKhau.tsx",
     "./san-pham-ui": "./src/components/danh-muc/SanPham.tsx",
     "./sua-khach-hang": "./src/components/SuaKhachHang.tsx",
+    "./thong-tin-giao-hang": "./src/components/ThongTinGiaoHang.tsx",
+    "./giao-hang": "./src/lib/giao-hang.ts",
     "./khach-hang-ui": "./src/pages/KhachHang.tsx",
     "./lap-ho-so": "./src/pages/LapHoSo.tsx",
     "./chung": "./src/components/Chung.tsx",

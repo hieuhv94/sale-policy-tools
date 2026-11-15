@@ -252,3 +252,26 @@ describe('`0153` khối thông tin khách hàng', () => {
     expect(ma).toContain('Tìm theo tên, địa chỉ hoặc mã số thuế');
   });
 });
+
+describe('`0301` mục Thông tin giao hàng trên trang khách hàng', () => {
+  it('đứng GIỮA khối thông tin khách hàng và *CSBH đang áp dụng* (chốt 15/11)', async () => {
+    dangNhapLa(TDV_ID, 'TDV');
+    chanMang();
+    mo();
+    await waitFor(() => expect(document.getElementById('giao-hang')).not.toBeNull());
+    const khoi = document.querySelector('dl.the-so')!;
+    const gh = document.getElementById('giao-hang')!;
+    const csbh = [...document.querySelectorAll('h2')].find((h) => h.textContent === 'CSBH đang áp dụng')!;
+    const sau = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(sau(khoi, gh)).toBe(true);
+    expect(sau(gh, csbh)).toBe(true);
+  });
+
+  it('hộp *Sửa khách hàng* KHÔNG còn ô địa chỉ giao hàng (`0298`)', async () => {
+    const ma = (await import('node:fs')).readFileSync('apps/web/src/components/SuaKhachHang.tsx', 'utf8');
+    expect(ma).not.toMatch(/id="kh-dc-gh"/);
+    // Kiểu DTO còn trường `deliveryAddresses` (máy chủ vẫn trả, rỗng) — thứ phải mất là Ô và lượt GỬI.
+    expect(ma).not.toMatch(/<NhomDiaChi/);
+    expect(ma).not.toMatch(/deliveryAddresses: sach\(/);
+  });
+});

@@ -23029,3 +23029,35 @@ Chặng 4/7.
 Tài liệu: HDSD (tên mẫu mặc định), `04-TRIEN-KHAI` (bảng ba mẫu + ghi chú đổi tên), số migration 91.
 
 **4006/4006 xanh.**
+
+## P348 — `0301`: giao diện mục Thông tin giao hàng trên trang khách hàng
+
+Chặng 5/7. Theo mockup đã duyệt (https://claude.ai/artifact/JxSfnyqTkMNWqbfkjZinQ9).
+
+- `components/ThongTinGiaoHang.tsx` + phần thuần `lib/giao-hang.ts` (nhãn trạng thái, nút nào bấm được, kiểm ô,
+  so "có đổi gì không" sau khi chuẩn hoá như máy chủ). Mục có `id="giao-hang"` — chỗ liên kết trong thông báo
+  (P346) trỏ tới. Đứng giữa khối thông tin khách hàng và *CSBH đang áp dụng* (ca kiểm đo vị trí DOM).
+- **Hai bước gửi**: bước 1 KHÔNG gửi gì (ca kiểm đếm request); bước 2 bày lại (bảng so *Đang áp dụng / Đề xuất* với
+  bản sửa), chọn TBP + Kế toán bằng `ChonCoGo` (cùng nguồn `/auth/nguoi-theo-vai-tro` của gửi duyệt CSBH), ghi chú;
+  *Quay lại sửa* giữ chữ đã gõ; lỗi máy chủ hiện trong hộp và hộp KHÔNG đóng (FE-32).
+- **Khoá khi đang chờ**: nút xám kèm một DÒNG CHỮ nói vì sao (bài học `0160`: `title` không hiện trên cảm ứng và
+  không được đọc trên nút `disabled`). Thông tin *Không duyệt*: bút chì = *Sửa và gửi duyệt lại*, thùng rác = hộp
+  xác nhận xoá ngay (thân rỗng, không chọn người).
+- Nút Duyệt / Không duyệt hiện theo cờ `coTheDuyet` của MÁY CHỦ — giao diện không chép luật `duocDuyet`.
+- **Chịu lỗi**: máy chủ trả sai hình dạng → mục báo lỗi tại chỗ, không tháo cả trang (lối `0162`). Lộ ra thật: ca
+  `0133` của trang khách hàng (Quản trị) đỏ vì máy chủ giả trả danh sách khách hàng cho mọi đường `/customers…`,
+  và một nhãn trạng thái `undefined` làm sập cả cây — đúng thứ một máy chủ cũ trả về sẽ làm.
+- `quyen.test` bắt một phép so vai trò bằng chuỗi (`vai === 'TBP'` để chọn câu) — truyền tên vai trò vào thay.
+- **QA thật** (`make demo-mau` + dữ liệu dựng qua API, Chrome không giao diện + CDP; tdv01 · tbp01 · bld01; 1440 ·
+  768 · 390 · tối; ba hộp thoại): không khổ nào cuộn ngang. Ảnh tìm ra HAI lỗi khổ điện thoại, sửa trong chặng:
+  nút *Thêm* chung hàng tiêu đề bị flex bóp thành bốn dòng chữ (→ trọn hàng riêng); bảng so cắt mất cột *Đề xuất*
+  vì luật bảng chung đặt `nowrap` cho ô và địa chỉ dài ở ô gộp làm bảng nở quá khung (→ `table-layout: fixed` +
+  `white-space: normal`).
+
+**Phá lại** — khoá nút khi chờ mở ra · nút *Gửi duyệt* không đòi đủ hai người · bỏ nhãn trạng thái của yêu cầu
+sửa · dời mục xuống dưới *Lịch sử CSBH* → 6 đỏ đúng chỗ.
+
+`make test` đầy đủ chạy TRƯỚC lượt QA (4030/4030); sau đó chỉ đổi CSS — `tests/web` + typecheck chạy lại bằng
+ảnh rời (demo bật).
+
+**4030/4030 xanh** (`make test`), **`tests/web` 1418/1418** sau lượt sửa CSS.

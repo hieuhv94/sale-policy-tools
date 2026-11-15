@@ -67,6 +67,8 @@ const chanMang = (khach: Record<string, unknown>) => {
     // gọi `ds.map` thẳng. Trả sai hình dạng thì màn hình nổ ngay lúc dựng, và
     // ca kiểm thử vẫn xanh vì nó không nhìn tới khối ấy.
     if (d.includes('/documents')) return Promise.resolve(json([]));
+    // `0301` — mục thông tin giao hàng của trang khách hàng.
+    if (d.includes('/giao-hang')) return Promise.resolve(json({ laTdvPhuTrach: false, items: [] }));
     if (/\/customers\/[^/?]+($|\?)/.test(d)) return Promise.resolve(json(khach));
     if (d.includes('/customers')) return Promise.resolve(json({ items: [khach], total: 1 }));
     /*
@@ -257,6 +259,7 @@ describe('`0180` khách đã có CSBH: MỘT nút lập phiên bản mới', () 
       if (d.includes('/policies/current')) {
         return Promise.resolve(json({ id: 'hs-1', code: 'CSBH-2026-000001' }));
       }
+      if (d.includes('/giao-hang')) return Promise.resolve(json({ laTdvPhuTrach: false, items: [] }));
       if (/\/customers\/[^/?]+($|\?)/.test(d)) return Promise.resolve(json(KHACH));
       if (d.includes('/customers')) return Promise.resolve(json({ items: [KHACH], total: 1 }));
       return Promise.resolve(json({ items: [], total: 0 }));

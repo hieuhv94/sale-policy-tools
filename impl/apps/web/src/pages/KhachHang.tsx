@@ -12,6 +12,7 @@ import { useTrangMay } from '../lib/phan-trang.js';
 import { nhanLoaiKhach } from '../lib/danh-muc.js';
 import { HoSoPhapLy } from '../components/HoSoPhapLy.js';
 import { LichSuCsbh } from '../components/LichSuCsbh.js';
+import { ThongTinGiaoHang } from '../components/ThongTinGiaoHang.js';
 import {
   BieuMauKhachHang,
   DoiTdvPhuTrach,
@@ -333,6 +334,9 @@ export function ChiTietKhachHang({ id }: { id: string }) {
         {/* Ô *Địa chỉ giao hàng* (`0175`) RỜI khối này ở `0298`: thông tin giao hàng có mục riêng
             ngay dưới, với trạng thái duyệt của từng dòng (P348). */}
       </dl>
+
+      {/* `0301` — THÔNG TIN GIAO HÀNG, giữa khối thông tin và *CSBH đang áp dụng* (chốt 15/11). */}
+      <ThongTinGiaoHang khachHangId={kh.id} dangHopTac={kh.status !== 'NGUNG_HOP_TAC'} />
 
       <h2>CSBH đang áp dụng</h2>
       {/*
