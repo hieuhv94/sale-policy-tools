@@ -22933,3 +22933,42 @@ khi bản cũ của `bo-mau` còn ghim dòng năm phần — tức nó đọc đ
 Tài liệu: YCNV §6.1 + Phụ lục B, HDSD §5 + *Gửi duyệt*, số migration (89) ở `CLAUDE.md` · `KIEN-TRUC` · `02-CHAY-DEMO`.
 
 **3858/3858 xanh.**
+
+## P345 — `0298`: thông tin giao hàng có luồng duyệt — lược đồ, máy trạng thái, API
+
+Chặng 2/7 (`agents/KE-HOACH-GIAO-HANG.md`). Toàn bộ phía máy chủ ở service `customer`; thông báo (P346),
+tờ CSBH (P347), giao diện (P348) đi sau.
+
+- **Hai bảng** (`0139_thong_tin_giao_hang.sql`): `cus.giao_hang` là THỨ ĐANG ÁP DỤNG, `cus.giao_hang_yeu_cau`
+  là lượt gửi + lịch sử. Sửa một TTGH đã duyệt KHÔNG chạm ba cột của TTGH tới khi Kế toán duyệt — giá trị đề
+  xuất nằm trên yêu cầu. Gộp một dòng là bắt mọi chỗ đọc chọn "bản áp dụng hay bản đề xuất", và chỗ quên
+  chọn in bản chưa duyệt lên tờ giấy khách ký. **Xoá là xoá MỀM** (`da_xoa_luc`): xoá cứng thì `CASCADE` cuốn
+  theo đúng những dòng ghi ai đã duyệt việc xoá.
+- **Một yêu cầu đang chờ mỗi TTGH** chốt ở CSDL (`uq_giao_hang_mot_yeu_cau_cho`, chỉ mục phần) — service hỏi
+  trước để trả đúng câu, bắt `23505` theo TÊN cho hai lượt song song (bài học `0197`). Lượt DUYỆT khoá dòng
+  yêu cầu `FOR UPDATE`: TBP bấm hai lần cùng lúc → một 200, một 409, một sự kiện.
+- **Luật thuần ở `giao-hang/luong.ts`**: `buocDuyet` (48 tổ hợp, 12 hợp lệ — bảng mong đợi viết tay ở
+  ca kiểm), `duocDuyet` (đúng vai trò VÀ đúng người được chọn), `nguoiNhan` (bảng VIỆC/TIN đã chốt). Người
+  nhận tính ở `customer` và đi trong sự kiện dưới dạng HAI TẬP ID — `notification` chỉ phát, cùng lối
+  `customer.handover` (`0085`). TDV trong tập là TDV PHỤ TRÁCH HIỆN TẠI của khách, không phải người gửi
+  (đổi TDV thì yêu cầu đi theo khách — có ca kiểm); người vừa bấm bị lọc khỏi cả hai tập.
+- **Khoá sự kiện `giao_hang.*`, không `customer.*`**: `reporting` nghe `customer.#` để đồng bộ lại mọi hồ sơ
+  của khách — một lượt duyệt TTGH không đổi gì trên hồ sơ CSBH. Binding `notification` thêm `giao_hang.#`.
+- **`GiaoHangController` đăng ký TRƯỚC `CustomersController`**: `GET customers/:id` khớp luôn
+  `customers/giao-hang/viec` nếu đứng trước. Id trên đường dẫn không phải uuid → 404 (không 500 do `22P02`).
+- **TBP/KT được chọn tự có quyền mở trang khách** — ghi `cus.customer_access` (bảng `0031`) trong cùng
+  transaction gửi. Lượt phá bỏ bước này làm đỏ 18 ca: thiếu nó thì người duyệt không mở nổi thứ mình phải duyệt.
+- **Dữ liệu cũ xoá hết** (`DELETE … kind = 'NHAN_HANG'`; trigger `0109` tự đưa cột gộp về rỗng). Bảng
+  `cus.customer_address` và trigger Ở LẠI — gỡ là gỡ đường dựng cột gộp mà ba service còn đọc tên; P347 đổi
+  nguồn của tờ CSBH. API khách hàng thôi nhận `deliveryAddresses` (bị bỏ qua, có ca kiểm), hộp *Sửa khách
+  hàng* bỏ nhóm ô ấy, khối thông tin bỏ ô ấy. Năm ca `0154`/CUST-07 về địa chỉ giao hàng tự do GỠ/ĐẢO; ba ca
+  `0177` của `policy` ghi địa chỉ thẳng bằng SQL tới khi P347 đổi nguồn.
+- Ca thật cắn: `inconsistent types deduced for parameter $2` — cùng một tham số vừa gán vào cột enum vừa so
+  với chuỗi; phải `$2::cus.giao_hang_tt` ở cả hai chỗ. Tên `tdv01` bị tệp kiểm `0031` đổi — so `any(String)`.
+
+**Phá lại** — `apDungDeXuat` của SỬA tắt → 1 đỏ thuần + ca HTTP *"bản sửa thay bản cũ"*; bỏ `capQuyen` → 18
+đỏ (người duyệt 403); bỏ bắt `23505` theo tên → đúng ca *"hai lượt gửi sửa song song"* đỏ (500 thay 409).
+
+Tài liệu: YCNV §6.1 + mục mới **6.1a** + Phụ lục B; HDSD §5 mục *Thông tin giao hàng*; số migration 90.
+
+**3969/3969 xanh.**

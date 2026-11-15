@@ -184,23 +184,18 @@ describe('`0153` khối thông tin khách hàng', () => {
     expect(giaTri('Chức danh người đại diện')).toBe('—');
   });
 
-  it('`0175` ĐỊA CHỈ GIAO HÀNG chỉ hiện KHI CÓ', async () => {
+  it('`0298` ô ĐỊA CHỈ GIAO HÀNG rời khối — kể cả khi dữ liệu cũ còn mảng', async () => {
     /*
-     * *"Hiển thị thông tin này trong trang thông tin của khách hàng NẾU CÓ"*.
-     * Vế cuối là một yêu cầu thật: mảng rỗng nghĩa là *"giao tới địa chỉ đăng
-     * ký"* (`0006`), nên một ô ghi dấu gạch ở đây nói rằng khách hàng thiếu một
-     * thông tin mà họ không hề thiếu.
+     * ĐẢO ca `0175` (*"chỉ hiện khi có"*). Địa chỉ giao hàng thành THÔNG TIN GIAO HÀNG có duyệt, có
+     * mục riêng; một máy chủ cũ còn trả mảng thì khối này cũng không được bày lại nó.
      */
     dangNhapLa(TDV_ID, 'TDV');
     chanMang({ ...KHACH, deliveryAddresses: ['Kho A - so 1', 'Kho B - so 2'] });
     mo();
 
     await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
-    expect(nhanTrongKhoi()).toContain('Địa chỉ giao hàng');
-    const khoi = document.querySelector('dl.the-so')!.textContent ?? '';
-    // ĐỦ CẢ HAI: in một dòng rồi bỏ phần còn lại là mất địa chỉ mà không báo gì.
-    expect(khoi).toContain('Kho A - so 1');
-    expect(khoi).toContain('Kho B - so 2');
+    expect(nhanTrongKhoi()).not.toContain('Địa chỉ giao hàng');
+    expect(document.querySelector('dl.the-so')!.textContent ?? '').not.toContain('Kho A - so 1');
   });
 
   it('KHÔNG còn ô địa chỉ nào trong khối', async () => {

@@ -509,7 +509,7 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 | **Tên người phụ trách mã hàng** `mới 15/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
 | CCCD / Mã số thuế | Kiểm tra định dạng, cảnh báo trùng, dùng lọc |
 | Loại khách hàng | Loại 1: HKD của KH · Loại 2: HKD cộng tác · Loại 3: HKD/công ty là điểm bán hoặc cơ sở y tế. **Sửa được sau khi lưu** `sửa 15/08` — xem dưới bảng |
-| Địa chỉ đăng ký / Nơi nhận hàng | Cho phép khác nhau; hiển thị đúng trên hợp đồng; dùng lọc |
+| Địa chỉ đăng ký | Hai ô theo giấy đăng ký kinh doanh (*Tỉnh/Thành phố* · *Số nhà, Phường xã*); dùng lọc. **Nơi nhận hàng** thôi là một ô của khách hàng từ `15/11` — xem **6.1a Thông tin giao hàng** |
 | Chủ hộ / Người đại diện | Họ tên, chức vụ, thông tin định danh. **Chức danh là ô chọn** `mới 27/09`: *Giám đốc* · *Chủ hộ kinh doanh* · *Khác* (tự nhập) |
 | Số điện thoại | Không bắt buộc; điền thì phải **đúng 10 chữ số** `mới 27/09` — sai thì báo đỏ dưới ô và không lưu được. Dấu cách, chấm, gạch ngang được bỏ qua và **lưu thành mười chữ số liền** |
 | Công nợ | **ĐIỀU KHOẢN thanh toán, không phải số tiền** `sửa 27/08` — chọn một trong ba, phương án *Khác* thì tự nhập nội dung. **Không tích hợp** với hệ thống kế toán |
@@ -549,6 +549,45 @@ chỉ là đổi muộn hơn và ở chỗ họ không nhìn thấy. Xem 7.2.
 trong khối thông tin ở màn hình chi tiết. Trước đây không hiện ở đâu cả, nên người lập hồ sơ không
 có cách nào biết khách thuộc loại mấy — trong khi chính con số ấy quyết định ngưỡng chiết khấu của
 mọi dòng sản phẩm họ sắp nhập.
+
+### 6.1a. Thông tin giao hàng `mới 15/11`
+
+Thay mục *Địa chỉ giao hàng* tự do. Mỗi **thông tin giao hàng** gồm **địa chỉ giao hàng · tên người nhận ·
+số điện thoại người nhận** — cả ba bắt buộc, số điện thoại đúng 10 chữ số. Một khách hàng có nhiều thông
+tin giao hàng. Khai và quản lý ở **trang khách hàng**, mục *Thông tin giao hàng* (giữa khối thông tin khách
+hàng và *CSBH đang áp dụng*) — **không** ở hộp thêm/sửa khách hàng.
+
+| Luật | |
+|---|---|
+| Ai thêm · sửa · xoá | Chỉ **TDV phụ trách** khách hàng |
+| Phải duyệt | **Mọi lượt thêm · sửa · xoá**: **Trưởng bộ phận trước, Kế toán sau**. TDV chọn TBP và Kế toán ở mỗi lượt gửi, kèm ô ghi chú (không bắt buộc). Gửi qua hai bước: khai → **kiểm tra lại** → gửi |
+| Trạng thái | **Chờ TBP duyệt** · **Chờ KT duyệt** · **Đã duyệt** · **Không duyệt** |
+| Đang trong luồng | **Khoá**: không sửa, không xoá, **không rút lại** |
+| Sửa / xoá một thông tin đã duyệt | Bản đã duyệt **vẫn có hiệu lực** trong lúc chờ (vẫn in lên CSBH). Duyệt xong mới thay / xoá. Bị không duyệt thì yêu cầu huỷ, thông tin **ở lại Đã duyệt**, không để dấu gì trên dòng |
+| Không duyệt | Chỉ của thông tin **thêm mới** bị từ chối. TDV **sửa rồi gửi duyệt lại** ngay trên dòng ấy (đi lại từ TBP), hoặc **xoá ngay không cần duyệt** |
+| Ghi chú khi không duyệt | Không bắt buộc; chỉ đi trong thông báo và thư, không hiện trên dòng |
+| Ai xem | Mọi người xem được khách hàng thấy danh sách kèm trạng thái. TBP và Kế toán được chọn duyệt **tự có quyền mở** trang khách hàng ấy. Sale Admin, Ban lãnh đạo: chỉ xem |
+| Đổi TDV phụ trách | Yêu cầu đang chờ đi theo khách hàng sang TDV mới |
+| Hạn xử lý | Không có SLA |
+| Khách đã ngừng hợp tác | Không gửi yêu cầu mới; thông tin không duyệt vẫn xoá được |
+
+**Thông báo** (chuông và thư, cùng người nhận; Ban lãnh đạo không nhận):
+
+| Lúc | Có việc | Để biết |
+|---|---|---|
+| TDV gửi (thêm · sửa · xoá · gửi lại) | TBP được chọn | — (Kế toán chưa nhận gì) |
+| TBP duyệt | Kế toán được chọn | TDV |
+| TBP không duyệt | TDV — nếu là thêm mới | TDV — nếu là sửa/xoá |
+| Kế toán duyệt | — | TDV, TBP |
+| Kế toán không duyệt | TDV — nếu là thêm mới | TBP; TDV nếu là sửa/xoá |
+| TDV xoá thông tin không duyệt | — | — |
+
+**Trên tờ CSBH**: hồ sơ chụp các thông tin **Đã duyệt** lúc gửi duyệt (như mọi thông tin khách hàng). Hai
+mẫu CSBH mặc định in dòng *Thông tin giao hàng* ngay trước bảng sản phẩm, mỗi thông tin một dòng *địa chỉ -
+SĐT - người nhận*; không có cái nào thì để trống. Hợp đồng in cùng định dạng ở dòng *Nơi nhận hàng*.
+
+**Nâng cấp**: mọi địa chỉ giao hàng tự do cũ bị **xoá** (chưa từng qua duyệt, không có người nhận); TDV khai lại
+và gửi duyệt. Hồ sơ CSBH đã gửi giữ nguyên nơi nhận hàng lúc gửi.
 
 ### 6.2. Sản phẩm và giá — do Quản trị hệ thống nhập
 
@@ -3940,3 +3979,11 @@ rút gọn) thành *Tên HKD/Công ty (Người phụ trách mã hàng - Tên c�
 chỉ nữa"* · khách cũ chưa khai: lần sửa kế tiếp bắt buộc điền, hồ sơ CSBH không gửi duyệt được tới khi khai · hai ô
 **chặn gửi duyệt**, còn **Mã số thuế THÔI chặn** (luật *trường chặn phải được in* — MST rời tờ CSBH; vẫn bắt buộc
 lúc lập khách) · Quản trị đổi TDV phụ trách không bị chặn bởi hai ô này · hợp đồng giữ dòng bên mua cũ.
+
+**Thông tin giao hàng có luồng duyệt** (15/11) — thay ô *Địa chỉ giao hàng* tự do · mỗi thông tin = địa chỉ ·
+tên người nhận · SĐT người nhận, bắt buộc cả ba · thêm/sửa/xoá đều qua **TBP rồi Kế toán**, TDV chọn hai người
+và ghi chú lúc gửi, có bước kiểm tra lại · trạng thái *Chờ TBP duyệt* · *Chờ KT duyệt* · *Đã duyệt* · *Không
+duyệt* · đang chờ thì khoá, không rút lại · sửa/xoá thông tin đã duyệt: bản cũ còn hiệu lực tới khi duyệt xong,
+bị từ chối thì về nguyên · *Không duyệt* chỉ của thông tin thêm mới, TDV sửa-gửi lại hoặc xoá ngay không cần
+duyệt · ghi chú không duyệt không bắt buộc, chỉ ở thông báo · SA/BLĐ chỉ xem · thông báo theo bảng 6.1a ·
+*Việc của tôi* có khối riêng · CSBH chỉ in thông tin đã duyệt, không có thì để trống · nâng cấp xoá địa chỉ cũ.

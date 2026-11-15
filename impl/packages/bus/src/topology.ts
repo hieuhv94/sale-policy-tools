@@ -42,6 +42,11 @@ export const BUS = {
       'van_hanh.o_dia_vuot_nguong',
       'binh_luan.tao',
       'binh_luan.sua',
+      // `0298` — thông tin giao hàng: năm sự kiện của luồng duyệt (gửi · TBP/KT duyệt/không duyệt).
+      // Khoá RIÊNG chứ không `customer.*`: `reporting` nghe `customer.#` để đồng bộ lại mọi hồ sơ
+      // của khách, và một lượt duyệt TTGH không đổi gì trên hồ sơ CSBH. `giao_hang.xoa_khong_duyet`
+      // cũng tới đây và bị bỏ qua (không người nhận) — nó là vết nhật ký.
+      'giao_hang.#',
     ],
     // `policy.scan_discarded` gỡ ở `0050`: yêu cầu in lại không còn xoá bản
     // scan nữa, nên không còn sự kiện nào để nghe.

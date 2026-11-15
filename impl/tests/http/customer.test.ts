@@ -264,22 +264,24 @@ describe('CUST-06 loại khách hàng chỉ có ba giá trị', () => {
   });
 });
 
-describe('CUST-07 địa chỉ đăng ký khác nơi nhận hàng', () => {
-  it('lưu và trả về đủ hai trường', async () => {
-    const r = await post(
-      '/customers',
-      base({
-        province: 'Hà Nội',
-        streetWard: 'So 1 Lang Ha',
-        deliveryAddresses: ['Kho so 5, Bac Ninh'],
-      }),
-    );
+describe('CUST-07 — `0298` API khách hàng THÔI nhận địa chỉ giao hàng', () => {
+  it('thân cũ còn gửi `deliveryAddresses` thì bị BỎ QUA, không ghi gì', async () => {
+    /*
+     * Địa chỉ giao hàng tự do (`0154`/`0175`) thay bằng THÔNG TIN GIAO HÀNG có luồng duyệt
+     * (`giao-hang.test.ts`). Một bản giao diện cũ trong tab mở từ sáng vẫn gửi khoá này — nó phải
+     * bị bỏ qua, không được lọt vào cột gộp mà tờ CSBH từng đọc.
+     */
+    const r = await post('/customers', base({ deliveryAddresses: ['Kho so 5, Bac Ninh'] }));
     expect(r.status).toBe(201);
     expect(r.body.registeredAddress).toBe('So 1 Lang Ha, Hà Nội');
-    expect(r.body.deliveryAddress).toBe('Kho so 5, Bac Ninh');
-
-    const back = await get(`/customers/${r.body.id}`);
-    expect(back.body.deliveryAddress).toBe('Kho so 5, Bac Ninh');
+    expect(r.body.deliveryAddresses).toEqual([]);
+    const p2 = await patch(`/customers/${r.body.id}`, { deliveryAddresses: ['Kho X'] });
+    expect(p2.status).toBe(200);
+    expect(p2.body.deliveryAddresses).toEqual([]);
+    const n = await withAdminDb((db) =>
+      db.query(`SELECT count(*)::int AS n FROM cus.customer_address WHERE customer_id = $1`, [r.body.id]),
+    );
+    expect((n.rows[0] as { n: number }).n).toBe(0);
   });
 });
 
@@ -1251,47 +1253,24 @@ describe('`0175` địa chỉ đăng ký hai ô, nơi nhận hàng nhiều dòng
     ).rejects.toThrow();
   });
 
-  it('nơi nhận hàng: nhiều dòng, đúng thứ tự, cột gộp ngăn bằng xuống dòng', async () => {
-    const ds = ['Kho C - so 3', 'Kho A - so 1', 'Kho B - so 2'];
-    const c = await post('/customers', base({ deliveryAddresses: ds }));
-    const r = await get(`/customers/${c.body.id}`);
-    expect(r.body.deliveryAddresses).toEqual(ds);
-    expect(r.body.deliveryAddress).toBe(ds.join('\n'));
-  });
-
-  it('nơi nhận hàng: mảng RỖNG là xoá hết, và đó là câu trả lời hợp lệ', async () => {
-    const c = await post('/customers', base({ deliveryAddresses: ['Kho A', 'Kho B'] }));
-    expect((await get(`/customers/${c.body.id}`)).body.deliveryAddresses).toEqual(['Kho A', 'Kho B']);
-
-    const r = await patch(`/customers/${c.body.id}`, { deliveryAddresses: [] });
-    expect(r.body.deliveryAddresses).toEqual([]);
-    // Cột gộp về NULL, không phải chuỗi rỗng: `0006` khai "để trống nghĩa là
-    // trùng địa chỉ đăng ký", và mọi chỗ dùng `coalesce` đọc hai thứ ấy khác nhau.
-    expect(r.body.deliveryAddress).toBeNull();
-  });
-
-  it('ô nơi nhận hàng để trống bị bỏ đi, không thành một dòng rỗng', async () => {
-    const c = await post('/customers', base({ deliveryAddresses: ['That', '   ', ''] }));
-    expect((await get(`/customers/${c.body.id}`)).body.deliveryAddresses).toEqual(['That']);
-  });
-
-  it('địa chỉ dán từ Word có XUỐNG DÒNG thì gộp lại, không trả 500', async () => {
-    /*
-     * Ràng buộc CSDL cấm `\n` trong một địa chỉ nhận hàng — phải cấm, vì cột gộp
-     * nối bằng chính ký tự ấy. Nhưng controller cho nó đi qua, nên nếu service
-     * không chuẩn hoá thì một thao tác dán bình thường nhận `500`.
-     */
-    const c = await post('/customers', base({ deliveryAddresses: ['Kho so 5\nBac Ninh'] }));
-    expect(c.status).toBe(201);
-    expect((await get(`/customers/${c.body.id}`)).body.deliveryAddresses).toEqual([
-      'Kho so 5 Bac Ninh',
-    ]);
-  });
+  /*
+   * Bốn ca *nơi nhận hàng* của `0154` (nhiều dòng · mảng rỗng · ô trống · xuống dòng) GỠ ở `0298`:
+   * API không còn đường ghi địa chỉ giao hàng. Luật tương đương của thông tin giao hàng (chuẩn hoá
+   * xuống dòng, bắt buộc từng ô) ở `giao-hang.test.ts`.
+   */
 
   it('xoá khách hàng thì địa chỉ đi theo, không để lại dòng mồ côi', async () => {
     // `ON DELETE CASCADE`. Không có nó thì mỗi khách bị xoá để lại vài dòng
     // trỏ vào một khoá không còn tồn tại — vô hình, và lớn dần.
-    const c = await post('/customers', base({ deliveryAddresses: ['A', 'B'] }));
+    const c = await post('/customers', base());
+    // Ghi thẳng bằng SQL: API thôi ghi bảng này từ `0298`, nhưng ràng buộc CASCADE vẫn phải đúng.
+    await withAdminDb((db) =>
+      db.query(
+        `INSERT INTO cus.customer_address (customer_id, kind, address, stt)
+         VALUES ($1, 'NHAN_HANG', 'A', 1), ($1, 'NHAN_HANG', 'B', 2)`,
+        [c.body.id],
+      ),
+    );
     await withAdminDb((db) => db.query(`DELETE FROM cus.customer WHERE id = $1`, [c.body.id]));
     const con = await withAdminDb((db) =>
       db.query(`SELECT count(*)::int AS n FROM cus.customer_address WHERE customer_id = $1`, [

@@ -408,6 +408,18 @@ export const BANG_LOI: Record<string, Muc> = {
   },
   NOT_OWNING_TDV: { dang: 'hop-thoai', tuMayChu: true },
 
+  // --- Thông tin giao hàng (`0298`) -------------------------------------------
+  GIAO_HANG_NOT_FOUND: {
+    dang: 'hop-thoai',
+    cau: 'Không tìm thấy thông tin giao hàng này. Có thể nó vừa được duyệt xoá — tải lại trang.',
+  },
+  // Đang chờ duyệt: khoá sửa/xoá. Máy chủ nói đúng câu; giao diện cũng làm xám nút trước.
+  GIAO_HANG_LOCKED: { dang: 'hop-thoai', tuMayChu: true },
+  // Người khác vừa duyệt trước (hai tab, hai người) — câu bảo tải lại trang.
+  GIAO_HANG_INVALID_STATE: { dang: 'hop-thoai', tuMayChu: true },
+  GIAO_HANG_NOT_APPROVER: { dang: 'hop-thoai', tuMayChu: true },
+  GIAO_HANG_UNCHANGED: { dang: 'hop-thoai', tuMayChu: true },
+
   // --- Bình luận trên hồ sơ (`0261`) -----------------------------------------
   // Lỗi của Ô SOẠN nằm ngay dưới ô (`o-nhap`, ô `noiDung`), và chữ đang gõ giữ
   // nguyên (yêu cầu 3.6). Lỗi của một THAO TÁC trên bình luận có sẵn (cảm xúc,

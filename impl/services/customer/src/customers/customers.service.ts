@@ -52,8 +52,6 @@ export type CustomerInput = {
    * ấy phải đi sau `0154`.
    */
   idNumber: string;
-  /** Nơi nhận hàng — không bắt buộc; mảng rỗng nghĩa là trùng địa chỉ đăng ký. */
-  deliveryAddresses?: string[] | undefined;
   ownerTitle?: string | undefined;
   ownerIdNumber?: string | undefined;
   /** Số điện thoại liên hệ (`0128`). `undefined` được — khách cũ chưa ai khai. */
@@ -231,52 +229,11 @@ export class CustomersService {
     if (l) throw new BadRequestException(l);
   }
 
-  /**
-   * Ghi lại TOÀN BỘ địa chỉ một loại của một khách hàng (`0154`).
-   *
-   * XOÁ HẾT RỒI CHÈN LẠI, không so từng dòng để sửa tại chỗ. Địa chỉ không mang
-   * khoá nghiệp vụ nào — hai dòng cùng nội dung là hai dòng không phân biệt
-   * được — nên "sửa dòng thứ hai" và "xoá dòng hai, thêm một dòng mới" là cùng
-   * một việc. Ghi đè trọn vẹn thì thứ tự người dùng sắp luôn là thứ tự lưu, và
-   * không có nhánh nào để lệch.
-   *
-   * `stt` đánh từ 1 theo đúng thứ tự mảng gửi lên: đó là thứ tự in ra giấy.
-   *
-   * Trigger `tr_gop_dia_chi` dựng lại hai cột gộp sau mỗi lượt ghi, nên KHÔNG
-   * chỗ nào ở đây đụng tới `registered_address`/`delivery_address`.
+  /*
+   * `ghiDiaChi` (`0154`) ĐÃ GỠ ở `0298`: địa chỉ giao hàng tự do thay bằng THÔNG TIN GIAO HÀNG có
+   * luồng duyệt (`giao-hang/`), và API khách hàng thôi nhận `deliveryAddresses`. Bảng
+   * `cus.customer_address` ở lại (rỗng) cùng trigger dựng cột gộp — xem `0139_thong_tin_giao_hang.sql`.
    */
-  private async ghiDiaChi(
-    c: { query: (sql: string, params?: unknown[]) => Promise<unknown> },
-    customerId: string,
-    kind: 'NHAN_HANG',
-    dsChua: string[],
-  ): Promise<void> {
-    /*
-     * GỘP MỌI KHOẢNG TRẮNG thành một dấu cách, kể cả xuống dòng.
-     *
-     * Ràng buộc `dia_chi_mot_dong` cấm `\n` trong một địa chỉ — phải cấm, vì hai
-     * cột gộp nối bằng chính ký tự ấy. Nhưng `str(1, 500)` ở controller CHO
-     * PHÉP `\n` đi qua, nên một người dán địa chỉ hai dòng từ Word sẽ chạm thẳng
-     * vào chốt chặn CSDL và nhận **500** — một mã lỗi không nói gì về việc phải
-     * làm, cho một thao tác hoàn toàn hợp lý.
-     *
-     * Chuẩn hoá thay vì từ chối: người dùng muốn nói một địa chỉ, và ký tự xuống
-     * dòng ở đây là chuyện trình bày chứ không phải nội dung. Cùng phép biến đổi
-     * mà migration `0109` dùng để chuyển dữ liệu cũ.
-     */
-    const ds = dsChua.map((d) => d.replace(/\s+/g, ' ').trim()).filter((d) => d !== '');
-    await c.query(`DELETE FROM cus.customer_address WHERE customer_id = $1 AND kind = $2`, [
-      customerId,
-      kind,
-    ]);
-    if (ds.length === 0) return;
-    await c.query(
-      `INSERT INTO cus.customer_address (customer_id, kind, address, stt)
-       SELECT $1, $2::cus.address_kind, d.address, d.stt
-         FROM unnest($3::text[]) WITH ORDINALITY AS d(address, stt)`,
-      [customerId, kind, ds],
-    );
-  }
 
   async create(input: CustomerInput, me: AuthUser) {
     this.assertDieuKhoan(input.debtTerm, input.debtNote);
@@ -350,7 +307,6 @@ export class CustomersService {
        * rỗng. Phải đọc lại dòng, nếu không thì `after` trong nhật ký và giá trị
        * trả về cho màn hình đều nói rằng khách hàng vừa lập không có địa chỉ nào.
        */
-      await this.ghiDiaChi(c, created.id, 'NHAN_HANG', input.deliveryAddresses ?? []);
       const sau = (await c.query<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [created.id]))
         .rows[0]!;
 
@@ -615,17 +571,6 @@ export class CustomersService {
         }
         throw e;
       });
-      /*
-       * Địa chỉ ghi RIÊNG, và chỉ khi lượt sửa có nói tới chúng (`0154`).
-       *
-       * `undefined` = không đụng tới, đúng quy ước của mọi trường khác trong
-       * `PATCH` này. Mảng RỖNG thì khác hẳn: nó là *"xoá hết nơi nhận hàng"*, và
-       * `ghiDiaChi` làm đúng thế. Gộp hai thứ ấy vào một nhánh là mất khả năng
-       * xoá dòng cuối cùng — đúng lỗi mà `0138` đã phải chữa cho `debt_note`.
-       */
-      if (patch.deliveryAddresses !== undefined) {
-        await this.ghiDiaChi(c, id, 'NHAN_HANG', patch.deliveryAddresses);
-      }
       // Đọc lại: trigger vừa dựng lại hai cột gộp, nên `RETURNING *` ở trên đã cũ.
       const after = (await c.query<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id])).rows[0]!;
       // Nhật ký ghi giá trị trước và sau (CUST-15). Đi qua outbox vì role

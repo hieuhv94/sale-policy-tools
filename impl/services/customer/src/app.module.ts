@@ -9,6 +9,9 @@ import { DocumentClient } from './infra/document.client.js';
 import { CustomersService } from './customers/customers.service.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { CustomerInternalController } from './internal.controller.js';
+import { IdentityClient } from './infra/identity.client.js';
+import { GiaoHangService } from './giao-hang/giao-hang.service.js';
+import { GiaoHangController } from './giao-hang/giao-hang.controller.js';
 
 const VERSION = process.env.APP_VERSION ?? '0.0.0-dev';
 
@@ -37,7 +40,9 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, CustomersController, CustomerInternalController],
+  // `GiaoHangController` TRƯỚC `CustomersController`: `GET customers/:id` khớp luôn
+  // `customers/giao-hang/viec` nếu đứng trước (Nest khớp theo thứ tự khai báo).
+  controllers: [HealthController, GiaoHangController, CustomersController, CustomerInternalController],
   providers: [
     Db,
     CustomerOutbox,
@@ -45,6 +50,8 @@ class HealthController {
     PolicyClient,
     DocumentClient,
     CustomersService,
+    IdentityClient,
+    GiaoHangService,
     { provide: ACCOUNT_SOURCE, useClass: RemoteAccountSource },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],

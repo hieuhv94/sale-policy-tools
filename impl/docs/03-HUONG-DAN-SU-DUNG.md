@@ -693,11 +693,51 @@ Khối thông tin trên màn hình chi tiết bày **mười ô, theo thứ tự
 29/09` · *Số điện thoại* · *Công nợ* · *Loại khách hàng*. Bảy ô đầu là thứ đi thẳng vào hợp đồng; *Loại khách hàng* xuống cuối vì nó là một
 phân loại chứ không phải thông tin liên hệ.
 
-**Địa chỉ giao hàng hiện thêm một ô — chỉ khi có** `mới 05/09`, mỗi địa chỉ một dòng. Không khai thì
+**Địa chỉ giao hàng thôi là một ô của khối này** `sửa 15/11` — xem *Thông tin giao hàng* ngay dưới.
+Đoạn sau là cách hiển thị CŨ, giữ để đối chiếu: ~~**Địa chỉ giao hàng hiện thêm một ô — chỉ khi có** `mới 05/09`, mỗi địa chỉ một dòng. Không khai thì
 ô ấy không xuất hiện: để trống nghĩa là *"giao tới địa chỉ đăng ký"*, nên một ô ghi dấu gạch sẽ nói
-rằng khách hàng thiếu một thông tin mà họ không hề thiếu.
+rằng khách hàng thiếu một thông tin mà họ không hề thiếu.~~
+
+### Thông tin giao hàng `mới 15/11`
+
+Thay ô *Địa chỉ giao hàng* cũ. Mỗi **thông tin giao hàng** gồm **địa chỉ giao hàng**, **tên người nhận** và **số
+điện thoại người nhận** (cả ba bắt buộc, số điện thoại đúng 10 chữ số). Mục *Thông tin giao hàng* nằm trên trang
+khách hàng, ngay dưới khối thông tin và trên *CSBH đang áp dụng* — **không** nằm trong hộp *Sửa khách hàng*.
+
+**Trình dược viên phụ trách** khách hàng:
+
+1. Bấm **Thêm thông tin giao hàng**, điền ba ô, bấm **Tiếp tục**.
+2. Phần mềm bày lại thông tin để bạn **kiểm tra**; chọn **Trưởng bộ phận** và **Kế toán** duyệt, ghi chú nếu cần,
+   bấm **Gửi duyệt**. Bấm *Quay lại sửa* nếu thấy sai.
+3. Thông tin đi **Trưởng bộ phận → Kế toán**. Trạng thái trên từng dòng: *Chờ TBP duyệt* · *Chờ KT duyệt* · *Đã duyệt*
+   · *Không duyệt*.
+
+| Việc | Cách làm |
+|---|---|
+| **Sửa** một thông tin đã duyệt | Bút chì trên dòng → sửa → kiểm tra → gửi duyệt. **Bản cũ vẫn dùng** cho tới khi Kế toán duyệt bản sửa; dòng hiện bảng *Đang áp dụng / Đề xuất* |
+| **Xoá** một thông tin đã duyệt | Thùng rác → chọn người duyệt → *Gửi duyệt xoá*. Thông tin vẫn dùng tới khi Kế toán duyệt xoá |
+| Thông tin **Không duyệt** | Sửa rồi **gửi duyệt lại** ngay trên dòng ấy (đi lại từ Trưởng bộ phận), hoặc **xoá ngay** — không cần ai duyệt |
+| Đang **chờ duyệt** | Không sửa, không xoá, không rút lại được — nút xám kèm một dòng nói vì sao. Gõ nhầm thì nhờ người duyệt bấm *Không duyệt* |
+
+Đề xuất sửa hoặc xoá bị từ chối thì thông tin **ở lại Đã duyệt** như cũ. Ghi chú của người duyệt (nếu có) chỉ đi
+trong **thông báo và thư** gửi bạn, không hiện trên dòng.
+
+**Trưởng bộ phận và Kế toán** được chọn nhận thông báo, mở trang khách hàng (bấm từ thông báo hoặc từ *Việc của
+tôi*), xem nội dung — với yêu cầu sửa là bảng so *Đang áp dụng / Đề xuất* — rồi bấm **Duyệt** (có hộp xác nhận)
+hoặc **Không duyệt** (ô ghi chú không bắt buộc). Kế toán chỉ nhận việc sau khi Trưởng bộ phận đã duyệt.
+
+**Sale Admin, Ban lãnh đạo** và người khác xem được khách hàng thấy danh sách kèm trạng thái, không có nút nào.
+
+**Trên tờ CSBH** chỉ in thông tin **Đã duyệt**, mỗi cái một dòng *địa chỉ - SĐT - người nhận*, ngay trước bảng sản
+phẩm; chưa có cái nào thì dòng ấy để trống. Hồ sơ đã gửi duyệt giữ thông tin giao hàng lúc gửi.
+
+> **Nâng cấp ngày 15/11**: địa chỉ giao hàng nhập theo cách cũ (chưa qua duyệt, không có người nhận) **bị xoá**.
+> Trình dược viên khai lại từng thông tin giao hàng và gửi duyệt.
 
 ### Nhiều địa chỉ cho một khách hàng `mới 29/08`
+
+> **Đoạn này là lịch sử** `sửa 15/11`: địa chỉ đăng ký thành hai ô từ 05/09, địa chỉ giao hàng thành *Thông tin
+> giao hàng* ở trên. Giữ để đối chiếu hồ sơ cũ.
 
 Cả *Địa chỉ đăng ký* và *Địa chỉ giao hàng* đều thêm được **nhiều dòng**: bấm **Thêm địa chỉ đăng ký**
 hoặc **Thêm địa chỉ giao hàng** trong hộp *Lập* / *Sửa khách hàng*, và mỗi dòng có nút **Xoá** riêng.

@@ -330,29 +330,8 @@ export function ChiTietKhachHang({ id }: { id: string }) {
           <dt>Loại khách hàng</dt>
           <dd>{nhanLoaiKhach(kh.customerType)}</dd>
         </div>
-        {/*
-          ĐỊA CHỈ GIAO HÀNG — CHỈ KHI CÓ (`0175`).
-
-          *"Hiển thị thông tin này trong trang thông tin của khách hàng NẾU CÓ"*.
-          Vế cuối là một yêu cầu thật, không phải cách nói: mảng rỗng nghĩa là
-          *"giao tới địa chỉ đăng ký"* (`0006`), nên một ô ghi dấu gạch ở đây sẽ
-          nói rằng khách hàng thiếu một thông tin mà họ không hề thiếu.
-
-          Nhiều địa chỉ thì mỗi cái một dòng: chúng là một danh sách, và nối bằng
-          dấu phẩy thì một địa chỉ vốn đã có dấu phẩy sẽ đọc ra thành hai.
-        */}
-        {kh.deliveryAddresses.length > 0 && (
-          <div>
-            <dt>Địa chỉ giao hàng</dt>
-            <dd>
-              {kh.deliveryAddresses.map((d, i) => (
-                <span key={i} className="dong-dia-chi">
-                  {d}
-                </span>
-              ))}
-            </dd>
-          </div>
-        )}
+        {/* Ô *Địa chỉ giao hàng* (`0175`) RỜI khối này ở `0298`: thông tin giao hàng có mục riêng
+            ngay dưới, với trạng thái duyệt của từng dòng (P348). */}
       </dl>
 
       <h2>CSBH đang áp dụng</h2>

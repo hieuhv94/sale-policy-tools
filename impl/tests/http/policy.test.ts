@@ -6302,7 +6302,24 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
    * bày hai ô đọc sống cạnh nó là dựng ra một khối nói hai địa chỉ khác nhau cho
    * cùng một hồ sơ — chính thứ `0101` sinh ra để chống.
    */
+  /*
+   * `0298` — API khách hàng thôi ghi địa chỉ giao hàng; ca `0177` vẫn canh đường ĐÓNG BĂNG cột gộp
+   * `delivery_address`, nên địa chỉ ghi THẲNG vào `cus.customer_address` (trigger dựng cột gộp).
+   * P347 đổi nguồn sang thông tin giao hàng đã duyệt và viết lại khối này.
+   */
+  const ghiNoiNhan = (customerId: string, ds: string[]) =>
+    withAdminDb(async (c) => {
+      await c.query(`DELETE FROM cus.customer_address WHERE customer_id = $1`, [customerId]);
+      for (const [i, d] of ds.entries()) {
+        await c.query(
+          `INSERT INTO cus.customer_address (customer_id, kind, address, stt) VALUES ($1, 'NHAN_HANG', $2, $3)`,
+          [customerId, d, i + 1],
+        );
+      }
+    });
   const khachCoDiaChi = async (over: Record<string, unknown> = {}): Promise<string> => {
+    const { deliveryAddresses: noiNhan = ['Kho 1, KCN Bắc Thăng Long', 'Số 8 Trần Duy Hưng'], ...conLai } =
+      over as { deliveryAddresses?: string[] };
     const r = await (await http(customer))
       .post('/customers')
       .set('Authorization', `Bearer ${tok['tdv01']}`)
@@ -6312,15 +6329,15 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
         customerType: 1,
         province: 'Hà Nội',
         streetWard: 'Số 12 ngõ 5, Phường Láng Hạ',
-        deliveryAddresses: ['Kho 1, KCN Bắc Thăng Long', 'Số 8 Trần Duy Hưng'],
         ownerName: 'Nguyen Thi Dai Dien',
         nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
         ownerTitle: 'Chu ho',
         idNumber: mstDuyNhat(),
         phone: '0900000000',
-        ...over,
+        ...conLai,
       });
     if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
+    await ghiNoiNhan(r.body.id as string, noiNhan);
     return r.body.id as string;
   };
 
@@ -6369,9 +6386,9 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
       .send({
         province: 'Bắc Ninh',
         streetWard: 'Số 99 Đường Mới',
-        deliveryAddresses: ['Kho 2, Quế Võ'],
       });
     expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    await ghiNoiNhan(customerId, ['Kho 2, Quế Võ']);
 
     // Hồ sơ giữ ĐỊA CHỈ CŨ, cả hai ô lẫn danh sách giao hàng.
     const r = await get(`/policies/${d.id}`, 'tdv01');

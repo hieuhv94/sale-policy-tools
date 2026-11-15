@@ -1,7 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentUser,
-  danhSach,
   int,
   money,
   oneOf,
@@ -128,7 +127,6 @@ export class CustomersController {
        * nào cũng lấp chỗ trống của một khách hàng cũ.
        */
       idNumber: taxId(),
-      deliveryAddresses: opt(danhSach(str(0, 500))),
       ownerTitle: opt(str(1, 120)),
       // `0223` — đúng 10 chữ số; trả về bản chuẩn (bỏ dấu cách, chấm, gạch).
       phone: opt(soDienThoai()),
@@ -181,16 +179,8 @@ export class CustomersController {
        * khoá sửa được nên chúng không đổi số dưới tay người duyệt.
        */
       customerType: opt(int(1, 3)),
-      /*
-       * `0154` — vắng mặt = không đụng tới; mảng RỖNG = xoá hết.
-       *
-       * Hai nghĩa khác nhau, và `opt()` giữ được cả hai vì nó phân biệt "vắng
-       * mặt" với "có mặt mà rỗng". Gộp chúng lại là mất khả năng xoá dòng cuối —
-       * đúng lỗi `0138` đã phải chữa cho `debtNote`.
-       *
-       * CHỈ CÒN ĐỊA CHỈ GIAO HÀNG ở dạng danh sách (`0175`).
-       */
-      deliveryAddresses: opt(danhSach(str(0, 500))),
+      // `deliveryAddresses` (`0154`/`0175`) GỠ ở `0298` — địa chỉ giao hàng thành THÔNG TIN GIAO HÀNG
+      // có luồng duyệt, đường riêng `customers/:id/giao-hang`. Thân cũ còn gửi khoá này thì bị bỏ qua.
       /*
        * `str(0, …)` chứ không `str(1, …)`: chuỗi rỗng phải ĐI QUA được tới
        * service, nơi nó thành `CUSTOMER_PROVINCE_REQUIRED` — một câu nói đúng

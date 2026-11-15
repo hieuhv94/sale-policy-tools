@@ -70,14 +70,6 @@ type Gia = {
   customerType: string;
   province: string;
   streetWard: string;
-  /*
-   * MẢNG, và ô rỗng ĐƯỢC PHÉP tồn tại trong lúc gõ (`0154`).
-   *
-   * Người dùng bấm *Thêm địa chỉ* là có ngay một ô trống — lọc nó đi ở tầng
-   * trạng thái thì ô vừa thêm biến mất ngay khi vừa hiện ra. Phép lọc nằm ở
-   * lượt GỬI, không ở lượt gõ. Chỉ còn địa chỉ GIAO HÀNG là danh sách (`0175`).
-   */
-  deliveryAddresses: string[];
   ownerName: string;
   /** Mục đang chọn của ô chức danh: một mục của danh sách, `CHUC_DANH_KHAC`, hoặc rỗng (`0223`). */
   ownerTitleChon: string;
@@ -97,7 +89,6 @@ const rong: Gia = {
   customerType: '1',
   province: '',
   streetWard: '',
-  deliveryAddresses: [],
   ownerName: '',
   ownerTitleChon: '',
   ownerTitleKhac: '',
@@ -124,7 +115,6 @@ const tuDto = (k: KhachHangDayDu): Gia => ({
    */
   province: k.province,
   streetWard: k.streetWard,
-  deliveryAddresses: k.deliveryAddresses,
   ownerName: k.ownerName,
   ...(() => {
     const { chon, khac } = tachChucDanh(k.ownerTitle ?? '');
@@ -138,86 +128,10 @@ const tuDto = (k: KhachHangDayDu): Gia => ({
   coSoYTe: k.coSoYTe ?? '',
 });
 
-/**
- * Một nhóm ô địa chỉ, thêm và bớt được (`0154`).
- *
- * MỖI Ô MỘT NHÃN RIÊNG — *Địa chỉ đăng ký 1*, *2*, *3* — chứ không một nhãn
- * chung cho cả nhóm. `Truong` nối `<label>` với `<input>` bằng `id`, và ba ô
- * dùng chung một `id` là ba ô mà trình đọc màn hình đọc thành cùng một tên;
- * người dùng bàn phím nghe "Địa chỉ đăng ký" ba lần mà không biết mình đang ở ô
- * nào. Con số trong nhãn cũng chính là thứ tự in ra giấy.
- *
- * NÚT XOÁ chỉ hiện khi còn nhiều hơn một ô ở nhóm BẮT BUỘC: xoá tới ô cuối cùng
- * là dựng ra một biểu mẫu không lưu được, và nút gây ra chuyện đó không nên có.
- * Nhóm không bắt buộc thì xoá hết được — mảng rỗng là *"không khai nơi nhận
- * riêng"*, một câu trả lời hợp lệ.
+/*
+ * `NhomDiaChi` (`0154`) ĐÃ GỠ ở `0298`: địa chỉ đăng ký thành hai ô từ `0175`, và địa chỉ giao hàng
+ * — nhóm cuối cùng dùng nó — rời hộp này sang mục *Thông tin giao hàng* có luồng duyệt.
  */
-function NhomDiaChi({
-  id,
-  nhan,
-  ds,
-  doi,
-  themNhan,
-  goiY,
-  bắtBuộc = false,
-}: {
-  id: string;
-  nhan: string;
-  ds: string[];
-  doi: (ds: string[]) => void;
-  themNhan: string;
-  goiY?: string;
-  bắtBuộc?: boolean;
-}) {
-  const dat = (i: number, v: string) => doi(ds.map((x, k) => (k === i ? v : x)));
-  const xoa = (i: number) => doi(ds.filter((_, k) => k !== i));
-  const xoaDuoc = bắtBuộc ? ds.length > 1 : ds.length > 0;
-
-  return (
-    <div className="nhom-dia-chi">
-      {ds.map((v, i) => (
-        <div className="hang-dia-chi" key={i}>
-          <Truong
-            id={`${id}-${i}`}
-            nhan={ds.length > 1 ? `${nhan} ${i + 1}` : nhan}
-            {...(bắtBuộc && i === 0 ? { bắtBuộc: true } : {})}
-          >
-            {(p) => (
-              <input
-                {...p}
-                className="o-nhap"
-                value={v}
-                {...(goiY !== undefined && i === 0 ? { placeholder: goiY } : {})}
-                onChange={(e) => dat(i, e.target.value)}
-              />
-            )}
-          </Truong>
-          {xoaDuoc && (
-            <button
-              type="button"
-              className="nut nut-nhe nut-xoa-dia-chi"
-              onClick={() => xoa(i)}
-              /* Nhãn mang SỐ THỨ TỰ: ba nút cùng tên "Xoá" là ba nút mà người
-                 dùng bàn phím không phân biệt được cái nào xoá dòng nào. */
-              aria-label={`Xoá ${nhan.toLowerCase()} ${i + 1}`}
-            >
-              Xoá
-            </button>
-          )}
-        </div>
-      ))}
-      {/* `nut-them-dia-chi` — ôm lấy chữ và thẳng mép trái với ô nhập (`0175`).
-          Thiếu nó thì nút kéo giãn hết bề ngang cột flex và trông như một khối. */}
-      <button
-        type="button"
-        className="nut nut-nhe nut-them-dia-chi"
-        onClick={() => doi([...ds, ''])}
-      >
-        {themNhan}
-      </button>
-    </div>
-  );
-}
 
 export function BieuMauKhachHang({
   khach,
@@ -355,9 +269,6 @@ export function BieuMauKhachHang({
   // mà người dùng cố ý bỏ trống.
   const coGiaTri = (v: string) => (v.trim() === '' ? undefined : v.trim());
 
-  /** Bỏ ô trống, cắt khoảng trắng. Dùng ở CẢ lượt gửi lẫn phép kiểm nút Lưu. */
-  const sach = (ds: string[]): string[] => ds.map((d) => d.trim()).filter((d) => d !== '');
-
   const gui = async (e: React.FormEvent) => {
     e.preventDefault();
     datLoi(null);
@@ -367,8 +278,6 @@ export function BieuMauKhachHang({
         name: g.name.trim(),
         province: g.province.trim(),
         streetWard: g.streetWard.trim(),
-        // `sach()` bỏ ô trống và cắt khoảng trắng — đúng một chỗ, ở lượt gửi.
-        deliveryAddresses: sach(g.deliveryAddresses),
         ownerName: g.ownerName.trim(),
         // `0297` — gửi ở MỌI lượt: hai ô bắt buộc, cả lượt lập lẫn lượt sửa.
         nguoiPhuTrachMaHang: g.nguoiPhuTrachMaHang.trim(),
@@ -617,14 +526,8 @@ export function BieuMauKhachHang({
             />
           )}
         </Truong>
-        <NhomDiaChi
-          id="kh-dc-gh"
-          nhan="Địa chỉ giao hàng"
-          ds={g.deliveryAddresses}
-          doi={(ds) => sua({ deliveryAddresses: ds })}
-          themNhan="Thêm địa chỉ giao hàng"
-          goiY="Để trống thì dùng địa chỉ đăng ký"
-        />
+        {/* `0298` — ô *Địa chỉ giao hàng* RỜI hộp này: thông tin giao hàng (địa chỉ · người nhận ·
+            SĐT) khai riêng ở trang khách hàng và phải qua Trưởng bộ phận, Kế toán duyệt. */}
         <Truong id="kh-nguoi" nhan="Người đại diện" bắtBuộc>
           {(p) => (
             <input
