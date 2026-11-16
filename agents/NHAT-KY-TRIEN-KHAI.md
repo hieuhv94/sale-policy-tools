@@ -23158,3 +23158,7 @@ báo tổng thật, KHÔNG chặn tải (đảo vế *"vượt trần thì khôn
   mục xuất Excel nào). HDSD §11 viết lại, YCNV thân bài + Phụ lục B.
 
 **4083/4083 xanh.**
+
+## P352 — Phiên bản `1.6.0`
+
+`VERSION` → `1.6.0` (gói `P342`–`P351`: bộ lọc tỉnh/thành phố + bốn nhóm tiêu chí; hai ô bắt buộc mới của khách hàng và dòng *Tên khách hàng* mới trên tờ CSBH; thông tin giao hàng có duyệt TBP → Kế toán, thông báo, khối riêng ở *Việc của tôi*, tờ CSBH in thông tin đã duyệt; xuất Excel hai bước chọn cột + xem trước toàn bộ, cắt ở 20.000 dòng). **Bốn migration `0137`–`0140`** từ `1.5.1` — địa chỉ giao hàng cũ bị xoá, `csbh lui-lai` thôi dùng được; ghi ở `04-TRIEN-KHAI` §8 (trỏ về mục *Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT*). Không tệp nào của bộ cài đổi từ `1.5.1` (`git diff 7c7fdc9 -- deploy scripts/csbh cai-dat.sh scripts/ban-cai.sh` rỗng) nên `sudo csbh cap-nhat` là đủ. **Chưa dựng/đẩy ảnh.** `make test` đầy đủ 4083/4083 xanh ở P351; từ đó chỉ đổi `VERSION` và tài liệu, `tests/version.test.ts` + `tests/web/phien-ban.test.tsx` 8/8 xanh.

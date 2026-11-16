@@ -602,6 +602,15 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
+> **Từ `1.5.1` lên `1.6.0`** `mới 16/11`. Bản này gói `P342`–`P351`: bộ lọc hồ sơ theo tỉnh/thành phố (chọn
+> nhiều, bốn nhóm tiêu chí); hai ô bắt buộc mới của khách hàng (*Tên cơ sở y tế*, *Tên người phụ trách mã hàng*) và
+> dòng *Tên khách hàng* mới trên tờ CSBH; **thông tin giao hàng có duyệt** (TBP rồi Kế toán, thông báo, khối riêng ở
+> *Việc của tôi*); xuất Excel hai bước (chọn cột, xem trước toàn bộ, cắt ở 20.000 dòng). **Có bốn migration**
+> (`0137`–`0140`) — đọc mục *Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT* ở trên TRƯỚC khi chạy: **địa chỉ giao hàng
+> cũ bị xoá**, báo Trình dược viên khai lại. Không tệp nào của bộ cài đổi: chỉ cần **`sudo csbh cap-nhat`**. **`csbh
+> lui-lai` KHÔNG dùng được** sau bản này — muốn quay lại thì phục hồi bản sao lưu `cap-nhat` tạo ngay trước khi nâng.
+> Kiểm sau khi xong: `./csbh phien-ban` ra `1.6.0`, chân trang web ghi `1.6.0`.
+
 > **Từ `1.5.0` lên `1.5.1`** `mới 12/11`. Bản vá nhỏ gói `P338`–`P340`: ô tìm quy định theo mã, nút *Xem*
 > chỉ đọc cho người không phải Quản trị, và bấm tên sản phẩm / số QĐCK ở bảng sản phẩm của hồ sơ để xem thông
 > tin. **Không có migration**, không tệp nào của bộ cài đổi: chỉ cần **`sudo csbh cap-nhat`**, và `csbh lui-lai`
