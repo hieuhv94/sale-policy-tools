@@ -15,6 +15,8 @@ import { CustomerOutbox } from '@csbh/customer/testing';
 import {
   createTestApp as createReportingApp,
   COLUMNS,
+  EXPORT_MAX_ROWS,
+  ExportsService,
   FILTER_KEYS,
   KHOA_NHIEU_GIA_TRI,
   norm,
@@ -744,10 +746,12 @@ describe('`0283` ba tiêu chí về sản phẩm gắn với MỘT dòng', () =>
     expect(r.body.tran).toBe(20_000);
   });
 
-  it('xem trước: `limit` ngoài 1..200 thì 400, và đường `preview` không bị đọc thành một mã việc', async () => {
+  it('xem trước: `limit` ngoài 1..20000 thì 400 (`0304` nâng trần từ 200), và `preview` không bị đọc thành một mã việc', async () => {
     expect((await rget('/reports/exports/preview?limit=0', 'bld01')).status).toBe(400);
-    expect((await rget('/reports/exports/preview?limit=201', 'bld01')).status).toBe(400);
+    expect((await rget('/reports/exports/preview?limit=20001', 'bld01')).status).toBe(400);
     expect((await rget('/reports/exports/preview?limit=5', 'bld01')).status).toBe(200);
+    // Màn xem trước giờ hỏi ĐỦ dòng của file — 20.000 phải là một `limit` hợp lệ.
+    expect((await rget('/reports/exports/preview?limit=20000', 'bld01')).status).toBe(200);
   });
 
   it('xem trước đi qua PHẠM VI: TDV chỉ thấy hồ sơ của mình', async () => {
@@ -790,6 +794,74 @@ describe('`0283` ba tiêu chí về sản phẩm gắn với MỘT dòng', () =>
     const b = await xuatRoiDoc({ ...loc, tatCaSanPham: 'true' } as unknown as Record<string, string>);
     expect(b.rowCount).toBe(a.rowCount);
     expect(a.rowCount).toBe(3); // tiêu đề + hai dòng sản phẩm
+  });
+
+  // ---- `0304` chọn cột + cắt ở trần -------------------------------------------------------------
+
+  it('`0304` xem trước chỉ mang các cột ĐÃ CHỌN, cộng `policyId` và `overThreshold`', async () => {
+    const r = await rget(`/reports/exports/preview?productGroupCode=${groupB}&limit=100&cot=discountRate,taxId`, 'bld01');
+    expect(r.status).toBe(200);
+    // Hai cột luôn có được thêm lại, và thứ tự là thứ tự của FILE chứ không phải thứ tự gửi lên.
+    expect(r.body.cot).toEqual(['code', 'taxId', 'productName', 'discountRate']);
+    const khoa = new Set((r.body.dong as Record<string, unknown>[]).flatMap((d) => Object.keys(d)));
+    expect([...khoa].sort()).toEqual(['code', 'discountRate', 'overThreshold', 'policyId', 'productName', 'taxId'].sort());
+  });
+
+  it('`0304` khoá cột lạ thì 400 `EXPORT_COLUMN_UNKNOWN` nói rõ khoá — ở cả xem trước lẫn lượt xuất', async () => {
+    const xem = await rget('/reports/exports/preview?limit=5&cot=code,khongCo', 'bld01');
+    expect(xem.status).toBe(400);
+    expect(xem.body.code).toBe('EXPORT_COLUMN_UNKNOWN');
+    expect(xem.body.field).toBe('cot');
+    expect(xem.body.message).toContain('khongCo');
+    // Cờ máy `sapQuaHan` có trong câu SELECT nhưng KHÔNG phải cột file — không được lọt qua đường chọn cột.
+    const lenh = await rpost('/reports/exports', { cot: ['code', 'sapQuaHan'] });
+    expect(lenh.status).toBe(400);
+    expect(lenh.body.code).toBe('EXPORT_COLUMN_UNKNOWN');
+  });
+
+  it('`0304` FILE chỉ có các cột đã chọn, đúng thứ tự file, và hai cột luôn có dù không gửi', async () => {
+    const mine = await draft({ who: 'tdv01', themSanPham: `Cot ${uniq('P')}` });
+    const ws = await xuatRoiDoc({ customerCode: mine.customerCode, cot: ['netPrice', 'status', 'customerName'] } as unknown as Record<string, string>);
+    const dau = (ws.getRow(1).values as unknown[]).slice(1);
+    expect(dau).toEqual(['Mã hồ sơ', 'Trạng thái', 'Tên khách hàng', 'Tên sản phẩm', 'Giá thu về']);
+    // Trạng thái là CHỮ, không phải mã máy (`0304`).
+    expect(ws.getRow(2).getCell(2).value).toBe('Nháp');
+    // Cột tiền dời từ vị trí 19 về 5 mà vẫn là SỐ có định dạng — `numFmt` đi theo cột ĐÃ CHỌN.
+    expect(typeof ws.getRow(2).getCell(5).value).toBe('number');
+    expect(ws.getColumn(5).numFmt).toBe('#,##0');
+  });
+
+  it('`0304` không gửi `cot` thì file ĐỦ cột như trước — lời gọi cũ không đổi file', async () => {
+    const mine = await draft({ who: 'tdv01' });
+    const ws = await xuatRoiDoc({ customerCode: mine.customerCode });
+    expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual(COLUMNS.map((c) => c.header));
+  });
+
+  it('`0304` QUÁ TRẦN thì CẮT, không từ chối: xem trước và file cùng gồm N dòng đầu, nói ra tổng thật', async () => {
+    const ex = reporting.get(ExportsService);
+    const mine = await draft({ who: 'tdv01', themSanPham: `Tran ${uniq('P')}` });
+    const loc = `customerCode=${encodeURIComponent(mine.customerCode)}`;
+    const du = await rget(`/reports/exports/preview?${loc}&limit=200`, 'tdv01');
+    expect(du.body.soDong, 'cần hơn 2 dòng để đi nhánh cắt').toBeGreaterThan(1);
+    ex.tran = 1;
+    try {
+      const xem = await rget(`/reports/exports/preview?${loc}&limit=200`, 'tdv01');
+      expect(xem.status).toBe(200);
+      expect(xem.body.tran).toBe(1);
+      expect(xem.body.soDong, 'tổng THẬT vẫn nói ra').toBe(du.body.soDong);
+      expect(xem.body.soDongTrongFile).toBe(1);
+      expect(xem.body.dong).toHaveLength(1);
+      expect(xem.body.soHoSoTrongFile).toBe(1);
+      // Dòng xem trước là dòng ĐẦU của bản đủ — cùng thứ tự với file.
+      expect(xem.body.dong[0].productName).toBe(du.body.dong[0].productName);
+
+      const ws = await xuatRoiDoc({ customerCode: mine.customerCode });
+      expect(ws.rowCount, 'tiêu đề + đúng 1 dòng').toBe(2);
+      const cotTen = COLUMNS.findIndex((c) => c.key === 'productName') + 1;
+      expect(ws.getRow(2).getCell(cotTen).value).toBe(du.body.dong[0].productName);
+    } finally {
+      ex.tran = EXPORT_MAX_ROWS;
+    }
   });
 });
 

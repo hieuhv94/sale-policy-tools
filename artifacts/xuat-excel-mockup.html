@@ -1,0 +1,481 @@
+<title>Xuất Excel chọn cột</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Bố cục: dải điều khiển mockup ở trên, bên dưới là KHUNG ỨNG DỤNG mô phỏng trang Hồ sơ CSBH
+   (thanh bên + thanh trên + danh sách) với hộp thoại đè lên. Token chép từ
+   impl/apps/web/src/styles/tokens.css; container query cho ba khổ 1440 / 768 / 390. */
+:root {
+  --mau-thuong-hieu: #0b4da3; --mau-thuong-hieu-dam: #083c80; --mau-thuong-hieu-nhat: #e8eff9;
+  --mau-nut-chinh: #0b4da3; --mau-nut-chinh-hover: #083c80;
+  --mau-chu-nguoc: #ffffff;
+  --mau-nen: #ffffff; --mau-nen-phu: #f4f6f9; --mau-nen-hover: #f0f3f7;
+  --mau-vien: #e1e6ed; --mau-vien-dam: #c6ceda;
+  --mau-chu: #121a26; --mau-chu-phu: #4a566a; --mau-chu-nhat: #7a8699;
+  --mau-tot: #136c33; --mau-tot-nen: #e3f5e9;
+  --mau-canh-bao: #a15c00; --mau-canh-bao-nen: #fdf3e2;
+  --mau-loi: #b3261e; --mau-loi-nen: #fdeceb;
+  --mau-tt-tbp: #4338ca; --mau-tt-tbp-nen: #e9e9fb;
+  --mau-tt-hieu-luc: #136c33; --mau-tt-hieu-luc-nen: #e3f5e9;
+  --mau-lop-phu: rgb(11 37 69 / 55%);
+  --bong-noi: 0 1px 2px rgb(18 26 38 / 6%), 0 16px 40px rgb(18 26 38 / 16%);
+  --vong-tieu-diem: 0 0 0 3px rgb(11 77 163 / 22%);
+  --k1: 4px; --k2: 8px; --k3: 12px; --k4: 16px; --k5: 24px; --k6: 32px;
+  --chu-rat-nho: 0.75rem; --chu-nho: 0.8125rem; --chu-thuong: 0.875rem; --chu-to: 1rem; --chu-tieu-de: 1.375rem;
+  --phong: 'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --bo-goc-nho: 6px; --bo-goc: 8px; --bo-goc-to: 12px;
+  --vung-cham: 38px;
+  /* Riêng của trang mockup */
+  --mk-nen: #e9edf2; --mk-chu: #121a26; --mk-phu: #4a566a; --mk-vien: #c6ceda; --mk-mat: #ffffff;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --mk-nen: #0b0f15; --mk-chu: #e6ebf2; --mk-phu: #a7b2c3; --mk-vien: #36435a; --mk-mat: #151b24; color-scheme: dark;
+} }
+:root[data-theme="dark"] { --mk-nen: #0b0f15; --mk-chu: #e6ebf2; --mk-phu: #a7b2c3; --mk-vien: #36435a; --mk-mat: #151b24; color-scheme: dark; }
+
+.app.toi {
+  --mau-thuong-hieu: #7fb0f0; --mau-thuong-hieu-dam: #9ccbfa; --mau-thuong-hieu-nhat: #17294a;
+  --mau-nut-chinh: #2a67c2; --mau-nut-chinh-hover: #3576d4;
+  --mau-nen: #151b24; --mau-nen-phu: #0e131a; --mau-nen-hover: #1e2632;
+  --mau-vien: #263040; --mau-vien-dam: #36435a;
+  --mau-chu: #e6ebf2; --mau-chu-phu: #a7b2c3; --mau-chu-nhat: #76839a;
+  --mau-tot: #58d68d; --mau-tot-nen: #10331f;
+  --mau-canh-bao: #f0b352; --mau-canh-bao-nen: #382a11;
+  --mau-loi: #f28b82; --mau-loi-nen: #3b1b1a;
+  --mau-tt-tbp: #a5b4fc; --mau-tt-tbp-nen: #1e2542;
+  --mau-tt-hieu-luc: #58d68d; --mau-tt-hieu-luc-nen: #10331f;
+  --mau-lop-phu: rgb(3 8 17 / 70%);
+  --bong-noi: 0 16px 48px rgb(0 0 0 / 55%);
+  --vong-tieu-diem: 0 0 0 3px rgb(127 176 240 / 30%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--mk-nen); color: var(--mk-chu); font-family: var(--phong); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 48px; }
+button, input { font-family: inherit; }
+
+/* ---------- Dải điều khiển mockup ---------- */
+.mk-dau { max-width: 1480px; margin: 0 auto 12px; display: flex; flex-direction: column; gap: 10px; }
+.mk-dau h1 { font-size: 1.125rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.mk-dau p { margin: 0; color: var(--mk-phu); font-size: 0.8125rem; max-width: 86ch; }
+.mk-hang { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.mk-nhom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mk-nhom > span { font-size: 0.75rem; color: var(--mk-phu); font-weight: 500; }
+.mk-nut { border: 1px solid var(--mk-vien); background: var(--mk-mat); color: var(--mk-chu); border-radius: 6px; padding: 4px 10px; font-size: 0.8125rem; cursor: pointer; }
+.mk-nut[aria-pressed="true"] { background: #0b4da3; border-color: #0b4da3; color: #fff; }
+.mk-nut:focus-visible { outline: 2px solid #0b4da3; outline-offset: 2px; }
+.mk-cuon { overflow-x: auto; max-width: 100%; }
+.mk-khung { margin: 0 auto; border: 1px solid var(--mk-vien); border-radius: 10px; overflow: hidden; }
+
+/* ---------- Ứng dụng ---------- */
+.app { container-type: inline-size; container-name: app; background: var(--mau-nen-phu); color: var(--mau-chu);
+  font-size: var(--chu-thuong); line-height: 1.5; position: relative; height: 860px; overflow: hidden; }
+.app-luoi { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: 100%; }
+.thanh-ben { background: var(--mau-nen); border-right: 1px solid var(--mau-vien); padding: var(--k4) var(--k3); }
+.thuong-hieu { display: flex; align-items: center; gap: var(--k2); padding: 0 var(--k1) var(--k4); }
+.logo-o { width: 28px; height: 28px; border-radius: 7px; background: var(--mau-thuong-hieu); color: var(--mau-nen); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.thuong-hieu strong { display: block; letter-spacing: .06em; color: var(--mau-thuong-hieu); }
+.thuong-hieu small { color: var(--mau-chu-phu); font-size: var(--chu-rat-nho); }
+.dieu-huong { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dieu-huong span { display: block; padding: 8px var(--k3); border-radius: var(--bo-goc-nho); color: var(--mau-chu-phu); font-weight: 500; }
+.dieu-huong .dang-mo { background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); }
+.chinh { min-width: 0; }
+.thanh-tieu-de { display: flex; align-items: center; gap: var(--k3); min-height: 3.5rem; padding: var(--k1) var(--k5);
+  background: var(--mau-nen); border-bottom: 1px solid var(--mau-vien); font-weight: 600; }
+.trang { padding: var(--k5); }
+.dau-trang { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k3); flex-wrap: wrap; }
+.dau-trang h1 { font-size: var(--chu-tieu-de); font-weight: 600; margin: 0; }
+.dau-trang p { margin: 2px 0 0; color: var(--mau-chu-phu); }
+.gia-bo-loc { margin-top: var(--k4); height: 120px; border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); background: var(--mau-nen); }
+.gia-bang { margin-top: var(--k4); height: 420px; border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); background: var(--mau-nen); }
+
+.nut { display: inline-flex; align-items: center; justify-content: center; gap: var(--k2); min-height: var(--vung-cham);
+  padding: 0 var(--k4); border: 1px solid var(--mau-vien-dam); border-radius: var(--bo-goc-nho); background: var(--mau-nen);
+  color: var(--mau-chu); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.nut:hover { background: var(--mau-nen-hover); }
+.nut:disabled { opacity: .55; cursor: not-allowed; }
+.nut:focus-visible, .nut-chu:focus-visible, .nut-x:focus-visible { outline: none; box-shadow: var(--vong-tieu-diem); }
+.nut-chinh { background: var(--mau-nut-chinh); border-color: var(--mau-nut-chinh); color: var(--mau-chu-nguoc); }
+.nut-chinh:hover { background: var(--mau-nut-chinh-hover); }
+.nut-chinh:disabled:hover { background: var(--mau-nut-chinh); }
+.nut-chu { border: 0; background: none; color: var(--mau-thuong-hieu); font: inherit; font-weight: 500; font-size: var(--chu-nho); padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+.nut-chu:hover { text-decoration: underline; }
+.nut-x { width: var(--vung-cham); height: var(--vung-cham); border: 0; background: none; color: var(--mau-chu-phu); border-radius: var(--bo-goc-nho); cursor: pointer; display: grid; place-items: center; flex: none; }
+.nut-x:hover { background: var(--mau-nen-hover); color: var(--mau-chu); }
+
+/* ================= BƯỚC 1 — HỘP CHỌN CỘT ================= */
+.lop-phu { position: absolute; inset: 0; z-index: 50; background: var(--mau-lop-phu); display: flex; align-items: flex-start; justify-content: center; padding: 56px var(--k4) var(--k4); }
+.hop-thoai { width: min(100%, 760px); background: var(--mau-nen); border-radius: var(--bo-goc-to); box-shadow: var(--bong-noi); display: flex; flex-direction: column; max-height: calc(100% - 72px); }
+.ht-dau { display: flex; align-items: flex-start; gap: var(--k3); padding: var(--k4) var(--k5) var(--k3); }
+.ht-dau h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.ht-dau p { margin: 2px 0 0; color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.ht-dau .nut-x { margin-left: auto; margin-top: -6px; margin-right: -10px; }
+.ht-buoc { font-size: var(--chu-rat-nho); color: var(--mau-chu-nhat); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
+.ht-than { padding: 0 var(--k5) var(--k4); overflow: auto; display: flex; flex-direction: column; gap: var(--k4); }
+.ht-chan { display: flex; justify-content: flex-end; align-items: center; gap: var(--k2); padding: var(--k3) var(--k5); border-top: 1px solid var(--mau-vien); flex-wrap: wrap; }
+.ht-chan .trai { margin-right: auto; color: var(--mau-chu-phu); font-size: var(--chu-nho); font-variant-numeric: tabular-nums; }
+.ht-chan .trai b { color: var(--mau-chu); font-weight: 600; }
+
+.nhom-cot { border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.nhom-cot-dau { display: flex; align-items: center; gap: var(--k2); padding: var(--k2) var(--k3); border-bottom: 1px solid var(--mau-vien); background: var(--mau-nen-phu); border-radius: var(--bo-goc) var(--bo-goc) 0 0; }
+.nhom-cot-dau h4 { margin: 0; font-size: var(--chu-nho); font-weight: 600; }
+.nhom-cot-dau .dem { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); font-variant-numeric: tabular-nums; }
+.nhom-cot-dau .nut-chu { margin-left: auto; }
+.luoi-cot { list-style: none; margin: 0; padding: var(--k2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px var(--k2); }
+.o-cot label { display: flex; align-items: center; gap: var(--k2); min-height: 34px; padding: 4px 6px; border-radius: var(--bo-goc-nho); cursor: pointer; }
+.o-cot label:hover { background: var(--mau-nen-hover); }
+.o-cot input { width: 16px; height: 16px; margin: 0; accent-color: var(--mau-nut-chinh); flex: none; }
+.o-cot .ten { min-width: 0; }
+.o-cot.khoa label { cursor: default; }
+.o-cot.khoa label:hover { background: none; }
+.o-cot.khoa .ten::after { content: 'luôn có'; margin-left: 6px; font-size: 11px; color: var(--mau-chu-nhat); border: 1px solid var(--mau-vien); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.lua-chon-dong { display: flex; gap: var(--k3); align-items: flex-start; padding: var(--k3); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); }
+.lua-chon-dong input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--mau-nut-chinh); flex: none; }
+.lua-chon-dong b { font-weight: 600; display: block; }
+.lua-chon-dong small { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.ghi-chu-nho { margin: 0; color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); }
+
+/* ================= BƯỚC 2 — XEM TRƯỚC TOÀN MÀN HÌNH ================= */
+.toan-man { position: absolute; inset: 0; z-index: 60; background: var(--mau-nen); display: flex; flex-direction: column; }
+.tm-dau { display: flex; align-items: center; gap: var(--k3) var(--k4); padding: var(--k3) var(--k5); border-bottom: 1px solid var(--mau-vien); flex-wrap: wrap; }
+.tm-tieu-de { min-width: 0; margin-right: auto; }
+.tm-tieu-de h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.tm-so { margin: 2px 0 0; color: var(--mau-chu-phu); font-size: var(--chu-nho); font-variant-numeric: tabular-nums; }
+.tm-so b { color: var(--mau-chu); font-weight: 600; }
+.tm-nut { display: flex; gap: var(--k2); align-items: center; }
+.tm-bao { margin: 0; padding: var(--k2) var(--k5); font-size: var(--chu-nho); display: flex; gap: var(--k2); align-items: center; }
+.tm-bao.canh-bao { background: var(--mau-loi-nen); color: var(--mau-loi); }
+.tm-bao.dang { background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); }
+.tm-bang { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.tm-bang table { border-collapse: separate; border-spacing: 0; font-size: var(--chu-nho); font-variant-numeric: tabular-nums; min-width: 100%; }
+.tm-bang th, .tm-bang td { padding: 6px 12px; border-bottom: 1px solid var(--mau-vien); border-right: 1px solid var(--mau-vien); white-space: nowrap; text-align: left; vertical-align: top; }
+.tm-bang thead th { position: sticky; top: 0; z-index: 2; background: var(--mau-nen-phu); color: var(--mau-chu-phu); font-weight: 600; font-size: var(--chu-rat-nho); border-bottom-color: var(--mau-vien-dam); }
+.tm-bang .so { text-align: right; }
+.tm-bang .stt { background: var(--mau-nen-phu); color: var(--mau-chu-nhat); text-align: right; width: 1%; font-size: var(--chu-rat-nho); }
+.tm-bang .ma { font-weight: 500; }
+.tm-bang tbody tr:hover td { background: var(--mau-nen-hover); }
+.tm-bang .dai { white-space: normal; min-width: 16rem; max-width: 24rem; }
+.tm-bang .vuot { color: var(--mau-loi); font-weight: 600; }
+.tm-bang .nhan { display: inline-flex; align-items: center; gap: 6px; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+.tm-bang .nhan::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tm-bang .nhan.hl { background: var(--mau-tt-hieu-luc-nen); color: var(--mau-tt-hieu-luc); }
+.tm-bang .nhan.cho { background: var(--mau-tt-tbp-nen); color: var(--mau-tt-tbp); }
+.tm-chan { display: flex; align-items: center; gap: var(--k3); padding: var(--k2) var(--k5); border-top: 1px solid var(--mau-vien); background: var(--mau-nen-phu); color: var(--mau-chu-phu); font-size: var(--chu-rat-nho); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.tm-chan .phai { margin-left: auto; }
+.tm-rong { flex: 1; display: grid; place-items: center; text-align: center; padding: var(--k6); color: var(--mau-chu-phu); }
+.tm-rong b { display: block; color: var(--mau-chu); font-size: var(--chu-to); margin-bottom: 4px; }
+.vong { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: quay .8s linear infinite; flex: none; }
+@keyframes quay { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vong { animation: none; } }
+
+/* ================= Ghi chú mockup ================= */
+.ghi { max-width: 1480px; margin: 28px auto 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ghi section { background: var(--mk-mat); border: 1px solid var(--mk-vien); border-radius: 10px; padding: 16px 20px; min-width: 0; }
+.ghi h2 { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
+.ghi ul, .ghi ol { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: .8125rem; }
+.ghi .rong { grid-column: 1 / -1; }
+@media (max-width: 760px) { .ghi { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Khổ máy tính bảng ---------- */
+@container app (max-width: 1100px) {
+  .app-luoi { grid-template-columns: minmax(0, 1fr); }
+  .thanh-ben { display: none; }
+  .luoi-cot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* ---------- Khổ điện thoại ---------- */
+@container app (max-width: 640px) {
+  .trang { padding: var(--k4) var(--k3); }
+  .lop-phu { padding: 0; align-items: stretch; }
+  .hop-thoai { width: 100%; max-height: none; border-radius: 0; }
+  .ht-dau, .ht-than, .ht-chan { padding-left: var(--k4); padding-right: var(--k4); }
+  .luoi-cot { grid-template-columns: minmax(0, 1fr); }
+  .o-cot label { min-height: 44px; }
+  .ht-chan .nut { flex: 1; min-height: 44px; }
+  .ht-chan .trai { flex-basis: 100%; }
+  .tm-dau { padding: var(--k2) var(--k3); }
+  .tm-nut { flex-basis: 100%; }
+  .tm-nut .nut { flex: 1; min-height: 44px; }
+  .tm-nut .nut-x { position: absolute; top: 6px; right: 6px; }
+  .tm-tieu-de { padding-right: 44px; }
+  .tm-bao, .tm-chan { padding-left: var(--k3); padding-right: var(--k3); }
+  .tm-bang th, .tm-bang td { padding: 6px 8px; }
+  .tm-bang .dai { min-width: 12rem; }
+}
+</style>
+
+<div class="mk-dau">
+  <h1>Mockup — Xuất Excel: chọn cột, xem trước toàn màn hình</h1>
+  <p>Trang Hồ sơ CSBH → nút <b>Xuất Excel</b>. Bước 1 là hộp chọn cột; bước 2 là bản xem trước phủ kín màn hình với <b>mọi dòng</b> của file và đúng các cột đã chọn. Mọi nút trong khung đều bấm được.</p>
+  <div class="mk-hang">
+    <div class="mk-nhom" role="group" aria-label="Bước"><span>Bước</span>
+      <button class="mk-nut" data-buoc="1" aria-pressed="true">1 · Chọn cột</button>
+      <button class="mk-nut" data-buoc="2" aria-pressed="false">2 · Xem trước</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Tình huống xem trước"><span>Tình huống bước 2</span>
+      <button class="mk-nut" data-th="thuong" aria-pressed="true">Bình thường</button>
+      <button class="mk-nut" data-th="dang" aria-pressed="false">Đang dựng file</button>
+      <button class="mk-nut" data-th="vuot" aria-pressed="false">Quá 20.000 dòng</button>
+      <button class="mk-nut" data-th="rong" aria-pressed="false">Không có hồ sơ</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Khổ màn hình"><span>Khổ</span>
+      <button class="mk-nut" data-kho="1440" aria-pressed="true">1440</button>
+      <button class="mk-nut" data-kho="768" aria-pressed="false">768</button>
+      <button class="mk-nut" data-kho="390" aria-pressed="false">390</button>
+    </div>
+    <div class="mk-nhom" role="group" aria-label="Giao diện"><span>Giao diện</span>
+      <button class="mk-nut" data-toi="0" aria-pressed="true">Sáng</button>
+      <button class="mk-nut" data-toi="1" aria-pressed="false">Tối</button>
+    </div>
+  </div>
+</div>
+
+<div class="mk-cuon">
+  <div class="mk-khung" id="khung" style="width:1440px">
+    <div class="app" id="app">
+      <div class="app-luoi">
+        <aside class="thanh-ben">
+          <div class="thuong-hieu"><span class="logo-o">N</span><span><strong>CSBH</strong><small>Nutricare</small></span></div>
+          <ul class="dieu-huong">
+            <li><span>Tổng quan</span></li><li><span>Khách hàng</span></li><li><span class="dang-mo">Hồ sơ CSBH</span></li>
+            <li><span>Sản phẩm</span></li><li><span>Chiết khấu</span></li><li><span>Thống kê</span></li>
+          </ul>
+        </aside>
+        <div class="chinh">
+          <div class="thanh-tieu-de">Hồ sơ CSBH</div>
+          <div class="trang">
+            <div class="dau-trang">
+              <div><h1>Hồ sơ CSBH</h1><p>128 hồ sơ khớp điều kiện</p></div>
+              <button class="nut" id="moXuat">Xuất Excel</button>
+            </div>
+            <div class="gia-bo-loc" aria-hidden="true"></div>
+            <div class="gia-bang" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <div id="tang"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ghi">
+  <section>
+    <h2>Bước 1 — hộp chọn cột</h2>
+    <ul>
+      <li>Bấm <b>Xuất Excel</b> mở hộp này, chưa tải gì. Cột chia hai nhóm <b>Thông tin hồ sơ</b> (13) và <b>Dòng sản phẩm</b> (10), mỗi nhóm có <b>Chọn cả nhóm / Bỏ cả nhóm</b>.</li>
+      <li><b>Mã hồ sơ</b> và <b>Tên sản phẩm</b> luôn được chọn, không bỏ tích được (nhãn “luôn có”).</li>
+      <li>Hộp <b>nhớ lần chọn trước</b> của mỗi người trên trình duyệt đó; lần đầu tích đủ 23 cột.</li>
+      <li>Ô <b>Thêm mọi sản phẩm trong CSBH</b> chuyển từ hộp xem trước cũ sang đây, vì nó cũng là câu “file gồm những gì”.</li>
+      <li>Nút <b>Xem trước</b> ghi rõ số cột. Trên điện thoại hộp phủ kín màn hình, mỗi cột một dòng, ô chạm cao 44px.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Bước 2 — xem trước toàn màn hình</h2>
+    <ul>
+      <li>Phủ kín màn hình. Đầu: tên + <b>số hồ sơ · số dòng · số cột</b>; nút <b>Chọn lại cột</b> (về bước 1, giữ lựa chọn), <b>Tải file Excel (N dòng)</b>, nút ×.</li>
+      <li><b>Hiện đủ mọi dòng</b> trong một bảng cuộn liền: tiêu đề cột đứng yên khi cuộn dọc; cuộn ngang thì cả bảng trôi theo, không cột nào đứng yên. Trình duyệt chỉ vẽ phần đang nhìn thấy nên vẫn mượt.</li>
+      <li><b>Quá 20.000 dòng</b>: báo ngay dưới đầu màn hình, bản xem trước và file chỉ gồm <b>20.000 dòng đầu</b>, nút tải vẫn bấm được.</li>
+      <li>Cột và thứ tự cột <b>đúng như file</b>: thứ tự cố định như hiện nay, cột bỏ tích thì các cột còn lại dồn lại. Tiền có dấu chấm, ngày dd/mm/yyyy, chiết khấu vượt ngưỡng tô đỏ.</li>
+      <li>Chân trang: “Đang xem dòng a–b / N”. File tải về <b>đúng y bản xem trước</b> (cùng bộ lọc, cùng cột, cùng lựa chọn dòng).</li>
+    </ul>
+  </section>
+  <section class="rong">
+    <h2>Đã chốt</h2>
+    <ul>
+      <li>Chỉ khoá <b>Mã hồ sơ</b> và <b>Tên sản phẩm</b> (đã chốt).</li>
+      <li>File chỉ có cột đã chọn; công thức Excel trỏ theo vị trí cột có thể lệch khi bỏ bớt cột (đã chấp nhận).</li>
+      <li>Áp dụng như nhau cho cả 5 vai trò có trang Hồ sơ CSBH; mỗi người chỉ xuất được hồ sơ trong phạm vi của mình như hiện nay (đã chốt).</li>
+      <li>Đóng màn hình xem trước trong lúc đang dựng file thì lượt tải bị bỏ; muốn có file thì bấm Xuất Excel lại.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const COT = [
+  { k: 'code', t: 'Mã hồ sơ', n: 'hs', khoa: true },
+  { k: 'versionNo', t: 'Phiên bản', n: 'hs', so: true },
+  { k: 'status', t: 'Trạng thái', n: 'hs' },
+  { k: 'customerCode', t: 'Mã khách hàng', n: 'hs' },
+  { k: 'customerName', t: 'Tên khách hàng', n: 'hs', dai: true },
+  { k: 'registeredAddress', t: 'Địa chỉ đăng ký', n: 'hs', dai: true },
+  { k: 'taxId', t: 'Mã số thuế', n: 'hs' },
+  { k: 'appliedDate', t: 'Ngày áp dụng', n: 'hs' },
+  { k: 'approvedAt', t: 'Thời gian duyệt', n: 'hs' },
+  { k: 'requesterName', t: 'Người đề nghị', n: 'hs' },
+  { k: 'tdvName', t: 'TDV phụ trách', n: 'hs' },
+  { k: 'createdAt', t: 'Ngày tạo', n: 'hs' },
+  { k: 'productCode', t: 'Mã sản phẩm', n: 'sp' },
+  { k: 'productName', t: 'Tên sản phẩm', n: 'sp', khoa: true, dai: true },
+  { k: 'groupCode', t: 'Nhóm SP', n: 'sp' },
+  { k: 'companyPrice', t: 'Giá bán Công ty', n: 'sp', so: true },
+  { k: 'wholesalePrice', t: 'Giá bán buôn', n: 'sp', so: true },
+  { k: 'cpbhTotal', t: 'CPBH', n: 'sp', so: true },
+  { k: 'netPrice', t: 'Giá thu về', n: 'sp', so: true },
+  { k: 'discountRate', t: 'Chiết khấu (%)', n: 'sp', so: true },
+  { k: 'threshold', t: 'Ngưỡng (%)', n: 'sp', so: true },
+  { k: 'overThreshold', t: 'Vượt ngưỡng', n: 'sp' },
+  { k: 'province', t: 'Tỉnh/Thành phố', n: 'hs' },
+];
+// Lần chọn trước (giả lập "nhớ"): bỏ vài cột ít dùng.
+let chon = new Set(COT.map(c => c.k).filter(k => !['registeredAddress', 'taxId', 'createdAt', 'requesterName', 'cpbhTotal', 'threshold'].includes(k)));
+let tatCaSP = false, buoc = 1, th = 'thuong';
+
+// ---- Dữ liệu mẫu (ví dụ, không phải số thật) ----
+const KH = [['KH-0001','Nhà thuốc Minh Châu','Hà Nội'],['KH-0007','Công ty TNHH Dược Phúc An','Hồ Chí Minh'],['KH-0012','Phòng khám Đa khoa Hồng Đức','Đà Nẵng'],
+  ['KH-0019','Nhà thuốc Bình An','Hải Phòng'],['KH-0023','Hộ kinh doanh Thu Hà','Nghệ An'],['KH-0031','Công ty CP Y tế Sài Gòn Xanh','Hồ Chí Minh'],['KH-0040','Nhà thuốc Tâm Đức','Cần Thơ']];
+const SP = [['NC-GOLD900','Sữa Nutricare Gold 900g','SUA',615000],['NC-MOM400','Nutricare Mom 400g','SUA',289000],['NC-DIA900','Nutricare Diabet 900g','SUA',702000],
+  ['NC-KID110','Nutricare Kid pha sẵn 110ml','SUA_NUOC',12500],['NC-BONE','Nutricare Bone 900g','SUA',648000],['NC-HEP400','Nutricare Hepa 400g','SUA',395000],['NC-VIT','Vitamin tổng hợp NC 60 viên','TPCN',185000]];
+const TDV = ['Nguyễn Thị Lan','Trần Văn Hùng','Lê Minh Tú','Phạm Thu Trang'];
+function taoDong(n) {
+  const r = [];
+  let i = 0, hs = 0;
+  while (r.length < n) {
+    hs++;
+    const kh = KH[hs % KH.length];
+    const ma = 'CSBH-2026-' + String(1200 + hs).padStart(6, '0');
+    const soSp = 3 + (hs % 6);
+    const tdv = TDV[hs % TDV.length];
+    const ngay = String(1 + (hs % 27)).padStart(2, '0') + '/' + String(1 + (hs % 11)).padStart(2, '0') + '/2026';
+    const hl = hs % 3 !== 0;
+    for (let j = 0; j < soSp && r.length < n; j++) {
+      const sp = SP[(hs + j) % SP.length];
+      const ck = 6 + ((hs * 7 + j * 3) % 19) + ((hs + j) % 4) * 0.25;
+      const nguong = sp[2] === 'TPCN' ? 15 : 20;
+      const cpbh = j % 2 ? 0 : Math.round(sp[3] * 0.02 / 100) * 100;
+      const thu = Math.round(sp[3] * (1 - ck / 100));
+      r.push({ code: ma, versionNo: 1 + (hs % 3), status: hl ? 'Đang có hiệu lực' : 'Chờ TBP duyệt', hl,
+        customerCode: kh[0], customerName: kh[1], registeredAddress: 'Số ' + (10 + hs % 80) + ' phố Hàng Bông, phường Hoàn Kiếm, ' + kh[2], taxId: '01' + String(10000000 + hs * 137).slice(0, 8),
+        appliedDate: ngay, approvedAt: hl ? ngay + ' 15:' + String(10 + hs % 49) : '', requesterName: tdv, tdvName: tdv, createdAt: ngay + ' 09:' + String(10 + hs % 49),
+        productCode: sp[0], productName: sp[1], groupCode: sp[2], companyPrice: sp[3], wholesalePrice: Math.round(sp[3] * 0.97), cpbhTotal: cpbh, netPrice: thu,
+        discountRate: ck, threshold: nguong, overThreshold: ck > nguong, province: kh[2] });
+      i++;
+    }
+  }
+  return { dong: r, soHoSo: hs };
+}
+const DU_LIEU = taoDong(1342);
+const fTien = v => v.toLocaleString('vi-VN');
+const fTyLe = v => v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function oCell(c, d) {
+  const v = d[c.k];
+  if (c.k === 'status') return `<span class="nhan ${d.hl ? 'hl' : 'cho'}">${v}</span>`;
+  if (['companyPrice', 'wholesalePrice', 'cpbhTotal', 'netPrice'].includes(c.k)) return fTien(v);
+  if (c.k === 'discountRate') return `<span class="${d.overThreshold ? 'vuot' : ''}">${fTyLe(v)}</span>`;
+  if (c.k === 'threshold') return fTyLe(v);
+  if (c.k === 'overThreshold') return v ? 'Có' : 'Không';
+  return v === '' ? '' : String(v);
+}
+
+const tang = document.getElementById('tang');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const ICON_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function veBuoc1() {
+  const nhom = (n, ten) => {
+    const ds = COT.filter(c => c.n === n);
+    const soChon = ds.filter(c => chon.has(c.k)).length;
+    const du = soChon === ds.length;
+    return `<div class="nhom-cot">
+      <div class="nhom-cot-dau"><h4>${ten}</h4><span class="dem">${soChon}/${ds.length}</span>
+        <button class="nut-chu" data-ca="${n}" data-bat="${du ? 0 : 1}">${du ? 'Bỏ cả nhóm' : 'Chọn cả nhóm'}</button></div>
+      <ul class="luoi-cot">${ds.map(c => `<li class="o-cot${c.khoa ? ' khoa' : ''}"><label><input type="checkbox" id="cot-${c.k}" data-k="${c.k}" ${chon.has(c.k) ? 'checked' : ''} ${c.khoa ? 'disabled' : ''}><span class="ten">${c.t}</span></label></li>`).join('')}</ul>
+    </div>`;
+  };
+  tang.innerHTML = `<div class="lop-phu"><div class="hop-thoai" role="dialog" aria-modal="true" aria-labelledby="ht1">
+    <div class="ht-dau"><div><div class="ht-buoc">Bước 1/2</div><h3 id="ht1">Xuất Excel — chọn cột</h3>
+      <p>Tích các cột muốn có trong file. Bước sau xem trước toàn bộ file trước khi tải.</p></div>
+      <button class="nut-x" aria-label="Đóng" data-dong>${ICON_X}</button></div>
+    <div class="ht-than">
+      ${nhom('hs', 'Thông tin hồ sơ')}
+      ${nhom('sp', 'Dòng sản phẩm')}
+      <label class="lua-chon-dong"><input type="checkbox" id="tatCaSP" ${tatCaSP ? 'checked' : ''}><span><b>Thêm mọi sản phẩm trong CSBH</b>
+        <small>${tatCaSP ? 'File gồm cả các sản phẩm không khớp tiêu chí của mỗi hồ sơ.' : 'File chỉ gồm các sản phẩm khớp tiêu chí về sản phẩm (tên, nhóm, tỷ lệ chiết khấu).'}</small></span></label>
+      <p class="ghi-chu-nho">Thứ tự cột trong file cố định như hiện nay; cột không tích thì bỏ ra, các cột còn lại dồn lại.</p>
+    </div>
+    <div class="ht-chan"><span class="trai"><b>128</b> hồ sơ khớp bộ lọc · <b>${chon.size}</b>/${COT.length} cột</span>
+      <button class="nut" data-dong>Huỷ</button>
+      <button class="nut nut-chinh" id="denBuoc2">Xem trước (${chon.size} cột)</button></div>
+  </div></div>`;
+}
+
+function veBuoc2() {
+  const cot = COT.filter(c => chon.has(c.k));
+  const rong = th === 'rong';
+  // Vượt trần: bộ lọc ra 23.518 dòng, bản xem trước VÀ file chỉ lấy 20.000 dòng đầu.
+  const soDongLoc = 23518;
+  const soDong = th === 'vuot' ? 20000 : DU_LIEU.dong.length;
+  const soHoSo = th === 'vuot' ? 1820 : DU_LIEU.soHoSo;
+  const dau = `<div class="tm-dau">
+      <div class="tm-tieu-de"><div class="ht-buoc">Bước 2/2 · Xem trước file</div><h3 id="ht2">Xuất Excel — xem trước</h3>
+        <p class="tm-so">${rong ? 'Không có dòng nào' : `<b>${fTien(soHoSo)}</b> hồ sơ · <b>${fTien(soDong)}</b> dòng sản phẩm · <b>${cot.length}</b> cột`}</p></div>
+      <div class="tm-nut">
+        <button class="nut" id="veBuoc1">Chọn lại cột</button>
+        <button class="nut nut-chinh" ${rong || th === 'dang' ? 'disabled' : ''}>${th === 'dang' ? '<span class="vong"></span>Đang dựng file…' : rong ? 'Tải file Excel' : `Tải file Excel (${fTien(soDong)} dòng)`}</button>
+        <button class="nut-x" aria-label="Đóng" data-dong>${ICON_X}</button>
+      </div></div>`;
+  let bao = '';
+  if (th === 'vuot') bao = `<p class="tm-bao canh-bao" role="alert">Bộ lọc ra ${fTien(soDongLoc)} dòng, vượt trần 20.000 dòng. Bản xem trước và file chỉ gồm 20.000 dòng đầu; muốn đủ thì thu hẹp bộ lọc rồi xuất thành nhiều lần.</p>`;
+  if (th === 'dang') bao = `<p class="tm-bao dang" role="status"><span class="vong"></span>Đang dựng file, thường mất vài giây. Giữ màn hình này mở, file sẽ tự tải xuống khi xong.</p>`;
+  let than;
+  if (rong) {
+    than = `<div class="tm-rong"><div><b>Không có hồ sơ nào khớp bộ lọc</b>Đóng màn hình này, nới bộ lọc rồi xuất lại.</div></div>`;
+  } else {
+    // Mockup chỉ dựng 1.342 dòng mẫu; ứng dụng thật vẽ đủ 20.000 dòng bằng cách chỉ vẽ phần đang nhìn thấy.
+    const ds = DU_LIEU.dong;
+    than = `<div class="tm-bang" id="bangXem" tabindex="0" role="region" aria-label="Bản xem trước file Excel"><table>
+      <thead><tr><th class="stt" scope="col">#</th>${cot.map(c => `<th scope="col" class="${c.k === 'code' ? 'ma' : ''}${c.so ? ' so' : ''}">${c.t}</th>`).join('')}</tr></thead>
+      <tbody>${ds.map((d, i) => `<tr><td class="stt">${i + 1}</td>${cot.map(c => `<td class="${c.k === 'code' ? 'ma' : ''}${c.so ? ' so' : ''}${c.dai ? ' dai' : ''}">${oCell(c, d)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>
+    <div class="tm-chan"><span id="viTri">Đang xem dòng 1–30 / ${fTien(soDong)}</span><span class="phai">File tải về đúng như bản xem trước</span></div>`;
+  }
+  tang.innerHTML = `<div class="toan-man" role="dialog" aria-modal="true" aria-labelledby="ht2">${dau}${bao}${than}</div>`;
+  const b = document.getElementById('bangXem');
+  if (b) {
+    const capNhat = () => {
+      const hang = b.querySelector('tbody tr'); if (!hang) return;
+      const cao = hang.getBoundingClientRect().height || 31;
+      const dauBang = b.querySelector('thead').getBoundingClientRect().height;
+      const a = Math.floor(b.scrollTop / cao) + 1;
+      const z = Math.min(soDong, a + Math.floor((b.clientHeight - dauBang) / cao) - 1);
+      document.getElementById('viTri').textContent = `Đang xem dòng ${fTien(a)}–${fTien(z)} / ${fTien(soDong)}`;
+    };
+    b.addEventListener('scroll', capNhat, { passive: true });
+    requestAnimationFrame(capNhat);
+  }
+}
+
+function ve() {
+  if (buoc === 0) { tang.innerHTML = ''; return; }
+  buoc === 1 ? veBuoc1() : veBuoc2();
+  document.querySelectorAll('[data-buoc]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.buoc === buoc)));
+}
+
+tang.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.k) { t.checked ? chon.add(t.dataset.k) : chon.delete(t.dataset.k); ve(); document.getElementById('cot-' + t.dataset.k)?.focus(); }
+  if (t.id === 'tatCaSP') { tatCaSP = t.checked; ve(); document.getElementById('tatCaSP')?.focus(); }
+});
+tang.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.hasAttribute('data-dong')) { buoc = 0; ve(); document.getElementById('moXuat').focus(); }
+  else if (t.dataset.ca) { COT.filter(c => c.n === t.dataset.ca && !c.khoa).forEach(c => t.dataset.bat === '1' ? chon.add(c.k) : chon.delete(c.k)); ve(); }
+  else if (t.id === 'denBuoc2') { buoc = 2; ve(); }
+  else if (t.id === 'veBuoc1') { buoc = 1; ve(); }
+});
+document.getElementById('moXuat').addEventListener('click', () => { buoc = 1; ve(); });
+document.querySelectorAll('[data-buoc]').forEach(x => x.addEventListener('click', () => { buoc = +x.dataset.buoc; ve(); }));
+document.querySelectorAll('[data-th]').forEach(x => x.addEventListener('click', () => {
+  th = x.dataset.th; document.querySelectorAll('[data-th]').forEach(y => y.setAttribute('aria-pressed', String(y === x))); buoc = 2; ve();
+}));
+document.querySelectorAll('[data-kho]').forEach(x => x.addEventListener('click', () => {
+  document.getElementById('khung').style.width = x.dataset.kho + 'px';
+  document.getElementById('app').style.height = (x.dataset.kho === '390' ? 844 : x.dataset.kho === '768' ? 1024 : 860) + 'px';
+  document.querySelectorAll('[data-kho]').forEach(y => y.setAttribute('aria-pressed', String(y === x))); ve();
+}));
+document.querySelectorAll('[data-toi]').forEach(x => x.addEventListener('click', () => {
+  document.getElementById('app').classList.toggle('toi', x.dataset.toi === '1');
+  document.querySelectorAll('[data-toi]').forEach(y => y.setAttribute('aria-pressed', String(y === x)));
+}));
+ve();
+</script>

@@ -4979,22 +4979,69 @@ svg.bd-nho { width: 62px; margin: 0; }
 .xuat-lua-chon-nhan { font-weight: 500; color: var(--mau-chu); }
 .xuat-rong { display: grid; gap: var(--k1); justify-items: center; text-align: center; padding: var(--k5) var(--k4); border: 1px dashed var(--mau-vien-dam); border-radius: var(--bo-goc); color: var(--mau-chu-phu); }
 .xuat-rong strong { color: var(--mau-chu); }
-.bang-xuat-xem-truoc { max-height: min(46dvh, 22rem); overflow: auto; }
-.bang-xuat-xem-truoc thead th { position: sticky; top: 0; z-index: 1; background: var(--mau-nen-phu); }
-.bang-xuat-xem-truoc td { padding-block: var(--k2); vertical-align: top; white-space: normal; }
-/* Số vẫn nguyên một dòng (`white-space: nowrap` của `td` bị gỡ ở trên cho tên dài xuống dòng). */
-.bang-xuat-xem-truoc td.so { white-space: nowrap; }
-.xuat-chinh, .xuat-phu { display: block; }
-.xuat-phu { color: var(--mau-chu-phu); font-size: var(--chu-nho); overflow-wrap: anywhere; }
-.xuat-chan { margin-top: var(--k1); }
-/* Mã hồ sơ nguyên một dòng (bẻ ở dấu gạch ngang thì không còn đọc ra mã); cột *Chiết khấu* — thứ bộ lọc hỏi —
-   luôn trong khung nhờ ẩn *Giá thu về*, các dòng phụ (tên khách, mã sản phẩm, nhóm) và thu lề ô — file Excel vẫn đủ. */
-.bang-xuat-xem-truoc td:first-child .xuat-chinh { white-space: nowrap; }
+.xuat-chan { margin-top: var(--k1); align-items: center; }
+
+/* `0304` — XUẤT EXCEL HAI BƯỚC (mockup https://claude.ai/artifact/7eNjiB2y2xSaXrDqTmATh2).
+
+   Bước 1, hộp chọn cột: hai nhóm cột, mỗi nhóm một khung viền mảnh — đây là chỗ DUY NHẤT trong hộp có viền, vì
+   nó gom các ô tích thành hai tập người dùng bật/tắt cả cụm. Ô tích xếp lưới ba cột, xuống hai rồi một cột theo
+   bề rộng hộp. Cột luôn có mang nhãn chữ *luôn có* chứ không chỉ một ô xám — ô `disabled` một mình đọc như lỗi. */
+.xuat-dan { margin: 0; color: var(--mau-chu-phu); }
+.nhom-cot-xuat { border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); margin: 0; padding: 0; min-width: 0; }
+.nhom-cot-xuat-dau { display: flex; align-items: center; gap: var(--k2); padding: var(--k2) var(--k3);
+  background: var(--mau-nen-phu); border-bottom: 1px solid var(--mau-vien); border-radius: var(--bo-goc) var(--bo-goc) 0 0; }
+.nhom-cot-xuat-dau h3 { margin: 0; font-size: var(--chu-nho); font-weight: 600; }
+.nhom-cot-xuat-dau .dem { color: var(--mau-chu-nhat); font-size: var(--chu-rat-nho); font-variant-numeric: tabular-nums; }
+.nut-lien { margin-left: auto; border: 0; background: none; color: var(--mau-thuong-hieu); font: inherit; font-size: var(--chu-nho);
+  font-weight: 500; padding: var(--k1) var(--k2); border-radius: var(--bo-goc-nho); cursor: pointer; }
+.nut-lien:hover { text-decoration: underline; }
+.nut-lien:focus-visible { outline: none; box-shadow: var(--vong-tieu-diem); }
+.luoi-cot-xuat { list-style: none; margin: 0; padding: var(--k2); display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 2px var(--k2); }
+.luoi-cot-xuat label { display: flex; align-items: center; gap: var(--k2); min-height: var(--vung-cham); padding: var(--k1) 6px;
+  border-radius: var(--bo-goc-nho); cursor: pointer; }
+.luoi-cot-xuat label:hover { background: var(--mau-nen-hover); }
+.luoi-cot-xuat li.khoa label { cursor: default; }
+.luoi-cot-xuat li.khoa label:hover { background: none; }
+.luoi-cot-xuat input { width: 1rem; height: 1rem; margin: 0; flex: none; accent-color: var(--mau-thuong-hieu); }
+.nhan-luon-co { font-size: var(--chu-rat-nho); color: var(--mau-chu-nhat); border: 1px solid var(--mau-vien); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.xuat-dem-chan { margin-right: auto; color: var(--mau-chu-phu); font-size: var(--chu-nho); font-variant-numeric: tabular-nums; }
+.xuat-dem-chan strong { color: var(--mau-chu); }
+
+/* Bước 2, xem trước TOÀN MÀN HÌNH: dải đầu (con số + hai nút), dải báo khi cần, bảng lấy hết phần còn lại,
+   dải chân nói đang xem dòng nào. Bảng `table-layout: fixed` với bề rộng cột khai ở `lib/xuat-excel.ts`: chỉ vẽ
+   phần dòng đang nhìn thấy, nên cột co giãn theo nội dung thì bảng sẽ NHẢY ngang mỗi lần cuộn. Mỗi hàng đúng
+   `CAO_DONG` px (một dòng chữ, cắt bằng dấu ba chấm, ô chữ dài có `title`) — phép tính cửa sổ dòng dựa vào đó.
+   Cuộn ngang thì cả bảng trôi (chốt 16/11: không khoá cột nào); chỉ tiêu đề đứng yên khi cuộn dọc. */
+.xuat-toan { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--k2); }
+.xuat-toan-dau { display: flex; align-items: center; gap: var(--k2) var(--k4); flex-wrap: wrap; }
+.xuat-toan-dau .xuat-tong { margin-right: auto; }
+.xuat-bao { margin: 0; padding: var(--k2) var(--k3); border-radius: var(--bo-goc-nho); font-size: var(--chu-nho); }
+.xuat-bao-loi { background: var(--mau-loi-nen); color: var(--mau-loi); }
+.xuat-bao-dang { background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); }
+.bang-xuat-toan { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--mau-vien); border-radius: var(--bo-goc-nho); }
+.bang-xuat-toan:focus-visible { outline: none; box-shadow: var(--vong-tieu-diem); }
+.bang-xuat-toan table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--chu-nho); font-variant-numeric: tabular-nums; }
+.bang-xuat-toan th, .bang-xuat-toan td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 var(--k3);
+  border-bottom: 1px solid var(--mau-vien); border-right: 1px solid var(--mau-vien); }
+.bang-xuat-toan thead th { position: sticky; top: 0; z-index: 1; background: var(--mau-nen-phu); color: var(--mau-chu-phu);
+  font-size: var(--chu-rat-nho); font-weight: 600; height: 2.5rem; border-bottom-color: var(--mau-vien-dam); }
+.bang-xuat-toan tbody tr { height: 34px; }
+.bang-xuat-toan tbody tr:not(.dem-cuon):hover td { background: var(--mau-nen-hover); }
+.bang-xuat-toan tr.dem-cuon td { padding: 0; border: 0; }
+.bang-xuat-toan .stt { color: var(--mau-chu-nhat); background: var(--mau-nen-phu); font-size: var(--chu-rat-nho); }
+.bang-xuat-toan td.vuot { color: var(--mau-loi); font-weight: 700; }
+.xuat-toan-chan { display: flex; gap: var(--k3); flex-wrap: wrap; color: var(--mau-chu-phu); font-size: var(--chu-rat-nho); font-variant-numeric: tabular-nums; }
+.xuat-toan-chan-phai { margin-left: auto; }
 @media (max-width: 640px) {
-  .bang-xuat-xem-truoc .cot-phu, .bang-xuat-xem-truoc .xuat-phu { display: none; }
-  .bang-xuat-xem-truoc { font-size: var(--chu-nho); }
-  .bang-xuat-xem-truoc th { white-space: normal; }
-  .bang-xuat-xem-truoc th, .bang-xuat-xem-truoc td { padding-inline: var(--k2); }
+  .xuat-toan-dau .nhom-nut { flex-basis: 100%; }
+  .xuat-toan-dau .nhom-nut { flex-direction: column-reverse; }
+  .xuat-toan-dau .nhom-nut .nut { width: 100%; }
+  /* Điện thoại đã có nút × ở đầu màn hình (chạm được); ba nút xếp chồng thì ăn mất ba hàng bảng. */
+  .xuat-toan-dau .nhom-nut .nut-nhe { display: none; }
+  .xuat-chan .xuat-dem-chan { flex-basis: 100%; }
+  .xuat-chan .nut { flex: 1; }
+  .bang-xuat-toan th, .bang-xuat-toan td { padding: 0 var(--k2); }
+  .xuat-toan-chan-phai { display: none; }
 }
 
 /* `0289` — quy định chiết khấu đã vô hiệu hoá: các ô dữ liệu lùi lại, nhưng ô THAO TÁC không mờ.

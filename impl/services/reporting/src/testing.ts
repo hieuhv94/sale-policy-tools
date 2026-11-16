@@ -15,7 +15,7 @@ export { ReportsService } from './reports/reports.service.js';
 export { ThongKeService, maSql, xuHuong } from './reports/thong-ke.service.js';
 export { ExportsService, EXPORT_MAX_ROWS, tenTepXuat } from './exports/exports.service.js';
 export { ReportingConsumer } from './reports/consumer.js';
-export { COLUMNS } from './exports/sheet.js';
+export { COLUMNS, COT_LUON_CO, chuanCot, buildSheet, NHAN_TRANG_THAI_FILE } from './exports/sheet.js';
 export {
   FILTER_KEYS,
   KHOA_NGOAI_MUC_92,

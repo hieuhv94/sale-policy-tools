@@ -19,10 +19,15 @@ import { Db } from '../infra/db.js';
 import { ScopeClient } from '../infra/scope.client.js';
 import { ReportsService } from '../reports/reports.service.js';
 import type { Filter, PhamVi } from '../reports/filter.js';
-import { buildSheet } from './sheet.js';
+import { buildSheet, COLUMNS } from './sheet.js';
 
 /**
  * Trần cứng. Quá số này thì bộ lọc chưa đủ hẹp, và người dùng cần biết điều đó.
+ *
+ * TỪ `0304` (chốt 16/11/2026) quá trần thì CẮT chứ không từ chối: bản xem trước và file đều gồm đúng
+ * `EXPORT_MAX_ROWS` dòng ĐẦU theo thứ tự của `all()`, và màn hình nói ra tổng thật. Trần GIỮ NGUYÊN — khách hàng
+ * được hỏi có muốn file đủ dòng không (kèm cái giá: dựng file lớn chiếm CPU của cả dịch vụ báo cáo, xem đầu tệp)
+ * và chọn giữ trần.
  *
  * Từ `0080` đây là số DÒNG SẢN PHẨM, không phải số hồ sơ: mỗi hồ sơ chiếm một
  * dòng cho mỗi mặt hàng của nó. Với hồ sơ trung bình 5 mặt hàng thì trần này
@@ -78,6 +83,11 @@ export type JobRow = {
 @Injectable()
 export class ExportsService {
   private readonly log = new Logger(ExportsService.name);
+  /**
+   * Trần của lượt này — luôn `EXPORT_MAX_ROWS` khi chạy thật. Là thuộc tính chứ không đọc thẳng hằng chỉ để ca kiểm
+   * hạ nó xuống vài dòng mà đi được nhánh CẮT (`0304`) — dựng 20.001 dòng thật trong bộ kiểm thì quá đắt.
+   */
+  tran = EXPORT_MAX_ROWS;
   /** Việc đang chạy trong tiến trình này — để tắt máy không bỏ dở giữa chừng. */
   private running = new Set<Promise<void>>();
 
@@ -95,22 +105,28 @@ export class ExportsService {
   async request(
     me: AuthUser,
     filter: Filter,
-    opts: { tatCa?: boolean } = {},
+    opts: { tatCa?: boolean; cot?: string[] } = {},
   ): Promise<{ jobId: string; status: string }> {
     // File Excel xuất ra phải chứa đúng những dòng màn hình cho xem, nên nó đi
     // qua cùng một phạm vi — kể cả luật riêng của Kế toán (`0144`).
     const pv = await this.scope.phamViCua(me);
+    // Đã chuẩn hoá ở controller (`chuanCot`); vắng mặt là đủ cột như trước `0304`.
+    const cot = opts.cot ?? COLUMNS.map((c) => c.key);
     const row = await this.db.one<{ id: string }>(
       `INSERT INTO rpt.export_job (requested_by, requested_role, filter)
        VALUES ($1, $2, $3::jsonb) RETURNING id`,
-      [me.id, me.role, JSON.stringify({ ...filter, __scope: pv.ids, __tatCa: opts.tatCa === true })],
+      [
+        me.id,
+        me.role,
+        JSON.stringify({ ...filter, __scope: pv.ids, __tatCa: opts.tatCa === true, __cot: cot }),
+      ],
     );
     const jobId = row!.id;
 
     // Chạy ở lượt sau của vòng lặp sự kiện. `void` có chủ ý: người gọi KHÔNG
     // chờ, đó là toàn bộ điểm của endpoint này. Lỗi được bắt bên trong `run` và
     // ghi vào chính bản ghi việc, nên không có promise nào bị bỏ rơi.
-    const p = this.run(jobId, filter, pv, opts.tatCa === true).finally(() => this.running.delete(p));
+    const p = this.run(jobId, filter, pv, opts.tatCa === true, cot).finally(() => this.running.delete(p));
     this.running.add(p);
     return { jobId, status: 'CHO_XU_LY' };
   }
@@ -120,7 +136,7 @@ export class ExportsService {
     await Promise.allSettled([...this.running]);
   }
 
-  private async run(jobId: string, filter: Filter, pv: PhamVi, tatCa: boolean): Promise<void> {
+  private async run(jobId: string, filter: Filter, pv: PhamVi, tatCa: boolean, cot: string[]): Promise<void> {
     // Giành việc bằng chính câu UPDATE. Hai bản service cùng khởi động lại và
     // cùng nhặt việc tồn đọng thì chỉ một bản đổi được trạng thái.
     const claimed = await this.db.q<{ id: string }>(
@@ -132,13 +148,10 @@ export class ExportsService {
 
     try {
       // `tatCa` là lựa chọn người dùng đã thấy ở bản xem trước (`0283`): tải xuống PHẢI đúng như đã xem.
-      const rows = await this.reports.all(pv, filter, EXPORT_MAX_ROWS + 1, { chiDongKhop: !tatCa });
-      if (rows.length > EXPORT_MAX_ROWS) {
-        throw new Error(
-          `Bộ lọc khớp hơn ${EXPORT_MAX_ROWS} dòng sản phẩm. Hãy thu hẹp bộ lọc rồi xuất lại.`,
-        );
-      }
-      const buf = await buildSheet(rows);
+      // Quá trần thì CẮT ở `EXPORT_MAX_ROWS` dòng đầu (`0304`) — đúng những dòng bản xem trước bày, vì cả hai đi
+      // qua cùng `all()` với cùng thứ tự tất định.
+      const rows = await this.reports.all(pv, filter, this.tran, { chiDongKhop: !tatCa });
+      const buf = await buildSheet(rows, cot);
       const name = tenTepXuat(new Date());
       await this.db.q(
         `UPDATE rpt.export_job

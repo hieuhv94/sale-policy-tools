@@ -117,6 +117,32 @@ export const HUONG_DAN_CHUNG: MucChung[] = [
 
 const ANH = (tep: string, chuThich: string): AnhHuongDan => ({ tep, chuThich });
 
+/*
+ * Xuất Excel hai bước (`0304`) — CÙNG một câu chữ cho năm vai trò có trang Hồ sơ CSBH, nên khai một lần. Mỗi vai trò
+ * hai bước (chọn cột · xem trước) với ảnh chụp của chính vai trò ấy.
+ */
+const XUAT_CHON_COT = [
+  'Nút Xuất Excel xuất đúng danh sách đang lọc. Bấm nút là mở hộp chọn cột, chưa tải gì: tích các cột muốn có trong file, chia hai nhóm Thông tin hồ sơ và Dòng sản phẩm; nút “Chọn cả nhóm”/“Bỏ cả nhóm” bật hoặc tắt cả nhóm. Mã hồ sơ và Tên sản phẩm luôn có. Phần mềm nhớ lần chọn của bạn trên máy này.',
+  'Thứ tự cột trong file cố định; cột không tích thì bỏ ra, các cột còn lại dồn lại. Ô “Thêm mọi sản phẩm trong CSBH”: mặc định file chỉ có các sản phẩm khớp tiêu chí về sản phẩm (tên, nhóm, tỷ lệ chiết khấu); tích ô thì có cả sản phẩm còn lại của hồ sơ.',
+];
+const XUAT_XEM_TRUOC = [
+  'Bấm “Xem trước” mở bản xem trước phủ kín màn hình với mọi dòng của file, đúng các cột đã chọn. Dòng trên cùng ghi số hồ sơ, số dòng sản phẩm và số cột; dòng dưới cùng cho biết bạn đang xem dòng nào. Cuộn ngang khi có nhiều cột.',
+  'Bấm “Tải file Excel” để dựng và tải file đúng như bản xem trước. Giữ màn hình mở vài giây đến khi file tự tải xuống: đóng giữa chừng thì lượt tải bị bỏ. “Chọn lại cột” quay về hộp chọn cột, giữ nguyên lựa chọn.',
+  'Một lượt xuất tối đa 20.000 dòng. Bộ lọc ra nhiều hơn thì màn hình báo tổng số dòng thật, còn bản xem trước và file chỉ gồm 20.000 dòng đầu; muốn đủ thì thu hẹp bộ lọc rồi xuất thành nhiều lần.',
+];
+const buocXuatExcel = (thuMuc: string, ai: string) => [
+  {
+    tieuDe: 'Xuất Excel — chọn cột',
+    noiDung: XUAT_CHON_COT,
+    anh: ANH(`${thuMuc}/xuat-excel-chon-cot.png`, `Hộp chọn cột khi xuất Excel của ${ai}: hai nhóm cột, Mã hồ sơ và Tên sản phẩm luôn có.`),
+  },
+  {
+    tieuDe: 'Xuất Excel — xem trước và tải',
+    noiDung: XUAT_XEM_TRUOC,
+    anh: ANH(`${thuMuc}/xuat-excel-xem-truoc.png`, `Bản xem trước toàn màn hình của ${ai}: mọi dòng của file, đúng các cột đã chọn, nút Tải file Excel ở góc trên.`),
+  },
+];
+
 const TDV: HuongDanVaiTro = {
   tieuDe: 'Hướng dẫn cho Trình dược viên',
   gioiThieu:
@@ -396,6 +422,7 @@ const TDV: HuongDanVaiTro = {
       khoi: [
         'Hai cách xem: Kanban theo trạng thái, hoặc Bảng.',
         'Bộ lọc 11 tiêu chí xếp thành bốn hàng (thời gian · khách hàng · sản phẩm · xử lý), kết hợp được với nhau.',
+        'Nút Xuất Excel: chọn cột, xem trước rồi tải file.',
       ],
       chiTiet: true,
       buoc: [
@@ -414,6 +441,7 @@ const TDV: HuongDanVaiTro = {
             'Bộ lọc áp cho mọi cột Kanban. Lọc theo Trạng thái thì chỉ còn các cột được chọn.',
           ],
         },
+        ...buocXuatExcel('tdv', 'Trình dược viên'),
       ],
     },
     {
@@ -592,13 +620,12 @@ const TBP: HuongDanVaiTro = {
           anh: ANH('tbp/ho-so-kanban.png', 'Danh sách hồ sơ dạng Kanban, cột Chờ TBP duyệt là việc của bạn.'),
         },
         {
-          tieuDe: 'Lọc và xuất Excel',
+          tieuDe: 'Lọc danh sách',
           noiDung: [
             'Bộ lọc có 11 tiêu chí xếp thành bốn hàng, kết hợp được với nhau: ngày áp dụng, ngày duyệt, mã và tên khách hàng, tỉnh/thành phố (theo địa chỉ đăng ký), tên và nhóm sản phẩm, Trình dược viên phụ trách, trạng thái, hạn xử lý, tỷ lệ chiết khấu (khoảng Từ–Đến). Điều kiện lọc được giữ trong phiên làm việc, bấm “Xoá bộ lọc” để về danh sách đầy đủ. Tên sản phẩm, nhóm sản phẩm và tỷ lệ chiết khấu cùng nói về một sản phẩm: lọc “nhóm SUA” và “từ 20%” ra hồ sơ có một sản phẩm vừa thuộc nhóm SUA vừa chiết khấu từ 20%.',
-            'Nút Xuất Excel xuất đúng danh sách đang lọc. Bấm Xuất Excel là mở bản xem trước các dòng sẽ có trong file, chưa tải gì. Mặc định file chỉ có các sản phẩm khớp tiêu chí về sản phẩm; tích “Thêm mọi sản phẩm trong CSBH” thì có cả sản phẩm còn lại của hồ sơ. File tải về đúng như bản xem trước.',
           ],
-          anh: ANH('tbp/xuat-excel-xem-truoc.png', 'Hộp xem trước khi xuất Excel của Trưởng bộ phận, với ô tích và nút Tải file Excel ở dưới.'),
         },
+        ...buocXuatExcel('tbp', 'Trưởng bộ phận'),
       ],
     },
     {
@@ -863,13 +890,12 @@ const KE_TOAN: HuongDanVaiTro = {
           anh: ANH('ke-toan/ho-so-kanban.png', 'Danh sách hồ sơ dạng Kanban, hai cột Việc của bạn là Chờ KT duyệt L1 và KT duyệt bản cứng.'),
         },
         {
-          tieuDe: 'Lọc và xuất Excel',
+          tieuDe: 'Lọc danh sách',
           noiDung: [
             'Bộ lọc có 11 tiêu chí xếp thành bốn hàng, kết hợp được với nhau: ngày áp dụng, ngày duyệt, mã và tên khách hàng, tỉnh/thành phố (theo địa chỉ đăng ký), tên và nhóm sản phẩm, Trình dược viên phụ trách, trạng thái, hạn xử lý, tỷ lệ chiết khấu (khoảng Từ–Đến). Điều kiện lọc được giữ trong phiên làm việc, bấm “Xoá bộ lọc” để về danh sách đầy đủ. Tên sản phẩm, nhóm sản phẩm và tỷ lệ chiết khấu cùng nói về một sản phẩm: lọc “nhóm SUA” và “từ 20%” ra hồ sơ có một sản phẩm vừa thuộc nhóm SUA vừa chiết khấu từ 20%.',
-            'Nút Xuất Excel xuất đúng danh sách đang lọc. Bấm Xuất Excel là mở bản xem trước các dòng sẽ có trong file, chưa tải gì. Mặc định file chỉ có các sản phẩm khớp tiêu chí về sản phẩm; tích “Thêm mọi sản phẩm trong CSBH” thì có cả sản phẩm còn lại của hồ sơ. File tải về đúng như bản xem trước.',
           ],
-          anh: ANH('ke-toan/xuat-excel-xem-truoc.png', 'Hộp xem trước khi xuất Excel của Kế toán, với ô tích và nút Tải file Excel ở dưới.'),
         },
+        ...buocXuatExcel('ke-toan', 'Kế toán'),
       ],
     },
     {
@@ -1144,12 +1170,12 @@ const SALE_ADMIN: HuongDanVaiTro = {
           anh: ANH('sale-admin/ho-so-kanban.png', 'Danh sách hồ sơ dạng Kanban, hai cột Việc của bạn là hai bước của Sale Admin.'),
         },
         {
-          tieuDe: 'Lọc và xuất Excel',
+          tieuDe: 'Lọc danh sách',
           noiDung: [
-            'Bộ lọc có 11 tiêu chí xếp thành bốn hàng (thời gian · khách hàng · sản phẩm · xử lý), kết hợp được với nhau, và được giữ trong phiên làm việc. Tỉnh/Thành phố lọc theo địa chỉ đăng ký của khách hàng, chọn được nhiều tỉnh. Bấm “Xoá bộ lọc” để về danh sách đầy đủ. Tỷ lệ chiết khấu lọc theo khoảng Từ–Đến, ra hồ sơ có ít nhất một sản phẩm trong khoảng. Tên sản phẩm, nhóm sản phẩm và tỷ lệ chiết khấu cùng nói về một sản phẩm: lọc “nhóm SUA” và “từ 20%” ra hồ sơ có một sản phẩm vừa thuộc nhóm SUA vừa chiết khấu từ 20%. Nút Xuất Excel xuất đúng danh sách đang lọc. Bấm Xuất Excel là mở bản xem trước các dòng sẽ có trong file, chưa tải gì. Mặc định file chỉ có các sản phẩm khớp tiêu chí về sản phẩm; tích “Thêm mọi sản phẩm trong CSBH” thì có cả sản phẩm còn lại của hồ sơ. File tải về đúng như bản xem trước.',
+            'Bộ lọc có 11 tiêu chí xếp thành bốn hàng (thời gian · khách hàng · sản phẩm · xử lý), kết hợp được với nhau, và được giữ trong phiên làm việc. Tỉnh/Thành phố lọc theo địa chỉ đăng ký của khách hàng, chọn được nhiều tỉnh. Bấm “Xoá bộ lọc” để về danh sách đầy đủ. Tỷ lệ chiết khấu lọc theo khoảng Từ–Đến, ra hồ sơ có ít nhất một sản phẩm trong khoảng. Tên sản phẩm, nhóm sản phẩm và tỷ lệ chiết khấu cùng nói về một sản phẩm: lọc “nhóm SUA” và “từ 20%” ra hồ sơ có một sản phẩm vừa thuộc nhóm SUA vừa chiết khấu từ 20%.',
           ],
-          anh: ANH('sale-admin/xuat-excel-xem-truoc.png', 'Hộp xem trước khi xuất Excel của Sale Admin, với ô tích và nút Tải file Excel ở dưới.'),
         },
+        ...buocXuatExcel('sale-admin', 'Sale Admin'),
       ],
     },
     {
@@ -1453,14 +1479,13 @@ const BAN_LANH_DAO: HuongDanVaiTro = {
           anh: ANH('ban-lanh-dao/ho-so-kanban.png', 'Danh sách hồ sơ dạng Kanban của Ban lãnh đạo.'),
         },
         {
-          tieuDe: 'Lọc và xuất Excel',
+          tieuDe: 'Lọc danh sách',
           noiDung: [
             'Bộ lọc gồm ngày áp dụng, ngày duyệt, mã và tên khách hàng, tỉnh/thành phố (theo địa chỉ đăng ký), tên và nhóm sản phẩm, tỷ lệ chiết khấu (khoảng Từ–Đến), Trình dược viên phụ trách, trạng thái, hạn xử lý. Điều kiện lọc được giữ trong phiên làm việc. Tên sản phẩm, nhóm sản phẩm và tỷ lệ chiết khấu cùng nói về một sản phẩm: lọc “nhóm SUA” và “từ 20%” ra hồ sơ có một sản phẩm vừa thuộc nhóm SUA vừa chiết khấu từ 20%.',
-            'Nút Xuất Excel ở góc trên bên phải xuất đúng danh sách đang lọc, nên số dòng trong file khớp con số “N hồ sơ khớp điều kiện” dưới tiêu đề. Bấm Xuất Excel là mở bản xem trước các dòng sẽ có trong file; mặc định chỉ có các sản phẩm khớp tiêu chí về sản phẩm, tích “Thêm mọi sản phẩm trong CSBH” thì có cả sản phẩm còn lại của hồ sơ. Bấm Tải file Excel để dựng và tải xuống đúng như bản xem trước.',
             'Mỗi sản phẩm là một dòng riêng trong file, cột tiền là số nên cộng và lọc được ngay trong Excel.',
           ],
-          anh: ANH('ban-lanh-dao/xuat-excel-xem-truoc.png', 'Hộp xem trước khi xuất Excel của Ban lãnh đạo, với ô tích và nút Tải file Excel ở dưới.'),
         },
+        ...buocXuatExcel('ban-lanh-dao', 'Ban lãnh đạo'),
       ],
     },
     {

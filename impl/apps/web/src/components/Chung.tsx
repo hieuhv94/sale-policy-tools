@@ -809,7 +809,11 @@ export function HopThoai({
             ? `hop-thoai hop-thoai-xem${giay ? ' hop-thoai-giay' : ''}${
                 toanManHinh ? ' hop-thoai-toan-man' : ''
               }`
-            : co === 'thuong'
+            : toanManHinh
+              ? // Hộp phủ kín không bọc tệp (`0304`, bản xem trước file Excel): cùng lớp với trình xem tệp
+                // toàn màn hình, nhưng KHÔNG mang `hop-thoai-xem` — không có tỷ lệ tờ giấy nào để suy.
+                'hop-thoai hop-thoai-toan-man'
+              : co === 'thuong'
               ? 'hop-thoai'
               : `hop-thoai hop-thoai-${co}`
         }

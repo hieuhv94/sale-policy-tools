@@ -26,14 +26,14 @@ type Col = {
   header: string;
   key: string;
   width: number;
-  kind?: 'money' | 'date' | 'datetime' | 'rate' | 'list' | 'co-khong';
+  kind?: 'money' | 'date' | 'datetime' | 'rate' | 'list' | 'co-khong' | 'trang-thai';
 };
 
 /** THỨ TỰ CỘT — hợp đồng với người dùng, chỉ được thêm vào CUỐI. */
 export const COLUMNS: Col[] = [
   { header: 'Mã hồ sơ', key: 'code', width: 18 },
   { header: 'Phiên bản', key: 'versionNo', width: 10 },
-  { header: 'Trạng thái', key: 'status', width: 18 },
+  { header: 'Trạng thái', key: 'status', width: 22, kind: 'trang-thai' },
   { header: 'Mã khách hàng', key: 'customerCode', width: 16 },
   { header: 'Tên khách hàng', key: 'customerName', width: 30 },
   { header: 'Địa chỉ đăng ký', key: 'registeredAddress', width: 36 },
@@ -95,6 +95,26 @@ export const COLUMNS: Col[] = [
   { header: 'Tỉnh/Thành phố', key: 'province', width: 18 },
 ];
 
+/**
+ * Nhãn trạng thái trong file (`0304`). Tới `0303` file ghi thẳng MÃ MÁY (`DANG_CO_HIEU_LUC`) — lộ ra khi bản xem
+ * trước bắt đầu bày đúng những gì file có, vì màn hình không được bày mã máy. Bản chép của
+ * `NHAN_TRANG_THAI` ở `apps/web/src/lib/format.ts` (`reporting` không phụ thuộc gói giao diện); có ca đối chiếu
+ * hai bản và đối chiếu với `STATUSES` ở `tests/http/xuat-excel-cot.test.ts`.
+ */
+export const NHAN_TRANG_THAI_FILE: Record<string, string> = {
+  NHAP: 'Nháp',
+  CHO_TBP_DUYET: 'Chờ TBP duyệt',
+  CHO_KT_L1: 'Chờ KT duyệt L1',
+  SA_DANG_XU_LY: 'Sale Admin đang xử lý',
+  SA_SUA_BAN_CUNG: 'Sale Admin sửa bản cứng',
+  CHO_KT_L2: 'KT duyệt bản cứng',
+  DANG_CO_HIEU_LUC: 'Đang có hiệu lực',
+  HET_HIEU_LUC: 'Hết hiệu lực',
+  YEU_CAU_CHINH_SUA: 'Yêu cầu chỉnh sửa',
+  QUA_HAN_DUYET: 'Quá hạn duyệt',
+  DA_XOA: 'Đã xoá',
+};
+
 const MONEY_FMT = '#,##0';
 const RATE_FMT = '0.00';
 const DATE_FMT = 'dd/mm/yyyy';
@@ -109,13 +129,57 @@ const asDate = (v: unknown): Date | null => {
   return null;
 };
 
-export async function buildSheet(rows: Record<string, unknown>[]): Promise<Buffer> {
+/**
+ * NGƯỜI DÙNG CHỌN CỘT (`0304`, chốt 16/11/2026) — file chỉ có những cột đã tích.
+ *
+ * Đây là lần thứ hai hợp đồng *"thứ tự cột cố định"* ở đầu tệp bị nới, và nới có chủ ý (khách hàng chấp nhận
+ * khi được nêu): bỏ bớt cột thì các cột sau DỒN SANG TRÁI, công thức trỏ theo vị trí cột lệch. Phần CÒN GIỮ của
+ * hợp đồng là THỨ TỰ: các cột đã chọn luôn đứng theo thứ tự của `COLUMNS`, không theo thứ tự người gọi gửi lên —
+ * hai lượt tích cùng một tập cột ra hai file giống hệt nhau.
+ *
+ * Hai cột LUÔN CÓ: *Mã hồ sơ* (không có nó thì dòng không truy về được hồ sơ nào) và *Tên sản phẩm* (mỗi dòng
+ * là một mặt hàng — `0080`). Người gọi bỏ chúng ra thì chúng vẫn được thêm lại, không báo lỗi: giao diện khoá
+ * hai ô ấy, nên tới được đây thiếu chúng chỉ là một lời gọi cũ hoặc gõ tay.
+ */
+export const COT_LUON_CO: readonly string[] = ['code', 'productName'];
+
+export class CotKhongHopLe extends Error {
+  constructor(readonly khoa: string) {
+    super(`cột không có: ${khoa}`);
+  }
+}
+
+/**
+ * Chuẩn hoá danh sách cột người gọi gửi lên. `undefined` (không gửi gì) là ĐỦ cột — đường cũ và mọi lời gọi
+ * không biết tới việc chọn cột giữ nguyên file. Nhận mảng (thân JSON) hoặc chuỗi cách nhau bằng dấu phẩy (query).
+ * Khoá lạ thì NÉM, không lặng lẽ bỏ: một khoá gõ sai mà bị bỏ qua là người dùng nhận một file thiếu cột họ đã tích.
+ */
+export function chuanCot(v: unknown): string[] {
+  if (v === undefined || v === null) return COLUMNS.map((c) => c.key);
+  const ds = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : null;
+  if (ds === null) throw new CotKhongHopLe(String(v));
+  const tap = new Set<string>(COT_LUON_CO);
+  for (const x of ds) {
+    if (typeof x !== 'string') throw new CotKhongHopLe(String(x));
+    const k = x.trim();
+    if (k === '') continue;
+    if (!COLUMNS.some((c) => c.key === k)) throw new CotKhongHopLe(k);
+    tap.add(k);
+  }
+  return COLUMNS.filter((c) => tap.has(c.key)).map((c) => c.key);
+}
+
+export async function buildSheet(
+  rows: Record<string, unknown>[],
+  cot: readonly string[] = COLUMNS.map((c) => c.key),
+): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'CSBH Nutricare';
   wb.created = new Date();
   const ws = wb.addWorksheet('Ho so CSBH');
+  const cotChon = COLUMNS.filter((c) => cot.includes(c.key));
 
-  ws.columns = COLUMNS.map((c) => ({ header: c.header, key: c.key, width: c.width }));
+  ws.columns = cotChon.map((c) => ({ header: c.header, key: c.key, width: c.width }));
   ws.getRow(1).font = { bold: true };
   // Dòng tiêu đề đứng yên khi cuộn — danh sách 5000 dòng mà không có nó thì đến
   // dòng thứ 40 đã không ai biết cột nào là cột nào.
@@ -123,7 +187,7 @@ export async function buildSheet(rows: Record<string, unknown>[]): Promise<Buffe
 
   for (const r of rows) {
     const cells: Record<string, unknown> = {};
-    for (const c of COLUMNS) {
+    for (const c of cotChon) {
       const v = r[c.key];
       switch (c.kind) {
         case 'money':
@@ -149,6 +213,9 @@ export async function buildSheet(rows: Record<string, unknown>[]): Promise<Buffe
          * người đọc phải nhớ cột này hỏi điều gì mới suy ra nghĩa. Ô trống dành
          * cho hồ sơ chưa có dòng sản phẩm nào — khác hẳn với "không vượt".
          */
+        case 'trang-thai':
+          cells[c.key] = typeof v === 'string' ? (NHAN_TRANG_THAI_FILE[v] ?? v) : (v ?? null);
+          break;
         case 'co-khong':
           cells[c.key] = v === null || v === undefined ? null : v ? 'Có' : '—';
           break;
@@ -159,7 +226,7 @@ export async function buildSheet(rows: Record<string, unknown>[]): Promise<Buffe
     ws.addRow(cells);
   }
 
-  for (const [i, c] of COLUMNS.entries()) {
+  for (const [i, c] of cotChon.entries()) {
     const col = ws.getColumn(i + 1);
     if (c.kind === 'money') col.numFmt = MONEY_FMT;
     if (c.kind === 'rate') col.numFmt = RATE_FMT;

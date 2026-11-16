@@ -2276,18 +2276,36 @@ Vài điều nên biết khi đọc con số:
 
 Nút **Xuất Excel** nằm ở màn hình **Hồ sơ CSBH**, góc trên bên phải — không phải ở trang Thống kê.
 
-**Bấm nút là mở BẢN XEM TRƯỚC, chưa tải gì** `sửa 12/11`. Hộp thoại cho thấy 50 dòng đầu của file, hai con số của cả lượt (*N hồ sơ · M dòng sản phẩm trong file*) và một ô tích. Nút **Tải file Excel** nằm dưới bảng: bấm là máy chủ dựng file rồi tải về luôn, không phải bấm hai lần.
+**Xuất Excel đi hai bước: chọn cột, rồi xem trước toàn bộ file** `sửa 16/11`. Bấm nút chưa tải gì.
 
-**Hai cách chọn dòng vào file** `mới 12/11`:
+**Bước 1 — chọn cột.** Hộp thoại liệt kê mọi cột của file, chia hai nhóm *Thông tin hồ sơ* (13 cột) và *Dòng
+sản phẩm* (10 cột); nút **Chọn cả nhóm** / **Bỏ cả nhóm** bật hoặc tắt cả nhóm. **Mã hồ sơ** và **Tên sản phẩm**
+luôn có, không bỏ tích được. Phần mềm **nhớ lần chọn trước** của bạn trên trình duyệt đó — lần đầu tích đủ cột.
+Chân hộp ghi số hồ sơ khớp bộ lọc và số cột đã chọn. Ô **Thêm mọi sản phẩm trong CSBH** cũng nằm ở bước này:
 
 - **Mặc định**: chỉ những **dòng sản phẩm khớp tiêu chí về sản phẩm** (tên, nhóm, tỷ lệ chiết khấu). Lọc *nhóm SUA* và *20–25%* thì file chỉ có các dòng sản phẩm nhóm SUA chiết khấu 20–25%.
-- **Tích *Thêm mọi sản phẩm trong CSBH***: file có **mọi dòng** của các hồ sơ khớp, kể cả dòng không khớp. Hồ sơ nào hiện ra vẫn là hồ sơ nào — ô tích chỉ đổi số dòng.
+- **Tích ô**: file có **mọi dòng** của các hồ sơ khớp, kể cả dòng không khớp. Hồ sơ nào hiện ra vẫn là hồ sơ nào — ô tích chỉ đổi số dòng.
 
-Bộ lọc không có tiêu chí nào về sản phẩm thì hai cách cho cùng một file, nên ô tích **mờ đi** kèm câu nói vì sao. **File tải về đúng như bản xem trước**: đổi ô tích hay bộ lọc là bản xem trước và nút tải làm lại từ đầu.
+Bộ lọc không có tiêu chí nào về sản phẩm thì hai cách cho cùng một file, nên ô tích **mờ đi** kèm câu nói vì sao.
 
-File vượt **20.000 dòng** thì hộp thoại nói ra và khoá nút tải — hãy thu hẹp bộ lọc. Nút **Tải file Excel** ghi sẵn số dòng sẽ có.
+**File chỉ có các cột đã tích**, theo **thứ tự cố định** của file; cột bỏ tích thì các cột sau dồn sang trái.
+Công thức Excel bạn dựng theo vị trí cột (cột E, cột H…) trên file đủ cột sẽ lệch khi bỏ bớt cột.
 
-Đặt ở màn hình này vì đó là màn hình có bộ lọc: số dòng trong file là số dòng sản phẩm của đúng kết quả bạn đang xem. Xuất chạy **nền**: đóng hộp thoại giữa chừng cũng không hỏng file. Cột tiền là **số** nên cộng và lọc được ngay trong Excel.
+**Bước 2 — xem trước phủ kín màn hình.** Bấm **Xem trước (N cột)** mở bản xem trước với **mọi dòng** của file
+(không chỉ vài chục dòng đầu), đúng các cột đã chọn. Dòng trên cùng ghi *số hồ sơ · số dòng sản phẩm · số cột*;
+dòng dưới cùng ghi *"Đang xem dòng a–b / N"*. Tiêu đề cột đứng yên khi cuộn dọc; cuộn ngang thì cả bảng trôi
+theo. Ô viết như trong file: trạng thái bằng chữ, tiền có dấu chấm, chiết khấu vượt ngưỡng tô đỏ.
+
+- **Tải file Excel (N dòng)**: máy chủ dựng file rồi tải về luôn, đúng như bản xem trước. **Giữ màn hình mở** vài giây tới khi file tự tải xuống — đóng giữa chừng thì lượt tải bị bỏ, không có chỗ nào lấy lại file ấy; muốn có file thì bấm Xuất Excel lại.
+- **Chọn lại cột**: về bước 1, giữ nguyên lựa chọn. Đổi cột hay ô tích là bản xem trước làm lại từ đầu.
+
+**Trần 20.000 dòng** `sửa 16/11`: bộ lọc ra nhiều hơn thì màn hình nói tổng số dòng thật, còn **bản xem trước và
+file chỉ gồm 20.000 dòng đầu** (theo thứ tự mới lập trước); nút tải vẫn bấm được. Muốn đủ thì thu hẹp bộ lọc rồi
+xuất thành nhiều lần. Dòng thứ 20.000 rơi vào giữa một hồ sơ thì hồ sơ ấy chỉ có một phần sản phẩm trong file.
+
+Đặt ở màn hình này vì đó là màn hình có bộ lọc: số dòng trong file là số dòng sản phẩm của đúng kết quả bạn đang
+xem. Cột tiền là **số** nên cộng và lọc được ngay trong Excel; cột *Trạng thái* ghi chữ (*Đang có hiệu lực*…)
+`sửa 16/11` — trước đó file ghi mã máy.
 
 **Tên file** `sửa 21/08` có dạng `CSBH_20260821_143012.xlsx` — chữ số là **ngày tháng và giờ phút
 giây lúc file được dựng**, theo giờ Việt Nam. Năm đứng trước nên xếp thư mục tải về theo tên là ra
@@ -2314,7 +2332,7 @@ khối cột cuối là số liệu của **riêng dòng đó**:
 > trống — để không hồ sơ nào biến mất khỏi báo cáo mà bạn không biết.
 
 > Khối cột này đứng **ở cuối**. Thứ tự 16 cột cũ giữ nguyên để công thức Excel bạn đã dựng trên file
-> cũ không hỏng.
+> cũ không hỏng — điều này chỉ còn đúng khi bạn **tích đủ cột** (`16/11`, xem bước 1 ở trên).
 
 **Cột Tỉnh/Thành phố** `mới 14/11` là cột **cuối cùng** của file, ngay sau *Vượt ngưỡng* — tỉnh trong địa
 chỉ đăng ký của khách hàng, lặp lại trên mọi dòng của hồ sơ như các cột khách hàng khác. Nó đứng cuối chứ
@@ -2322,9 +2340,6 @@ không đứng cạnh *Địa chỉ đăng ký* vì cùng lý do trên: mọi c�
 
 Vì vậy **số dòng trong file lớn hơn số hồ sơ**: màn hình ghi *"58 hồ sơ khớp điều kiện"* còn nút ghi
 *"Tải file Excel (312 dòng)"* — 312 là số dòng sản phẩm của 58 hồ sơ đó.
-
-**Đổi bộ lọc hay ô tích thì phải dựng file lại** — nút quay về *Tải file Excel*. Đây là chủ ý: giữ liên kết cũ thì
-bạn tải về một file của lựa chọn trước, mang số dòng của một danh sách không còn trên màn hình.
 
 File kết xuất **chỉ người bấm xuất tải được**, và hết hạn lưu sau 24 giờ.
 

@@ -23111,3 +23111,50 @@ Chặng 7/7 — tính năng *Thông tin giao hàng* XONG.
   HDSD (từ P344–P349). **`VERSION` CHƯA nâng** — chờ người dùng quyết đóng gói.
 
 **4043/4043 xanh.**
+
+## P351 — `0304`: xuất Excel hai bước — chọn cột, xem trước TOÀN BỘ file phủ kín màn hình, cắt ở trần
+
+Khách hàng 16/11: bấm *Xuất Excel* thì có hộp chọn cột; các cột đã chọn hiện trong bản xem trước **toàn màn hình**
+với **mọi dòng** (không còn 50 dòng đầu của `0283`) rồi tải. Mockup đã duyệt (bản 4):
+https://claude.ai/artifact/7eNjiB2y2xSaXrDqTmATh2. Chốt khi hỏi: *"in ra"* = tải file Excel · nhớ lần chọn trước,
+**Mã hồ sơ + Tên sản phẩm luôn có** (không khoá Mã sản phẩm) · thứ tự cột cố định · một bảng cuộn liền · không khoá
+cột nào khi cuộn ngang · cả 5 vai trò · **giữ trần 20.000** — quá trần thì xem trước VÀ file cùng gồm 20.000 dòng đầu,
+báo tổng thật, KHÔNG chặn tải (đảo vế *"vượt trần thì không cho tải"* của `0283`).
+
+- **Hai lần phá hợp đồng "thứ tự cột cố định"** của `sheet.ts` giờ là ba: `0081` gỡ cột giữa, `0304` cho người dùng bỏ
+  cột. Phần còn giữ là THỨ TỰ: `chuanCot` xếp theo `COLUMNS` dù người gọi gửi thứ tự nào, nên cùng tập cột ra cùng
+  file. Không gửi `cot` = đủ cột (lời gọi cũ không đổi). Khoá lạ **ném** → `400 EXPORT_COLUMN_UNKNOWN` (một khoá gõ
+  sai mà bị bỏ qua là file thiếu cột người dùng đã tích); `sapQuaHan` có trong `SELECT` mà không phải cột file — có ca.
+- **`numFmt` đi theo CỘT ĐÃ CHỌN**: vòng định dạng cũ chạy theo chỉ số của `COLUMNS`, nên bỏ một cột là định dạng tiền
+  trượt sang cột bên cạnh. Ca kiểm dời *Giá thu về* từ vị trí 19 về 5 và đòi nó vẫn là số `#,##0`.
+- **File ghi trạng thái bằng MÃ MÁY từ `0078`** (`DANG_CO_HIEU_LUC`). Lộ ra vì bản xem trước giờ bày đúng những gì file
+  có, mà màn hình không được bày mã máy. `NHAN_TRANG_THAI_FILE` là bản chép của `format.ts` (reporting không phụ thuộc
+  gói giao diện), ca đối chiếu hai bản + `STATUSES`.
+- **"20.000 dòng đầu" phải là MỘT tập** ở bản xem trước, ở file và ở con số *hồ sơ trong file*: thứ tự dòng thành hằng
+  `THU_TU_XUAT` dùng chung cho `all()` và `demHoSoTrongTran()`. Trần đọc qua `ExportsService.tran` (luôn
+  `EXPORT_MAX_ROWS` khi chạy thật) chỉ để ca kiểm hạ xuống 1 mà đi được nhánh cắt — dựng 20.001 dòng thật thì quá đắt.
+- **Gói xem trước**: `limit` lên tới 20.000; mỗi dòng chỉ mang các cột đã chọn + `policyId` + `overThreshold` (tô đỏ
+  chiết khấu vượt ngưỡng dù cột *Vượt ngưỡng* bị bỏ). Caddy nén `gzip`/`zstd`.
+- **Giao diện CHỈ VẼ phần nhìn thấy**: 20.000 × 23 ô là gần nửa triệu nút DOM. Hàng cao cố định 34px, hai hàng đệm giữ
+  chiều dài thanh cuộn, `cuaSo()`/`dongDangXem()` là hàm thuần ở `lib/xuat-excel.ts`. Kéo theo `table-layout: fixed` với
+  bề rộng cột khai sẵn — cột co theo nội dung thì bảng NHẢY ngang mỗi lần cuộn vì tập dòng đang vẽ đổi. Ô chữ dài cắt
+  bằng dấu ba chấm, có `title`.
+- `HopThoai toanManHinh` trước chỉ có nghĩa cùng `tyLe` (trình xem tệp); giờ nhận cả hộp không tỷ lệ
+  (`hop-thoai hop-thoai-toan-man`, KHÔNG mang `hop-thoai-xem`). Ca `0237` đòi nút Đóng nhìn thấy được trong mọi
+  `<HopThoai>` — bản đầu chỉ có × (`tabIndex=-1`), nên thêm *Đóng* ở dải đầu (ẩn ở điện thoại, nơi × chạm được).
+- **Câu chữ "đóng màn hình thì file vẫn dựng tiếp" của mockup bản 2 là SAI** và người dùng hỏi lại: máy chủ dựng xong
+  nhưng không màn hình nào lấy lại được file ấy. Câu đúng: *giữ màn hình mở*; ca kiểm cấm câu cũ quay lại.
+- Bước 1 hỏi số hồ sơ khớp bộ lọc (`/reports/policies/count`) — hỏng thì im, nuốt lỗi có chủ ý, khai ở `NUOT_CO_LY_DO`.
+- QA thật trên `make demo-mau` (Chrome không giao diện + CDP): 1440 sáng/tối · 768 · 390 — không khổ nào cuộn ngang
+  trang; 453 dòng → DOM 28–38 hàng; cuộn giữa bảng ra *"Đang xem dòng 228–248 / 453"*. Ảnh đầu sửa hai chỗ: *Mã hồ sơ*
+  và *Trạng thái* bị cắt (10/11rem → 13rem), nút tải xuống hai dòng ở 390 (xếp chồng, nút chính lên đầu).
+- Ca kiểm: `tests/http/xuat-excel-cot.test.ts` (thuần — đối chiếu cột/nhãn/trần hai bên, `chuanCot` ↔ `chuanTapCot`,
+  dựng file theo cột), 5 ca HTTP mới ở `reporting.test.ts` (cột trong xem trước, khoá lạ ở hai đường, file theo cột,
+  không gửi cột = đủ, cắt ở trần), `tests/web/xuat-excel.test.tsx` 28 ca (dời các ca xuất khỏi `bo-loc-ho-so`). Phá lại
+  bốn lượt phía giao diện (bỏ `cot` khỏi thân xuất · `limit=50` · vẽ mọi dòng · mở khoá Tên sản phẩm) và hai lượt phía
+  máy chủ trên CSDL thật (dựng file bỏ qua `cot` · quá trần thì ném như `0283`) — sáu đỏ, mỗi lượt đúng một ca.
+- Hướng dẫn: năm vai trò có hai bước *Xuất Excel — chọn cột* · *— xem trước và tải* dùng chung câu chữ
+  (`buocXuatExcel`), **10 ảnh** (5 mới `xuat-excel-chon-cot.png`, 5 thay `xuat-excel-xem-truoc.png`; TDV trước chưa có
+  mục xuất Excel nào). HDSD §11 viết lại, YCNV thân bài + Phụ lục B.
+
+**4083/4083 xanh.**

@@ -91,6 +91,12 @@ export const LINE_COLUMNS = `
   l.discount_rate AS "discountRate", l.threshold AS "threshold",
   l.over_threshold AS "overThreshold"`;
 
+/**
+ * Thứ tự dòng của lượt xuất — MỘT chỗ cho `all()` và `demHoSoTrongTran()` (`0304`): "N dòng đầu" phải là cùng
+ * một tập ở bản xem trước, ở file, và ở con số *hồ sơ trong file*.
+ */
+const THU_TU_XUAT = 'r.created_at DESC, r.policy_id DESC, l.seq';
+
 export type Cursor = { createdAt: string; policyId: string };
 
 @Injectable()
@@ -277,7 +283,7 @@ export class ReportsService {
          FROM rpt.policy_row r
          LEFT JOIN rpt.policy_line l ON l.policy_id = r.policy_id
         WHERE ${where}${dong ? ` AND ${dong}` : ''}
-        ORDER BY r.created_at DESC, r.policy_id DESC, l.seq
+        ORDER BY ${THU_TU_XUAT}
         LIMIT $${params.length}`,
       params,
     );
@@ -304,7 +310,11 @@ export class ReportsService {
    * tải về. `tatCa` là lựa chọn của người dùng (thêm mọi sản phẩm của hồ sơ khớp), và lượt xuất sau đó phải
    * mang đúng giá trị ấy.
    */
-  async xemTruocXuat(me: AuthUser, filter: Filter, opts: { tatCa: boolean; limit: number }) {
+  async xemTruocXuat(
+    me: AuthUser,
+    filter: Filter,
+    opts: { tatCa: boolean; limit: number; tran: number; cot: readonly string[] },
+  ) {
     const pv = await this.scope.phamViCua(me);
     const chiDongKhop = !opts.tatCa;
     const [soDong, soHoSo, dong] = await Promise.all([
@@ -312,7 +322,45 @@ export class ReportsService {
       this.count(me, filter),
       this.all(pv, filter, opts.limit, { chiDongKhop }),
     ]);
-    return { soHoSo, soDong, dong, daCat: soDong > dong.length, tatCa: opts.tatCa };
+    /*
+     * Quá trần (`0304`): file chỉ gồm `tran` dòng đầu, nên số HỒ SƠ trong file nhỏ hơn số hồ sơ khớp — và hồ sơ
+     * cuối có thể chỉ có một phần sản phẩm. Đếm trên CHÍNH tập dòng đầu ấy, cùng thứ tự với `all()`.
+     */
+    const soHoSoTrongFile = soDong > opts.tran ? await this.demHoSoTrongTran(pv, filter, chiDongKhop, opts.tran) : soHoSo;
+    /*
+     * Mỗi dòng chỉ mang các cột ĐÃ CHỌN, cộng hai khoá máy luôn đi kèm: `policyId` (khoá dòng, và các ca kiểm
+     * phạm vi đọc nó) và `overThreshold` (màn hình tô đỏ chiết khấu vượt ngưỡng dù cột *Vượt ngưỡng* bị bỏ).
+     */
+    const giu = new Set([...opts.cot, 'policyId', 'overThreshold']);
+    const gon = dong.map((d) => Object.fromEntries(Object.entries(d).filter(([k]) => giu.has(k))));
+    return {
+      soHoSo,
+      soHoSoTrongFile,
+      soDong,
+      soDongTrongFile: Math.min(soDong, opts.tran),
+      cot: opts.cot,
+      dong: gon,
+      daCat: soDong > dong.length,
+      tatCa: opts.tatCa,
+    };
+  }
+
+  /** Số hồ sơ có mặt trong `tran` dòng ĐẦU của lượt xuất — cùng câu lệnh, cùng thứ tự với `all()`. */
+  async demHoSoTrongTran(pv: PhamVi, filter: Filter, chiDongKhop: boolean, tran: number): Promise<number> {
+    const { where, params, dongKhop } = build(filter, pv, 'r.policy_id');
+    const dong = chiDongKhop ? dongKhop('l') : '';
+    params.push(tran);
+    const r = await this.db.one<{ n: string }>(
+      `SELECT count(DISTINCT policy_id)::text AS n FROM (
+         SELECT r.policy_id
+           FROM rpt.policy_row r
+           LEFT JOIN rpt.policy_line l ON l.policy_id = r.policy_id
+          WHERE ${where}${dong ? ` AND ${dong}` : ''}
+          ORDER BY ${THU_TU_XUAT}
+          LIMIT $${params.length}) d`,
+      params,
+    );
+    return Number(r?.n ?? 0);
   }
 
   /**

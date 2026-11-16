@@ -16,12 +16,29 @@ import { ThongKeService } from './thong-ke.service.js';
 import { FilterStore } from './filter-store.js';
 import { cleanFilter, FILTER_KEYS, SO_TIEU_CHI, type Filter } from './filter.js';
 import { EXPORT_MAX_ROWS, ExportsService } from '../exports/exports.service.js';
+import { chuanCot, CotKhongHopLe } from '../exports/sheet.js';
 
 /** Ai cũng xem được báo cáo — nhưng chỉ trong phạm vi dữ liệu của mình. */
 const VIEWERS = ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO', 'QUAN_TRI'];
 
 /** `true`, `1` hoặc `'1'`/`'true'` đều là bật — body JSON và query string nói hai kiểu. */
 const laBat = (v: unknown): boolean => v === true || v === 1 || v === '1' || v === 'true';
+
+/** Danh sách cột của lượt xuất (`0304`) — khoá lạ là 400 nói rõ khoá nào, không lặng lẽ bỏ. */
+const cotTu = (v: unknown): string[] => {
+  try {
+    return chuanCot(v);
+  } catch (e) {
+    if (e instanceof CotKhongHopLe) {
+      throw new BadRequestException({
+        code: 'EXPORT_COLUMN_UNKNOWN',
+        field: 'cot',
+        message: `Không có cột "${e.khoa}" trong file xuất`,
+      });
+    }
+    throw e;
+  }
+};
 
 @Controller('reports')
 export class ReportsController {
@@ -183,7 +200,11 @@ export class ReportsController {
   request(@CurrentUser() me: AuthUser, @Body() body: Record<string, unknown>) {
     // `tatCaSanPham` (`0283`) không phải một tiêu chí lọc nên không đi qua `cleanFilter`: nó chỉ nói file
     // giữ MỌI dòng của hồ sơ khớp hay chỉ các dòng khớp tiêu chí sản phẩm.
-    return this.exports.request(me, cleanFilter(body ?? {}), { tatCa: laBat(body?.['tatCaSanPham']) });
+    // `cot` (`0304`) cũng thế: nó chọn CỘT của file, không lọc dòng nào.
+    return this.exports.request(me, cleanFilter(body ?? {}), {
+      tatCa: laBat(body?.['tatCaSanPham']),
+      cot: cotTu(body?.['cot']),
+    });
   }
 
   /**
@@ -192,17 +213,22 @@ export class ReportsController {
   @Roles(...VIEWERS)
   @Get('exports/preview')
   xemTruoc(@CurrentUser() me: AuthUser, @Query() q: Record<string, string>) {
+    /*
+     * Trần `limit` = trần của FILE (`0304`): màn xem trước bày MỌI dòng file sẽ có, không còn 50 dòng đầu. Gói
+     * trả về vẫn nhỏ nhờ hai thứ: mỗi dòng chỉ mang các cột đã chọn (`cot`), và Caddy nén `gzip`/`zstd`.
+     */
     const limit = q['limit'] === undefined ? 50 : Number(q['limit']);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > EXPORT_MAX_ROWS) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         field: 'limit',
-        message: 'limit phải là số nguyên trong khoảng 1..200',
+        message: `limit phải là số nguyên trong khoảng 1..${EXPORT_MAX_ROWS}`,
       });
     }
+    const cot = cotTu(q['cot']);
     return this.reports
-      .xemTruocXuat(me, cleanFilter(q), { tatCa: laBat(q['tatCaSanPham']), limit })
-      .then((r) => ({ ...r, tran: EXPORT_MAX_ROWS }));
+      .xemTruocXuat(me, cleanFilter(q), { tatCa: laBat(q['tatCaSanPham']), limit: Math.min(limit, this.exports.tran), tran: this.exports.tran, cot })
+      .then((r) => ({ ...r, tran: this.exports.tran }));
   }
 
   @Roles(...VIEWERS)

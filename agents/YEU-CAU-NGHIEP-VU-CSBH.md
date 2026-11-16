@@ -1194,7 +1194,7 @@ gõ để tìm, bấm để chọn, mỗi thứ đã chọn thành một thẻ b
 >
 > **Hạn xử lý** đi ngược chiều: từ một tham số kỹ thuật (`0060`) thành một tiêu chí chính thức.
 
-**Xuất Excel có BẢN XEM TRƯỚC** `sửa 12/11`: bấm nút mở hộp thoại với 50 dòng đầu, số hồ sơ và số dòng của cả lượt, và ô tích *Thêm mọi sản phẩm trong CSBH*. **Mặc định chỉ các dòng sản phẩm khớp tiêu chí về sản phẩm**; tích ô thì file có mọi dòng của hồ sơ khớp. File tải về đúng như đã xem. Vượt trần 20.000 dòng thì không cho tải.
+**Xuất Excel hai bước: CHỌN CỘT rồi XEM TRƯỚC toàn màn hình** `sửa 16/11` (thay bản xem trước 50 dòng của 12/11): bước 1 là hộp chọn cột — hai nhóm *Thông tin hồ sơ*/*Dòng sản phẩm*, **Mã hồ sơ và Tên sản phẩm luôn có**, nhớ lần chọn trước trên trình duyệt, và ô tích *Thêm mọi sản phẩm trong CSBH* (**mặc định chỉ các dòng sản phẩm khớp tiêu chí về sản phẩm**; tích ô thì file có mọi dòng của hồ sơ khớp). Bước 2 phủ kín màn hình, bày **mọi dòng** của file với đúng các cột đã chọn; cuộn ngang thì cả bảng trôi, không cột nào khoá. **File chỉ có các cột đã chọn**, thứ tự cột cố định (cột bỏ đi thì các cột sau dồn lại — khách hàng chấp nhận công thức theo vị trí cột có thể lệch). File tải về đúng như đã xem. **Quá trần 20.000 dòng thì CẮT, không chặn**: màn hình nói tổng thật, bản xem trước và file cùng gồm 20.000 dòng đầu (khách hàng chọn GIỮ trần khi được hỏi). Đóng màn hình trong lúc dựng file là bỏ lượt tải. Áp dụng cho cả năm vai trò có trang Hồ sơ CSBH.
 
 **Xuất Excel theo KẾT QUẢ TÌM KIẾM** `sửa 21/08`, không phải toàn bộ phạm vi. Nút đứng ở màn hình
 *Hồ sơ CSBH* — màn hình duy nhất có bộ lọc — nên số dòng trong file luôn bằng con số hiện trên màn
@@ -3987,3 +3987,10 @@ duyệt* · đang chờ thì khoá, không rút lại · sửa/xoá thông tin �
 bị từ chối thì về nguyên · *Không duyệt* chỉ của thông tin thêm mới, TDV sửa-gửi lại hoặc xoá ngay không cần
 duyệt · ghi chú không duyệt không bắt buộc, chỉ ở thông báo · SA/BLĐ chỉ xem · thông báo theo bảng 6.1a ·
 *Việc của tôi* có khối riêng · CSBH chỉ in thông tin đã duyệt, không có thì để trống · nâng cấp xoá địa chỉ cũ.
+
+**Xuất Excel: chọn cột, xem trước toàn bộ, cắt ở trần** (16/11) — bấm *Xuất Excel* mở hộp **chọn cột** (hai nhóm,
+*Mã hồ sơ* và *Tên sản phẩm* luôn có, nhớ lần chọn trước) rồi bản **xem trước phủ kín màn hình** với **mọi dòng** và
+đúng các cột đã chọn · file chỉ có cột đã chọn, thứ tự cố định — chấp nhận công thức theo vị trí cột lệch khi bỏ cột ·
+không khoá cột nào khi cuộn ngang · **giữ trần 20.000 dòng**, quá trần thì xem trước và file cùng gồm 20.000 dòng đầu
+và báo tổng thật (không chặn tải) · đóng màn hình giữa lúc dựng là bỏ lượt tải · áp dụng cho cả 5 vai trò · cột
+*Trạng thái* trong file ghi chữ thay mã máy.

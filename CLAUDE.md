@@ -114,6 +114,12 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
 
+**XONG — XUẤT EXCEL HAI BƯỚC** (P351, `0304`): hộp **chọn cột** (Mã hồ sơ + Tên sản phẩm luôn có, nhớ lần chọn ở
+trình duyệt) → **xem trước phủ kín màn hình** với MỌI dòng (chỉ vẽ phần nhìn thấy) → tải file chỉ có các cột đã chọn,
+thứ tự cố định. **Quá 20.000 dòng thì CẮT** (xem trước + file cùng 20.000 dòng đầu), không chặn. File ghi trạng thái
+bằng chữ. Mockup https://claude.ai/artifact/7eNjiB2y2xSaXrDqTmATh2. Phần thuần ở `apps/web/src/lib/xuat-excel.ts` (bản chép
+`COLUMNS`, có ca đối chiếu `tests/http/xuat-excel-cot.test.ts`).
+
 **XONG — THÔNG TIN GIAO HÀNG CÓ DUYỆT + hai ô khách hàng mới + mẫu CSBH mới** (P344–P350, `0297`–`0303`,
 migration `0138`–`0140`). Kế hoạch + luật đã chốt: **`agents/KE-HOACH-GIAO-HANG.md`**; mockup đã duyệt
 https://claude.ai/artifact/JxSfnyqTkMNWqbfkjZinQ9. Thông tin giao hàng ở service `customer` (`giao-hang/`, luật thuần

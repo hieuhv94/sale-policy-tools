@@ -798,6 +798,12 @@ export const BANG_LOI: Record<string, Muc> = {
     cau: 'Không tìm thấy file kết xuất này. Hãy xuất lại.',
   },
   EXPORT_EXPIRED: { dang: 'thanh-noi', tuMayChu: true },
+  // `0304` — giao diện chỉ gửi khoá trong `COT_XUAT` (có ca đối chiếu với máy chủ), nên mã này chỉ tới được
+  // người dùng khi một tab cũ còn giữ danh sách cột của bản trước.
+  EXPORT_COLUMN_UNKNOWN: {
+    dang: 'thanh-noi',
+    cau: 'Danh sách cột không còn khớp với phần mềm. Tải lại trang rồi chọn cột lại.',
+  },
 
   // --- Hạ tầng và màn hình quản trị ----------------------------------------
   RATE_LIMITED: { dang: 'thanh-noi', tuMayChu: true },
