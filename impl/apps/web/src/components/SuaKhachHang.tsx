@@ -453,7 +453,7 @@ export function BieuMauKhachHang({
         </Truong>
         {/*
           HAI Ô BẮT BUỘC MỚI (`0297`, chốt 15/11/2026) — đứng ngay dưới tên vì cả ba đi chung một
-          dòng trên tờ CSBH: `Tên (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố`.
+          dòng trên tờ CSBH: `Tên (Người phụ trách - Tên cơ sở y tế) - Tỉnh/Thành phố`.
           Khách cũ chưa khai mở hộp này ra là thấy hai ô trống có dấu sao, và nút Lưu xám tới
           khi điền — đúng câu *"lần sửa tiếp theo bắt buộc điền"*.
         */}
@@ -467,7 +467,7 @@ export function BieuMauKhachHang({
             />
           )}
         </Truong>
-        <Truong id="kh-phu-trach-ma-hang" nhan="Tên người phụ trách mã hàng" bắtBuộc>
+        <Truong id="kh-phu-trach-ma-hang" nhan="Tên người phụ trách" bắtBuộc>
           {(p) => (
             <input
               {...p}

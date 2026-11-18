@@ -1,5 +1,5 @@
 /**
- * `0297` — hai ô bắt buộc mới của khách hàng: TÊN NGƯỜI PHỤ TRÁCH MÃ HÀNG và TÊN CƠ SỞ Y TẾ.
+ * `0297` — hai ô bắt buộc mới của khách hàng: TÊN NGƯỜI PHỤ TRÁCH và TÊN CƠ SỞ Y TẾ.
  *
  * Khách hàng chốt 15/11/2026: bắt buộc; khách cũ trên VPS (cột NULL) bị buộc điền ở lần sửa kế
  * tiếp; Quản trị đổi TDV phụ trách thì KHÔNG bị chặn (họ không điền được tên người của khách).

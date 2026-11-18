@@ -506,7 +506,7 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 | Mã khách hàng | **Khóa định danh.** Kế toán cấp bên ngoài phần mềm; hệ thống chặn trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu). **Sửa được** `sửa 28/09`: chỉ TDV phụ trách, chỉ khi khách **chưa có CSBH đang có hiệu lực**; mã cũ dùng lại được |
 | Tên khách hàng / hộ kinh doanh / công ty | Nhập tay, dùng tra cứu và lọc |
 | **Tên cơ sở y tế** `mới 15/11` | **Bắt buộc.** In trong dòng *Tên khách hàng* của tờ CSBH. Khách lập trước 15/11 chưa có thì hiện `—`, **lần sửa kế tiếp bắt buộc điền**, và **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền. Đóng băng vào hồ sơ lúc gửi duyệt |
-| **Tên người phụ trách mã hàng** `mới 15/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
+| **Tên người phụ trách** `mới 15/11`, `sửa 18/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
 | CCCD / Mã số thuế | Kiểm tra định dạng, cảnh báo trùng, dùng lọc |
 | Loại khách hàng | Loại 1: HKD của KH · Loại 2: HKD cộng tác · Loại 3: HKD/công ty là điểm bán hoặc cơ sở y tế. **Sửa được sau khi lưu** `sửa 15/08` — xem dưới bảng |
 | Địa chỉ đăng ký | Hai ô theo giấy đăng ký kinh doanh (*Tỉnh/Thành phố* · *Số nhà, Phường xã*); dùng lọc. **Nơi nhận hàng** thôi là một ô của khách hàng từ `15/11` — xem **6.1a Thông tin giao hàng** |
@@ -3994,3 +3994,8 @@ duyệt · ghi chú không duyệt không bắt buộc, chỉ ở thông báo ·
 không khoá cột nào khi cuộn ngang · **giữ trần 20.000 dòng**, quá trần thì xem trước và file cùng gồm 20.000 dòng đầu
 và báo tổng thật (không chặn tải) · đóng màn hình giữa lúc dựng là bỏ lượt tải · áp dụng cho cả 5 vai trò · cột
 *Trạng thái* trong file ghi chữ thay mã máy.
+
+**Đổi tên ô *Tên người phụ trách mã hàng* thành *Tên người phụ trách*** (18/11) — chỉ đổi câu chữ: nhãn ô ở hộp
+sửa khách hàng và trang khách hàng, câu lỗi bắt buộc điền, câu báo thiếu khi chặn gửi duyệt, tên trường ở màn hình
+soạn văn bản mẫu và trang *Hướng dẫn* · luật giữ nguyên (bắt buộc, chặn gửi duyệt, đóng băng lúc gửi) · khoá văn
+bản mẫu `ho_so.nguoi_phu_trach_ma_hang` **giữ nguyên** để mẫu Quản trị đã soạn vẫn dùng được.

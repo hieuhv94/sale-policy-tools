@@ -278,7 +278,7 @@ export function ChiTietKhachHang({ id }: { id: string }) {
           <dd>{kh.coSoYTe || '—'}</dd>
         </div>
         <div>
-          <dt>Tên người phụ trách mã hàng</dt>
+          <dt>Tên người phụ trách</dt>
           <dd>{kh.nguoiPhuTrachMaHang || '—'}</dd>
         </div>
         <div>

@@ -977,7 +977,7 @@ type CoId = { id: string };
  * nó luôn khớp.
  */
 /**
- * `0297` — hai ô bắt buộc mới. Người phụ trách mã hàng xoay vòng một danh sách tên; cơ sở y tế
+ * `0297` — hai ô bắt buộc mới. Người phụ trách xoay vòng một danh sách tên; cơ sở y tế
  * lấy theo loại khách (nhà thuốc tự là cơ sở; công ty phân phối ghi phòng khám đầu mối;
  * bệnh viện/trung tâm là chính nó) — đủ để tờ CSBH bày ra dòng tên đầy đủ.
  */

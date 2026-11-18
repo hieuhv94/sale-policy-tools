@@ -218,7 +218,7 @@ export const TRUONG_CHAN_LUC_GUI = [
    * `0297` (chốt 15/11/2026) — HAI Ô MỚI vào, MÃ SỐ THUẾ ra.
    *
    * Dòng *Tên khách hàng* của hai mẫu CSBH đổi thành
-   * `Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố`, và khách
+   * `Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế) - Tỉnh/Thành phố`, và khách
    * hàng nói thẳng *"không cần MST và địa chỉ nữa"*. Luật `0134` hai chiều: trường in ra mà
    * có thể rỗng thì chặn; trường thôi in thì thôi chặn (`0171` đã đi đúng đường này cho chức
    * danh và số điện thoại). MST vẫn BẮT BUỘC lúc lập khách hàng (`0175`) — chỉ thôi chặn ở
@@ -256,7 +256,7 @@ export const TRUONG_CHAN_LUC_GUI = [
 
 /** Nhãn người dùng đọc. Câu báo lỗi KHÔNG được lộ tên trường trong mã (`0088`). */
 const NHAN_CHAN: Record<(typeof TRUONG_CHAN_LUC_GUI)[number], string> = {
-  'ho_so.nguoi_phu_trach_ma_hang': 'Tên người phụ trách mã hàng',
+  'ho_so.nguoi_phu_trach_ma_hang': 'Tên người phụ trách',
   'ho_so.co_so_y_te': 'Tên cơ sở y tế',
 };
 

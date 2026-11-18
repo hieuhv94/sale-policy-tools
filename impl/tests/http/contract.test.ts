@@ -2093,7 +2093,7 @@ describe('`0057` bộ file mẫu trong templates/', () => {
 
   /**
    * `0297` — dòng *Tên khách hàng* của HAI mẫu CSBH mặc định, chốt 15/11/2026:
-   * `Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố`, *"không cần
+   * `Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế) - Tỉnh/Thành phố`, *"không cần
    * MST và địa chỉ nữa"*. Đọc CHỮ của tờ giấy (không chỉ tập ô trống), vì thứ tự và dấu ngoặc là
    * một phần của yêu cầu. Hợp đồng đứng ngoài: nó giữ dòng bên mua cũ (chốt cùng ngày).
    */

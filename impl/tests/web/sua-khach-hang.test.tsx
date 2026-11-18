@@ -571,7 +571,7 @@ describe('`0226` ô mã khách hàng khi SỬA', () => {
 });
 
 /**
- * `0297` — hai ô BẮT BUỘC mới: Tên cơ sở y tế, Tên người phụ trách mã hàng.
+ * `0297` — hai ô BẮT BUỘC mới: Tên cơ sở y tế, Tên người phụ trách.
  *
  * Khách cũ trên VPS có hai cột NULL; mở hộp sửa ra là thấy hai ô trống có dấu sao, và nút Lưu xám
  * tới khi điền — đúng câu *"lần sửa tiếp theo bắt buộc điền"*. Máy chủ chặn cùng luật
@@ -580,7 +580,10 @@ describe('`0226` ô mã khách hàng khi SỬA', () => {
 describe('`0297` hai ô bắt buộc mới', () => {
   const nutLuu = () => screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement;
   const oCoSo = () => screen.getByLabelText(/Tên cơ sở y tế/) as HTMLInputElement;
-  const oPhuTrach = () => screen.getByLabelText(/Tên người phụ trách mã hàng/) as HTMLInputElement;
+  // Neo ở ĐẦU và ở dấu sao ngay sau tên ô (P353): `/Tên người phụ trách/` khớp luôn cả nhãn cũ
+  // *"… mã hàng"*, nên lượt đổi nhãn không ca nào ở tệp này canh được. `getByLabelText` đọc
+  // `textContent` của `<label>`, tức gồm cả dấu ` *` dù nó `aria-hidden`.
+  const oPhuTrach = () => screen.getByLabelText(/^Tên người phụ trách \*/) as HTMLInputElement;
   const moCu = () =>
     dung(
       <BieuMauKhachHang

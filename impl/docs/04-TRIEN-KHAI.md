@@ -388,7 +388,7 @@ có bước dừng** — không migration nào chặn trên dữ liệu cũ.
 | --- | --- |
 | **Mọi địa chỉ giao hàng nhập theo cách cũ bị XOÁ** (chưa từng qua duyệt, không có người nhận) | Trình dược viên khai lại từng thông tin giao hàng ở trang khách hàng và gửi duyệt. Báo trước cho họ |
 | Hồ sơ CSBH **đã gửi duyệt** giữ nguyên nơi nhận hàng lúc gửi | Không ai làm gì. Hồ sơ gửi SAU nâng cấp mà khách chưa có thông tin giao hàng đã duyệt thì dòng *Thông tin giao hàng* trên tờ CSBH để trống |
-| Khách hàng cũ chưa có *Tên cơ sở y tế* và *Tên người phụ trách mã hàng* | Trình dược viên điền ở lần sửa kế tiếp; **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền |
+| Khách hàng cũ chưa có *Tên cơ sở y tế* và *Tên người phụ trách* | Trình dược viên điền ở lần sửa kế tiếp; **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền |
 | Hai mẫu CSBH mặc định đổi tên (thêm *11/2026*), hai bản tên cũ bị vô hiệu hoá | Không ai làm gì — `document` nạp bản mới khi khởi động. Mẫu Quản trị tự tải lên giữ nguyên, nhưng **không** có dòng *Thông tin giao hàng*: muốn thì tải mẫu mặc định mới về sửa |
 | **`lui-lai` không dùng được** sau bản này (đã có migration mới) | Muốn quay lại thì phục hồi bản sao lưu mà `cap-nhat` tạo ngay trước khi nâng cấp |
 
@@ -603,7 +603,7 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
 > **Từ `1.5.1` lên `1.6.0`** `mới 16/11`. Bản này gói `P342`–`P351`: bộ lọc hồ sơ theo tỉnh/thành phố (chọn
-> nhiều, bốn nhóm tiêu chí); hai ô bắt buộc mới của khách hàng (*Tên cơ sở y tế*, *Tên người phụ trách mã hàng*) và
+> nhiều, bốn nhóm tiêu chí); hai ô bắt buộc mới của khách hàng (*Tên cơ sở y tế*, *Tên người phụ trách*) và
 > dòng *Tên khách hàng* mới trên tờ CSBH; **thông tin giao hàng có duyệt** (TBP rồi Kế toán, thông báo, khối riêng ở
 > *Việc của tôi*); xuất Excel hai bước (chọn cột, xem trước toàn bộ, cắt ở 20.000 dòng). **Có bốn migration**
 > (`0137`–`0140`) — đọc mục *Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT* ở trên TRƯỚC khi chạy: **địa chỉ giao hàng

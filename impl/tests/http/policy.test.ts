@@ -6150,12 +6150,12 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     expect(r.body.status).toBe('CHO_TBP_DUYET');
   }, 60_000);
 
-  it('`0297` thiếu NGƯỜI PHỤ TRÁCH MÃ HÀNG thì không gửi duyệt được', async () => {
+  it('`0297` thiếu NGƯỜI PHỤ TRÁCH thì không gửi duyệt được', async () => {
     const d = await draft({ customerId: await khachThieu('nguoiPhuTrachMaHang') });
     const r = await act(d.id, 'SUBMIT', 'tdv01');
     expect(r.status).toBe(422);
     expect(r.body.code).toBe('POLICY_FIELDS_MISSING');
-    expect(r.body.thieu).toEqual(['Tên người phụ trách mã hàng']);
+    expect(r.body.thieu).toEqual(['Tên người phụ trách']);
     // Câu phải nói ĐI ĐÂU MÀ SỬA. Người đọc đang đứng ở màn hình hồ sơ, còn
     // trường thiếu thì nằm ở hồ sơ khách hàng.
     expect(r.body.message).toContain('hồ sơ khách hàng');
@@ -6175,8 +6175,8 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     const d = await draft({ customerId: await khachThieu('haiOMoi') });
     const r = await act(d.id, 'SUBMIT', 'tdv01');
     expect(r.status).toBe(422);
-    expect(r.body.thieu).toEqual(['Tên người phụ trách mã hàng', 'Tên cơ sở y tế']);
-    expect(r.body.message).toContain('Tên người phụ trách mã hàng, Tên cơ sở y tế');
+    expect(r.body.thieu).toEqual(['Tên người phụ trách', 'Tên cơ sở y tế']);
+    expect(r.body.message).toContain('Tên người phụ trách, Tên cơ sở y tế');
   }, 60_000);
 
   it('`0171` thiếu CHỨC DANH hoặc SỐ ĐIỆN THOẠI thì VẪN gửi duyệt được', async () => {

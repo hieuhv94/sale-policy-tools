@@ -23162,3 +23162,27 @@ báo tổng thật, KHÔNG chặn tải (đảo vế *"vượt trần thì khôn
 ## P352 — Phiên bản `1.6.0`
 
 `VERSION` → `1.6.0` (gói `P342`–`P351`: bộ lọc tỉnh/thành phố + bốn nhóm tiêu chí; hai ô bắt buộc mới của khách hàng và dòng *Tên khách hàng* mới trên tờ CSBH; thông tin giao hàng có duyệt TBP → Kế toán, thông báo, khối riêng ở *Việc của tôi*, tờ CSBH in thông tin đã duyệt; xuất Excel hai bước chọn cột + xem trước toàn bộ, cắt ở 20.000 dòng). **Bốn migration `0137`–`0140`** từ `1.5.1` — địa chỉ giao hàng cũ bị xoá, `csbh lui-lai` thôi dùng được; ghi ở `04-TRIEN-KHAI` §8 (trỏ về mục *Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT*). Không tệp nào của bộ cài đổi từ `1.5.1` (`git diff 7c7fdc9 -- deploy scripts/csbh cai-dat.sh scripts/ban-cai.sh` rỗng) nên `sudo csbh cap-nhat` là đủ. **Chưa dựng/đẩy ảnh.** `make test` đầy đủ 4083/4083 xanh ở P351; từ đó chỉ đổi `VERSION` và tài liệu, `tests/version.test.ts` + `tests/web/phien-ban.test.tsx` 8/8 xanh.
+
+## P353 — `0305`: *Tên người phụ trách mã hàng* → *Tên người phụ trách*
+
+Khách hàng đổi tên ô (18/11), luật giữ nguyên. Đổi ở mọi chỗ người dùng đọc được: nhãn ô ở hộp sửa khách hàng
+(`SuaKhachHang.tsx`) và trang khách hàng (`KhachHang.tsx`), câu lỗi `CUSTOMER_*_REQUIRED` ở `customer`, tên trường
+trong câu chặn gửi duyệt (`workflow.service.ts`) và ở màn hình soạn văn bản mẫu (`mau-hop-dong.ts` — hai bảng này
+phải khớp nhau), trang *Hướng dẫn* (`huong-dan.ts`), HDSD và `04-TRIEN-KHAI`.
+
+**Không đổi, có chủ ý**: khoá văn bản mẫu `ho_so.nguoi_phu_trach_ma_hang`, tên cột, tên trường JSON
+`nguoiPhuTrachMaHang` và id ô `kh-phu-trach-ma-hang`. Khoá là thứ Quản trị đã gõ vào các mẫu `.docx` tự soạn; đổi
+nó là mẫu ấy trả `SOURCE_UNKNOWN`, đổi đổi cái tên không ai nhìn thấy để làm hỏng thứ đang chạy. Migration `0138`
+(chú thích cột) và các mục lịch sử (Phụ lục B 15/11, nhật ký P344–P350, mockup) cũng giữ chữ cũ.
+
+**Ảnh chụp không phải chụp lại**: đã xem mọi ảnh khách hàng của trang *Hướng dẫn* (`tdv/` · `quan-tri/`
+`khach-hang-chi-tiet.png`, `khach-hang-danh-sach.png`, bốn ảnh giao hàng của P350) — ảnh khách hàng chụp TRƯỚC
+`0297`, ảnh giao hàng cuộn qua khối thông tin, nên không ảnh nào có nhãn này.
+
+**Phá lại**: trả ba nhãn về chữ cũ → `policy.test.ts` 2 đỏ (câu chặn gửi duyệt), `thong-tin-khach-hang.test.tsx`
+2 đỏ — nhưng `sua-khach-hang.test.tsx` **XANH**: nó tìm ô bằng `/Tên người phụ trách/`, khớp luôn nhãn cũ. Siết
+thành `/^Tên người phụ trách \*/`; bản đầu `/^… \(bắt buộc\)$/` đỏ cả trên mã ĐÚNG, vì `getByLabelText` đọc
+`textContent` của `<label>` nên gồm cả dấu ` *` dù nó `aria-hidden`. Sau khi siết: phá lại 5 đỏ, bản sửa 38/38.
+Câu lỗi `Nhập tên người phụ trách.` ở `customer` và nhãn ở `mau-hop-dong.ts` không có ca nào đọc chữ — chưa canh.
+
+**4083/4083 xanh.**

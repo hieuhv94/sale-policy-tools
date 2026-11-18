@@ -217,7 +217,7 @@ const TDV: HuongDanVaiTro = {
       mucDich: 'Lập và giữ thông tin khách hàng. Phải có khách hàng thì mới lập được hồ sơ CSBH cho họ.',
       khoi: [
         'Danh sách khách hàng do bạn phụ trách, tìm theo tên, địa chỉ hoặc mã số thuế.',
-        'Thông tin chung: Tên cơ sở y tế, Tên người phụ trách mã hàng, Mã số thuế, địa chỉ, người đại diện, chức danh, điện thoại, công nợ, loại khách hàng.',
+        'Thông tin chung: Tên cơ sở y tế, Tên người phụ trách, Mã số thuế, địa chỉ, người đại diện, chức danh, điện thoại, công nợ, loại khách hàng.',
         'Thông tin giao hàng: địa chỉ, người nhận, số điện thoại — mỗi cái phải qua Trưởng bộ phận rồi Kế toán duyệt.',
         'Hồ sơ pháp lý: giấy tờ của khách hàng.',
         'Lịch sử CSBH: các hồ sơ đã lập cho khách hàng này.',
@@ -227,8 +227,8 @@ const TDV: HuongDanVaiTro = {
         {
           tieuDe: 'Lập khách hàng mới',
           noiDung: [
-            'Vào Khách hàng, bấm nút lập mới rồi điền: mã khách hàng, tên hộ kinh doanh hoặc tên công ty, tên cơ sở y tế, tên người phụ trách mã hàng, loại khách hàng, Tỉnh/Thành phố, Số nhà và Phường xã, người đại diện, chức danh, mã số thuế, số điện thoại.',
-            'Tên cơ sở y tế và Tên người phụ trách mã hàng là bắt buộc — chúng in trên dòng Tên khách hàng của tờ CSBH. Khách lập trước 15/11 chưa có thì lần sửa tiếp theo phải điền, và hồ sơ CSBH của khách ấy chưa gửi duyệt được cho tới khi điền.',
+            'Vào Khách hàng, bấm nút lập mới rồi điền: mã khách hàng, tên hộ kinh doanh hoặc tên công ty, tên cơ sở y tế, tên người phụ trách, loại khách hàng, Tỉnh/Thành phố, Số nhà và Phường xã, người đại diện, chức danh, mã số thuế, số điện thoại.',
+            'Tên cơ sở y tế và Tên người phụ trách là bắt buộc — chúng in trên dòng Tên khách hàng của tờ CSBH. Khách lập trước 15/11 chưa có thì lần sửa tiếp theo phải điền, và hồ sơ CSBH của khách ấy chưa gửi duyệt được cho tới khi điền.',
             'Mã số thuế bắt buộc và không được trùng khách đang hợp tác. Gõ xong phần mềm kiểm ngay, trùng thì báo dưới ô và nút Lưu không bấm được.',
             'Tỉnh/Thành phố (theo phân cách hành chính cũ) là ô chọn trong danh sách 63 đơn vị, theo tên cũ như trên giấy đăng ký kinh doanh. Bấm vào ô rồi gõ vài chữ để tìm, gõ không dấu cũng được. Số điện thoại không bắt buộc, nhưng nếu điền thì phải đủ 10 chữ số.',
             'Chức danh chọn Giám đốc hoặc Chủ hộ kinh doanh. Chức danh khác thì chọn “Khác (tự nhập)” và gõ vào ô hiện ra.',

@@ -742,7 +742,7 @@ export class CustomersService {
     if (sau(patch.nguoiPhuTrachMaHang, cur.nguoi_phu_trach_ma_hang) === '') {
       throw new BadRequestException({
         code: 'CUSTOMER_NGUOI_PHU_TRACH_REQUIRED',
-        message: 'Nhập tên người phụ trách mã hàng.',
+        message: 'Nhập tên người phụ trách.',
         field: 'nguoiPhuTrachMaHang',
       });
     }

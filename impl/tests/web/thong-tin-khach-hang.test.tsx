@@ -139,7 +139,7 @@ describe('`0153` khối thông tin khách hàng', () => {
     expect(nhanTrongKhoi()).toEqual([
       // `0297` — hai ô mới ĐỨNG ĐẦU: cùng tên khách, chúng là dòng *Tên khách hàng* của tờ CSBH.
       'Tên cơ sở y tế',
-      'Tên người phụ trách mã hàng',
+      'Tên người phụ trách',
       'Mã số thuế',
       'Tỉnh/Thành phố',
       'Số nhà, Phường xã',
@@ -158,7 +158,7 @@ describe('`0153` khối thông tin khách hàng', () => {
     mo();
     await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
     expect(giaTri('Tên cơ sở y tế')).toBe('Phòng khám Minh Châu');
-    expect(giaTri('Tên người phụ trách mã hàng')).toBe('Nguyễn Văn Phúc');
+    expect(giaTri('Tên người phụ trách')).toBe('Nguyễn Văn Phúc');
 
     cleanup();
     dangNhapLa(TDV_ID, 'TDV');
@@ -166,7 +166,7 @@ describe('`0153` khối thông tin khách hàng', () => {
     mo();
     await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
     expect(giaTri('Tên cơ sở y tế')).toBe('—');
-    expect(giaTri('Tên người phụ trách mã hàng')).toBe('—');
+    expect(giaTri('Tên người phụ trách')).toBe('—');
   });
 
   it('`0229` chức danh người đại diện hiện đúng câu chữ đã lưu; chưa khai thì dấu gạch', async () => {

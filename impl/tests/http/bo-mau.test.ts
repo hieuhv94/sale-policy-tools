@@ -113,7 +113,7 @@ describe('`0165` ba mẫu mặc định', () => {
      */
     const MONG = [
       'bang_san_pham',
-      // `0297` — dòng *Tên khách hàng* mới: tên (người phụ trách mã hàng - cơ sở y tế) - tỉnh.
+      // `0297` — dòng *Tên khách hàng* mới: tên (người phụ trách - cơ sở y tế) - tỉnh.
       'ho_so.co_so_y_te',
       'ho_so.cong_no',
       // `ho_so.dia_chi_dang_ky` RỜI KHỎI hai mẫu ở `0182`, và địa chỉ KHÔNG mất:
@@ -176,7 +176,7 @@ describe('`0165` ba mẫu mặc định', () => {
      * THAY ca `0182` (năm phần: người đại diện – tên – số nhà – tỉnh – MST). Khách hàng chốt
      * 15/11/2026 chuỗi mới:
      *
-     *   Tên HKD/Công ty (Người phụ trách mã hàng - Tên cơ sở y tế) - Tỉnh/Thành phố
+     *   Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế) - Tỉnh/Thành phố
      *
      * Ca `0171` ngay trên ghim TẬP ô trống, không thấy thứ tự. Ca này đọc CHỮ của đúng một đoạn
      * và so cả dấu ngoặc lẫn gạch nối — chúng là một phần của yêu cầu.
