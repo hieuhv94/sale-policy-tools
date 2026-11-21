@@ -347,16 +347,23 @@ export function Truong({
  * Bộ gõ còn được đối xử như ở `OTimKiem` (`FE-31`): trong lúc `compositionstart`
  * → `compositionend` thì không lọc, không định dạng, không báo ra ngoài. Lọc
  * giữa chừng là cắt mất ký tự trung gian mà bộ gõ cần để bỏ dấu.
+ *
+ * `docSo={false}` (`0306`, chốt 21/11) tắt dòng đọc số — CHỈ các ô CPBH của hộp thêm dòng
+ * dùng. Khách hàng bỏ nó ở đó; ô Giá bán buôn và ô giá của danh mục giữ nguyên vì lý do
+ * `0009` ở trên vẫn đúng cho chúng. Là một cờ chứ không gỡ hẳn: gỡ ở component là bỏ luôn ở
+ * ba ô kia, mà khách hàng chỉ nêu CPBH.
  */
 export function ONhapTien({
   id,
   giaTri,
   doi,
+  docSo = true,
   ...rest
 }: {
   id: string;
   giaTri: string;
   doi: (v: string) => void;
+  docSo?: boolean;
 } & Record<string, unknown>) {
   const [dangGo, datDangGo] = useState(false);
   /** Chuỗi thô trong lúc bộ gõ đang soạn — `null` là không soạn dở gì. */
@@ -422,7 +429,7 @@ export function ONhapTien({
         `aria-hidden` vì nó phục vụ MẮT: trình đọc màn hình đọc `90000` trong ô
         ra thành "chín mươi nghìn" sẵn, thêm một dòng nữa là đọc lặp.
       */}
-      {dangGo && giaTri !== '' && (
+      {docSo && dangGo && giaTri !== '' && (
         // Không kèm chữ "đ": nhãn của `Truong` đã nói đơn vị, và lặp lại ở đây
         // là hai lần cùng một thông tin trên hai dòng liền nhau.
         <p className="doc-so" aria-hidden="true">

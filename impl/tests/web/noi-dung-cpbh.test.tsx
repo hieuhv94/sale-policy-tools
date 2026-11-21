@@ -159,3 +159,35 @@ describe('`0268` bảng: dấu ? cạnh ĐÚNG con số của khoản có nội 
     expect(within(the).getByRole('button', { name: 'Nội dung CPBH 1: Trưng bày' })).toBeDefined();
   });
 });
+
+/**
+ * `0306` — khách hàng chốt 21/11: gõ số tiền ở ô CPBH thì KHÔNG có dòng đọc số nhỏ bên dưới.
+ * Ô Giá bán buôn cùng hộp thoại GIỮ dòng ấy (chỉ CPBH được nêu) — ca hai chiều, để một lượt gỡ
+ * dòng đọc số ở chính `ONhapTien` không lọt qua như một bản sửa đúng.
+ */
+describe('`0306` ô CPBH không có dòng đọc số lúc gõ', () => {
+  it('đang gõ ô CPBH: không `.doc-so` nào trong khung khoản; ô Giá bán buôn vẫn có', async () => {
+    chanFetch();
+    render(<ThemDongSanPham hoSoId="hs-9" dong={() => undefined} xong={() => undefined} />);
+    const nguoi = userEvent.setup();
+    const o = screen.getByRole('combobox');
+    await waitFor(async () => {
+      expect((await docMuc(nguoi, o)).some((m) => /Nutricare Gold/.test(m.nhan))).toBe(true);
+    });
+    await chonMuc(nguoi, o, 'sp-1');
+
+    // Chiều giữ: Giá bán buôn đang gõ thì có dòng đọc số.
+    const oGia = screen.getByLabelText(/Giá bán buôn/);
+    await nguoi.type(oGia, '100000');
+    expect(document.activeElement).toBe(oGia);
+    expect(oGia.closest('.truong')!.querySelector('.doc-so')?.textContent).toBe('100.000');
+
+    // Chiều bỏ: ô CPBH đang có con trỏ, đã có giá trị — vẫn không có dòng đọc số.
+    const oCpbh = screen.getByLabelText(/^CPBH 1/) as HTMLInputElement;
+    await nguoi.type(oCpbh, '1500000');
+    expect(document.activeElement).toBe(oCpbh);
+    expect(oCpbh.value).toBe('1500000');
+    expect(oCpbh.closest('.khoan-cpbh')!.querySelector('.doc-so')).toBeNull();
+    expect(document.querySelector('.doc-so')).toBeNull();
+  });
+});

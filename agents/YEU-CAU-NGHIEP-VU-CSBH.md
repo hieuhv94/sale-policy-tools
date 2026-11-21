@@ -884,7 +884,8 @@ hàng là thứ không ai làm.
   bội số của mười.
 - **Nhưng ô nhập KHÔNG tự chèn dấu phân nhóm vào chữ người dùng đang gõ** `sửa 22/08`. Đang gõ thì ô
   hiện đúng chuỗi số trần, con số phân nhóm nằm ở dòng chú thích ngay dưới ô; rời ô thì chính ô hiện
-  số đã phân nhóm.
+  số đã phân nhóm. **Trừ các ô CPBH** của hộp thêm/sửa dòng sản phẩm `sửa 21/11`: không có dòng chú
+  thích — rời ô vẫn hiện số đã phân nhóm.
   > Bản trước chèn dấu chấm ngay giữa lúc gõ, và nó **hỏng khi người dùng bật bộ gõ tiếng Việt**: bộ
   > gõ giữ bộ đệm riêng cho chữ đang gõ và sửa chữ bằng phím xoá lùi, nên ô nhập chèn thêm ký tự vào
   > giữa là bộ đệm lệch khỏi màn hình và lượt xoá lùi kế tiếp ăn nhầm **chữ số** — người dùng gõ đủ
@@ -3999,3 +4000,7 @@ và báo tổng thật (không chặn tải) · đóng màn hình giữa lúc d�
 sửa khách hàng và trang khách hàng, câu lỗi bắt buộc điền, câu báo thiếu khi chặn gửi duyệt, tên trường ở màn hình
 soạn văn bản mẫu và trang *Hướng dẫn* · luật giữ nguyên (bắt buộc, chặn gửi duyệt, đóng băng lúc gửi) · khoá văn
 bản mẫu `ho_so.nguoi_phu_trach_ma_hang` **giữ nguyên** để mẫu Quản trị đã soạn vẫn dùng được.
+
+**Bỏ dòng đọc số dưới ô CPBH** (21/11) — khách hàng: gõ số tiền ở ô CPBH (hộp thêm/sửa dòng sản phẩm) thì bỏ con số
+nhỏ bên dưới ô · ô Giá bán buôn và ô giá của danh mục giữ dòng ấy (chỉ CPBH được nêu) · rời ô CPBH thì chính ô vẫn
+hiện số đã phân nhóm.

@@ -373,8 +373,9 @@ export function ThemDongSanPham({
             *CPBH n* — đó là tên cột của bảng và là thứ các ca kiểm tìm ô theo. */}
         {cpbh.map((v, i) => (
           <div className="hang-cpbh khoan-cpbh" key={i}>
+            {/* `0306` — không có dòng đọc số dưới ô CPBH (khách hàng chốt 21/11). */}
             <Truong id={`dsp-cpbh${i + 1}`} nhan={`CPBH ${i + 1}`} donVi="Tiền tệ đơn vị đồng">
-              {(p) => <ONhapTien {...p} giaTri={v} doi={(x) => doiCpbh(i, x)} />}
+              {(p) => <ONhapTien {...p} giaTri={v} doi={(x) => doiCpbh(i, x)} docSo={false} />}
             </Truong>
             <Truong id={`dsp-cpbh${i + 1}-nd`} nhan="Nội dung" donVi="không bắt buộc">
               {(p) => (

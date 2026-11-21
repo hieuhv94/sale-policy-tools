@@ -23186,3 +23186,24 @@ thành `/^Tên người phụ trách \*/`; bản đầu `/^… \(bắt buộc\)$
 Câu lỗi `Nhập tên người phụ trách.` ở `customer` và nhãn ở `mau-hop-dong.ts` không có ca nào đọc chữ — chưa canh.
 
 **4083/4083 xanh.**
+
+## P354 — `0306`: bỏ dòng đọc số dưới ô CPBH (CHỈ FRONTEND)
+
+Khách hàng (21/11): gõ số tiền ở ô CPBH thì bỏ con số nhỏ bên dưới ô. Dòng ấy là `.doc-so` của `ONhapTien`
+(`0087` — ô không chèn dấu phân nhóm vào chữ đang gõ, con số phân nhóm nằm ở dòng chú thích). Thêm cờ
+`docSo` (mặc định `true`); chỉ các ô CPBH của `ThemDongSanPham` truyền `docSo={false}`. **Không gỡ ở component**:
+`ONhapTien` còn ba ô khác (Giá bán buôn · hai ô giá của danh mục) mà khách hàng không nêu, và lý do `0009` (đếm số 0
+bằng mắt) vẫn đúng cho chúng. Rời ô CPBH thì chính ô vẫn hiện số đã phân nhóm — phần ấy không đổi.
+
+Tài liệu: YCNV (thân bài + Phụ lục B), HDSD và trang *Hướng dẫn* đều nói "dòng nhỏ dưới ô" không ngoại lệ — thêm câu
+trừ CPBH. Ảnh `tdv/them-dong-san-pham.png` chụp lúc không ô nào có con trỏ nên không có dòng ấy — không chụp lại.
+
+**Ca kiểm hai chiều** (`noi-dung-cpbh.test.tsx`): đang gõ ô Giá bán buôn thì có `.doc-so` `100.000`; đang gõ ô CPBH
+(con trỏ còn trong ô, đã có giá trị) thì không `.doc-so` nào. Phá lại: bỏ `docSo={false}` → đỏ; gỡ dòng đọc số ở
+chính `ONhapTien` → cũng đỏ (vế Giá bán buôn) — nên một lượt "sửa" bằng cách xoá ở component không lọt.
+
+Demo bật suốt lượt: chạy bằng ảnh rời `csbh-test` `--network none` — `pnpm typecheck` + `tests/web` **1441/1441
+xanh**, `tests/http/tai-lieu.test.ts` 4/4. `make test` đầy đủ chưa chạy (không đụng máy chủ). `pnpm build:web` để
+demo đang chạy có ngay bản mới.
+
+**1441/1441 xanh.**

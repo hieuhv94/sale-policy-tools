@@ -308,7 +308,7 @@ const TDV: HuongDanVaiTro = {
           noiDung: [
             'Trên trang hồ sơ, bấm Thêm sản phẩm. Chọn sản phẩm (gõ mã hoặc một phần tên để tìm) rồi nhập Giá bán buôn và các khoản CPBH. Giá bán Công ty hiện ngay trên ô giá bán buôn để bạn đối chiếu.',
             'Bốn con số CPBH, Giá thu về, Tỷ lệ CK và QĐCK hiện ngay trong hộp thoại, trước khi bạn bấm Xác nhận. Đó chính là những con số sẽ nằm trong bảng.',
-            'Gõ số tiền thì gõ số trần, ví dụ 1000000. Dòng nhỏ dưới ô sẽ cho bạn thấy số đã phân nhóm (1.000.000) để soát số 0.',
+            'Gõ số tiền thì gõ số trần, ví dụ 1000000. Dòng nhỏ dưới ô Giá bán buôn sẽ cho bạn thấy số đã phân nhóm (1.000.000) để soát số 0; các ô CPBH không có dòng này, rời ô thì ô tự hiện số đã phân nhóm.',
             'Số khoản CPBH tuỳ dòng: bấm “Thêm khoản chi phí” để có thêm ô, “Bớt” để bỏ. Mỗi khoản có thể ghi thêm một câu Nội dung ngắn, khi đó cạnh con số trên bảng có dấu ? để người duyệt đọc.',
             'Ngày áp dụng gõ theo dd/mm/yyyy, gõ tám chữ số liền, ví dụ 20092026. Ngày áp dụng thuộc về từng dòng sản phẩm, và quyết định bảng giá dùng cho chính dòng đó.',
           ],

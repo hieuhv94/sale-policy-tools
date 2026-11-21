@@ -998,6 +998,7 @@ thành `20/09/2026`. Bên phải ô có nút lịch mở bộ chọn ngày của
 **Gõ số tiền thì gõ số trần**, không cần dấu chấm — `1000000`. Trong lúc con trỏ còn ở trong ô, ô
 hiện đúng những chữ số bạn gõ và con số đã phân nhóm hiện ở **dòng nhỏ ngay dưới ô** (`1.000.000`)
 để bạn soát nhanh mình đang gõ mấy số 0; rời ô là chính ô hiện số đã phân nhóm. `sửa 22/08`
+**Các ô CPBH không có dòng nhỏ ấy** — rời ô thì ô vẫn hiện số đã phân nhóm. `sửa 21/11`
 
 > Trước đây ô tự chèn dấu chấm ngay giữa lúc gõ, và nó **hỏng khi bật bộ gõ tiếng Việt**: bộ gõ giữ
 > bộ đệm riêng cho chữ đang gõ, ô nhập chèn thêm ký tự vào giữa là bộ đệm lệch, lượt sửa kế tiếp của
