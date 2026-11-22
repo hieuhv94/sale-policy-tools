@@ -23207,3 +23207,34 @@ xanh**, `tests/http/tai-lieu.test.ts` 4/4. `make test` đầy đủ chưa chạy
 demo đang chạy có ngay bản mới.
 
 **1441/1441 xanh.**
+
+## P355 — `0307`: mọi thư của một CSBH chung một luồng THẬT — tiêu đề cố định theo hồ sơ
+
+Khách hàng báo (22/11): trên bản production các thư của cùng một CSBH không nằm chung một luồng. **Dựng lại trên chồng
+demo thật** (đọc header 200 thư trong Mailpit): header ĐÚNG — 15 thư của KH-0030 cùng `References:
+<csbh.thread.KH-0030@…>`, `In-Reply-To` trùng — nhưng **12 tiêu đề khác nhau**. Gmail (Google Workspace của công ty)
+chỉ gộp các thư **cùng tiêu đề** (bỏ `Re:`/`Fwd:`) VÀ có header nối nhau; từ `0192` tiêu đề đổi theo từng bước, nên
+mỗi bước một luồng. Mailpit/Thunderbird gộp theo header thuần nên `NTF-04` — chỉ đọc header — **xanh suốt từ `0192`**.
+Chú thích đầu `mailer.ts` còn viết *"không làm được bằng cách đặt tiêu đề giống nhau"* rồi dừng ở đó: đúng với
+Thunderbird, là lý do không ai nghĩ tới tiêu đề.
+
+Lỗi thứ hai, cùng lượt: **khoá luồng là KHÁCH HÀNG** (muc 9.1: *"theo khách hay theo CSBH là như nhau"*) — sai từ khi
+bản thay thế đi luồng duyệt trong lúc bản cũ còn hiệu lực; đo trên demo, phiên bản 1 và 2 cùng một chuỗi.
+
+Chốt (hỏi khách hàng, ba phương án): tiêu đề `[CSBH] <mã hồ sơ> — <khách>` cho MỌI thư của hồ sơ (`subjectFor`); khoá
+luồng `policyId` (không phải mã — mã sửa được ở Nháp, `0198`), rơi về mã khách khi sự kiện không mang hồ sơ. Việc của
+bước — `titleFor`, mệnh lệnh/lời kể của `0192`/`0195` — **không đổi**, chỉ dời chỗ: dòng ĐẦU thân thư (`dongDauThu`;
+Gmail bày nó làm đoạn xem trước) với nhãn *Cần bạn xử lý:* ở bậc VIỆC — lý do `0195` gỡ nhãn (ăn 14 ký tự đầu chủ đề trên
+điện thoại) không áp cho thân thư — và tiêu đề trên CHUÔNG giữ nguyên. Thư giao hàng · ổ đĩa · bàn giao giữ tiêu đề và
+khoá luồng riêng (ngoài yêu cầu; thư giao hàng vẫn một luồng theo khách, giờ tách khỏi luồng CSBH vì khoá khác).
+
+**Bộ kiểm mất cách tìm thư**: ~18 chỗ ở `notification`/`sla` dò thư bằng `Subject.includes(<bước>)` → chuyển sang
+`Snippet` của Mailpit (đầu thân thư) hoặc dòng đầu `Text`. Ba ca mới ở `NTF-04`: mọi thư của hồ sơ cùng MỘT tiêu đề
+(đúng chuỗi); dòng đầu bậc VIỆC mang nhãn, bậc TIN không; hai phiên bản cùng khách → hai `References`, hai tiêu đề.
+**Phá lại**: tiêu đề về dạng cũ → 2 đỏ; khoá luồng về mã khách → 1 đỏ (ca hai phiên bản); bỏ nhãn dòng đầu → 1 đỏ.
+
+**Chưa kiểm trên Gmail thật** — kết luận về luật gộp của Gmail là hành vi đã biết của nó, không phải phép đo trên
+production. Gốc luồng `<csbh.thread.<id>@nutricare.test>` là id ảo, không thư nào mang nó; nếu Gmail vẫn tách luồng
+sau bản này thì đó là chỗ soi tiếp (*Hiện bản gốc* của một thư trong Gmail cho thấy header thật đã tới tay).
+
+**4087/4087 xanh.**

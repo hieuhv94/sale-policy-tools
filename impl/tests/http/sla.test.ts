@@ -66,9 +66,10 @@ const pput = async (path: string, body: object, who: string) =>
 const act = async (id: string, action: string, who: string, body: object = {}) =>
   ppost(`/policies/${id}/actions/${action}`, { ...(await phanCongMacDinh(action)), ...body }, who);
 
-const listMail = async (): Promise<{ ID: string; To: { Address: string }[]; Subject: string }[]> => {
+// `0307` — `Snippet` là đầu thân thư: tiêu đề cố định theo hồ sơ, nên bước nằm ở dòng đầu thân thư.
+const listMail = async (): Promise<{ ID: string; To: { Address: string }[]; Subject: string; Snippet: string }[]> => {
   const r = await fetch(`${MAILPIT}/api/v1/messages?limit=200`);
-  return ((await r.json()) as { messages: { ID: string; To: { Address: string }[]; Subject: string }[] })
+  return ((await r.json()) as { messages: { ID: string; To: { Address: string }[]; Subject: string; Snippet: string }[] })
     .messages;
 };
 const fullMail = async (id: string) =>
@@ -323,7 +324,7 @@ async function doiThuSla(khoa: string, timeoutMs = 15_000) {
   await outbox.pumpOnce();
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
-    const thu = (await listMail()).find((m) => m.Subject.includes(khoa));
+    const thu = (await listMail()).find((m) => m.Snippet.includes(khoa));
     if (thu) return thu;
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -369,7 +370,7 @@ describe('NTF-09 đẩy đồng hồ tới ngày thứ 13', () => {
     const mails = await flush(1);
     expect(mails.length).toBe(1);
     const m = await fullMail(mails[0]!.ID);
-    expect(m.Subject).toContain('Sắp quá hạn');
+    expect(m.Text.split('\n')[0]).toContain('Sắp quá hạn');
     /*
      * CHỈ người phải thao tác (`0047`), không kèm TDV lập hồ sơ.
      *
@@ -453,7 +454,7 @@ describe('NTF-09 đẩy đồng hồ tới ngày thứ 13', () => {
 
     // Và chốt ở chỗ người dùng thật sự nhìn: hộp thư có đúng một lá.
     const mails = await flush(1);
-    expect(mails.filter((m) => m.Subject.includes('Sắp quá hạn')).length).toBe(1);
+    expect(mails.filter((m) => m.Snippet.includes('Sắp quá hạn')).length).toBe(1);
   }, 120_000);
 
   it('`0046` gửi lại trong cùng NGÀY thì lần chờ mới vẫn có thư nhắc riêng', async () => {
@@ -593,8 +594,8 @@ describe('NTF-08 · NTF-10 đẩy đồng hồ tới ngày thứ 14', () => {
     //
     // `0195` gỡ nhãn *Để bạn biết* khỏi tiêu đề, nên bậc đọc ở hai chỗ còn nói
     // ra nó: đoạn giải thích trong thân thư, và liên kết trỏ vào nhật ký.
-    expect(m.Subject).toContain('không thao tác được nữa');
-    expect(m.Subject).not.toContain('Để bạn biết');
+    expect(m.Text.split('\n')[0]).toContain('không thao tác được nữa');
+    expect(m.Text.split('\n')[0]).not.toContain('Để bạn biết');
     expect(m.Text).toContain('chỉ để bạn biết');
     expect(m.Text).toContain('/nhat-ky');
     expect(qh.To.map((t) => t.Address).sort()).toEqual([
@@ -775,7 +776,7 @@ describe('`0047` tự xoá sau 3 ngày quá hạn', () => {
     expect((await sla.scan()).discarded).toBe(1);
 
     const mails = await flush(1);
-    const m = mails.find((x) => x.Subject.includes('đã xoá hồ sơ quá hạn'));
+    const m = mails.find((x) => x.Snippet.includes('đã xoá hồ sơ quá hạn'));
     expect(m, 'không có thư báo hồ sơ bị xoá').toBeDefined();
     // TDV lập hồ sơ — công sức của họ vừa mất, và việc phải làm là lập lại.
     // TBP — người đã để nó chết.

@@ -1110,8 +1110,13 @@ phải một cách in khác của hồ sơ.
 - **Email** tới đúng người phụ trách ở từng bước theo bảng mục 3.
 - Nội dung email tối thiểu: mã khách hàng, tên khách hàng, trạng thái, tên bước đang duyệt, thời
   điểm, lý do trả lại nếu có, và liên kết mở trực tiếp hồ sơ.
-- **Gộp một luồng email cho mỗi khách hàng.** Vì mỗi khách hàng chỉ có một CSBH còn hiệu lực nên
-  gộp theo khách hàng hay theo CSBH là như nhau.
+- **Gộp một luồng email cho mỗi hồ sơ CSBH** `sửa 22/11` — mỗi phiên bản một luồng. Tiêu đề **cố
+  định** cho cả luồng: `[CSBH] <mã hồ sơ> — <tên khách hàng>`; việc của bước (mệnh lệnh hay lời kể)
+  nằm ở **dòng đầu thân thư**, bậc việc mở đầu bằng *Cần bạn xử lý:*.
+  > Bản cũ gộp theo **khách hàng**, với lý do *"mỗi khách chỉ có một CSBH còn hiệu lực nên như nhau"* —
+  > sai từ khi bản thay thế đi luồng duyệt trong lúc bản cũ còn hiệu lực, nên phiên bản 1 và 2 trộn
+  > chung một chuỗi. Và gộp chỉ bằng header thì **Gmail không gộp**: Gmail đòi các thư **cùng tiêu
+  > đề**, mà từ 09/09 tiêu đề đổi theo từng bước — trên bản production mỗi bước là một luồng riêng.
 - **Trang chủ** vẫn hiển thị danh sách CSBH đang chờ chính người đang đăng nhập xử lý.
 - SLA: 14 ngày cho mọi trạng thái chờ, **tính cả cuối tuần**.
 - **Đúng một** email nhắc trước 24 giờ `sửa 18/08`, và **chỉ gửi cho người phải thao tác**.
@@ -1697,7 +1702,8 @@ chính** danh sách người nhận thư, đọc ở cùng một chỗ, không c
 báo thì tới **đúng địa chỉ mà thư dẫn tới**.
 
 > **Tiêu đề trả lời câu hỏi của NGƯỜI ĐỌC** `mới 09/09` — *"tôi có phải làm gì không"*, chứ không
-> *"ai vừa làm gì"*. Xem *"Tiêu đề thông báo nói rõ VIỆC CỦA AI"* ở cuối Phụ lục B.
+> *"ai vừa làm gì"*. Xem *"Tiêu đề thông báo nói rõ VIỆC CỦA AI"* ở cuối Phụ lục B. **Từ 22/11 câu ấy
+> là tiêu đề trên CHUÔNG và dòng đầu THÂN THƯ**; chủ đề thư cố định theo hồ sơ (muc 9.1).
 
 > **Hai lá thư tài khoản đứng ngoài, và không phải vì thẩm mỹ.** Thư kích hoạt và thư đặt lại mật
 > khẩu mang **token thô** trong thân — thứ `ONB-15` chỉ cho phép tồn tại trong bộ nhớ tiến trình và
@@ -4004,3 +4010,10 @@ bản mẫu `ho_so.nguoi_phu_trach_ma_hang` **giữ nguyên** để mẫu Quản
 **Bỏ dòng đọc số dưới ô CPBH** (21/11) — khách hàng: gõ số tiền ở ô CPBH (hộp thêm/sửa dòng sản phẩm) thì bỏ con số
 nhỏ bên dưới ô · ô Giá bán buôn và ô giá của danh mục giữ dòng ấy (chỉ CPBH được nêu) · rời ô CPBH thì chính ô vẫn
 hiện số đã phân nhóm.
+
+**Mọi thư của một CSBH chung một luồng thật — tiêu đề cố định theo hồ sơ** (22/11) — khách hàng báo trên bản
+production các thư của cùng một CSBH không nằm chung một luồng · nguyên nhân: Gmail chỉ gộp thư **cùng tiêu đề**
+và có header nối nhau, mà tiêu đề đổi theo từng bước từ 09/09 (đo trên demo: 15 thư của một khách, 12 tiêu đề) ·
+chốt: tiêu đề `[CSBH] <mã hồ sơ> — <tên khách hàng>` cho **mọi** thư của hồ sơ, luồng tính **theo hồ sơ (mỗi phiên
+bản một luồng)** thay vì theo khách hàng · việc của bước chuyển xuống dòng đầu thân thư (bậc việc: *Cần bạn xử lý:
+…*); chuông giữ nguyên tiêu đề theo bước · thư thông tin giao hàng, cảnh báo ổ đĩa, bàn giao giữ tiêu đề riêng.

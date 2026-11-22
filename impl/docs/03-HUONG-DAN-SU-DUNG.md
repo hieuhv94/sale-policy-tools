@@ -1645,23 +1645,29 @@ Mỗi lần hồ sơ chuyển bước, phần mềm gửi thư và ghi một dò
 kê: mã và tên khách hàng · mã hồ sơ · **Loại thay đổi** · trạng thái · bước đang duyệt · thời điểm ·
 lý do (khi có) · liên kết mở hồ sơ.
 
-**Tiêu đề nói bạn phải làm gì, không nói ai vừa làm gì** `mới 09/09`. Cùng một bước gửi cho bạn và
-cho đồng nghiệp hai tiêu đề khác nhau, vì với hai người đó là hai chuyện khác nhau:
+**Mọi thư của một hồ sơ nằm chung một luồng** `sửa 22/11`. Chủ đề thư giữ nguyên suốt vòng đời hồ
+sơ — `[CSBH] CSBH-2026-000078 — Nhà thuốc Hạ Long Xanh` — nên hộp thư (Gmail, Outlook) gộp chúng
+thành một cuộc hội thoại. Mỗi phiên bản là một luồng riêng. Việc của bước nằm ở **dòng đầu thân
+thư** (hộp thư hiện nó ngay cạnh chủ đề); trên chuông nó là tiêu đề của dòng thông báo.
+
+**Dòng đầu thư nói bạn phải làm gì, không nói ai vừa làm gì** `mới 09/09`. Cùng một bước gửi cho bạn
+và cho đồng nghiệp hai câu khác nhau, vì với hai người đó là hai chuyện khác nhau:
 
 | Bạn đọc thấy | Nghĩa |
 |---|---|
-| *Duyệt bản mềm — Trưởng bộ phận đã ký* | Một **mệnh lệnh**: hồ sơ đang chờ **chính bạn**. Liên kết mở thẳng hồ sơ, nơi có nút để bấm |
+| *Cần bạn xử lý: Duyệt bản mềm — Trưởng bộ phận đã ký* | Một **mệnh lệnh**: hồ sơ đang chờ **chính bạn**. Liên kết mở thẳng hồ sơ, nơi có nút để bấm |
 | *Trưởng bộ phận đã ký, hồ sơ sang Kế toán duyệt bản mềm* | Một **lời kể**: bạn **không phải làm gì**. Liên kết mở *Lịch sử hồ sơ*, và thân thư nói rõ điều đó |
 | **Dừng xử lý:** *Trưởng bộ phận hoàn duyệt — hồ sơ đã rời bàn bạn* | Bạn **đang làm dở** và việc ấy vừa bị rút đi |
 | **Sắp quá hạn:** *…* | Còn **một ngày**. Lá sau đó (*đã quá hạn duyệt*) chỉ để báo tin: hồ sơ đã chết, không thao tác được nữa |
 
-> **Hai nhãn *Cần bạn xử lý* và *Để bạn biết* đã bỏ** `sửa 10/09`. Cách phân biệt bây giờ là **cách
-> viết**: việc của bạn gọi thẳng tên việc phải làm, tin thì kể lại chuyện vừa xảy ra. Trong hộp thư,
-> thư bậc tin còn một dòng nói rõ *"Thư này chỉ để bạn biết — bạn KHÔNG phải xử lý gì ở bước này"*.
+> **Hai nhãn *Cần bạn xử lý* và *Để bạn biết* đã bỏ khỏi tiêu đề** `sửa 10/09`. Cách phân biệt là
+> **cách viết**: việc của bạn gọi thẳng tên việc phải làm, tin thì kể lại chuyện vừa xảy ra. Trong
+> hộp thư, dòng đầu thư bậc việc mở bằng *Cần bạn xử lý:* `sửa 22/11`, và thư bậc tin có một dòng
+> nói rõ *"Thư này chỉ để bạn biết — bạn KHÔNG phải xử lý gì ở bước này"*.
 
-Tiêu đề của **việc** mang thêm **loại thay đổi** ở đầu — *Phiên bản 4: Duyệt và ký số*. Nó đứng đầu
-vì trong hàng đợi của bạn mọi hồ sơ đều là cùng một việc, còn *CSBH mới* hay *Phiên bản 4* thì khác
-nhau ở từng hồ sơ — và đó cũng là phần còn đọc được khi điện thoại cắt bớt chủ đề thư.
+Câu của **việc** mang thêm **loại thay đổi** ở đầu — *Phiên bản 4: Duyệt và ký số*. Nó đứng đầu vì
+trong hàng đợi của bạn mọi hồ sơ đều là cùng một việc, còn *CSBH mới* hay *Phiên bản 4* thì khác
+nhau ở từng hồ sơ.
 
 > **Sale Admin** chỉ nhận thư khi đó là việc của họ hoặc khi hồ sơ vừa rời bàn họ `sửa 27/08`.
 
@@ -1673,8 +1679,8 @@ nhau ở từng hồ sơ — và đó cũng là phần còn đọc được khi 
 | **Phiên bản n** — chỉnh sửa/bổ sung, thay thế CSBH đang hiệu lực | Bản này sẽ **thay thế** CSBH khách hàng đang được hưởng | Soi xem nó đổi gì so với bản cũ — cột *Trạng thái* của từng dòng sản phẩm nói ra điều đó |
 
 Con số *n* là số lần CSBH của khách hàng ấy được lập lại: *Phiên bản 4* nghĩa là đã có ba lần thay
-thế trước đó. Từ 09/09 nó lên **tiêu đề** ở dạng ngắn — *Phiên bản 4: …* — nên nhìn thấy ngay trong
-danh sách chủ đề thư và trên chuông, không phải mở ra mới biết.
+thế trước đó. Từ 09/09 nó lên **dòng đầu** ở dạng ngắn — *Phiên bản 4: …* — nên nhìn thấy ngay ở
+đoạn xem trước của thư và trên chuông, không phải mở ra mới biết.
 
 ### Thư báo CSBH hết hiệu lực
 

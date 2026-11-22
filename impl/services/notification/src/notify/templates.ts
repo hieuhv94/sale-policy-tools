@@ -393,6 +393,19 @@ export function titleFor(e: MailEvent, bac: Bac): string {
 }
 
 /**
+ * TIÊU ĐỀ CỐ ĐỊNH CHO MỖI HỒ SƠ (`0307`, khách hàng chốt 22/11): `[CSBH] <mã hồ sơ> — <khách>`.
+ *
+ * Gộp luồng bằng header (`References` về một gốc chung — `Mailer`) là ĐIỀU KIỆN CẦN, không
+ * đủ: **Gmail chỉ gộp các thư CÙNG TIÊU ĐỀ** (bỏ `Re:`/`Fwd:`) VÀ có header nối nhau. Từ
+ * `0192` tiêu đề đổi theo từng bước (*"Duyệt bản mềm — …"*, *"Kế toán đã tiếp nhận L1, …"*) nên
+ * trên bản production (Google Workspace) mỗi bước là một luồng riêng, đo trên demo: 15 thư của
+ * một khách, 12 tiêu đề khác nhau. Mailpit và Thunderbird gộp theo header thuần nên bộ kiểm
+ * `NTF-04` (chỉ đọc header) xanh suốt từ đó.
+ *
+ * Việc của bước — mệnh lệnh hay lời kể (`0192`/`0195`) — **không mất**: `titleFor` vẫn dựng đúng
+ * câu ấy, giờ nằm ở DÒNG ĐẦU thân thư (Gmail bày nó làm đoạn xem trước ngay cạnh tiêu đề) và ở
+ * chuông. Lá thư không mang mã hồ sơ (không có ở mọi luồng hồ sơ hiện có) thì rơi về dạng cũ.
+ *
  * Tiêu đề mang tên khách hàng để người nhận nhận ra hồ sơ ngay ở danh sách thư.
  *
  * Tiền tố `[CSBH]` GIỮ LẠI ở `0192` dù nó không mang thông tin nào — mọi thư của
@@ -401,7 +414,19 @@ export function titleFor(e: MailEvent, bac: Bac): string {
  * quyết định của khách hàng, không phải một khoản dọn dẹp kèm theo.
  */
 export const subjectFor = (e: MailEvent, bac: Bac): string =>
-  `[CSBH] ${titleFor(e, bac)} — ${e.customerName ?? 'Khách hàng'}`;
+  e.policyCode
+    ? `[CSBH] ${e.policyCode} — ${e.customerName ?? 'Khách hàng'}`
+    : `[CSBH] ${titleFor(e, bac)} — ${e.customerName ?? 'Khách hàng'}`;
+
+/**
+ * Dòng ĐẦU thân thư (`0307`). Tiêu đề thôi nói bước, nên chỗ duy nhất trong hộp thư còn nói
+ * *"việc của bạn"* là dòng này — Gmail bày nó làm đoạn xem trước. Bậc VIỆC mang nhãn
+ * *Cần bạn xử lý:* ở đầu; `0195` gỡ nhãn ấy khỏi TIÊU ĐỀ vì nó ăn ~14 ký tự đầu của dòng chủ đề
+ * trên điện thoại, lý do không áp cho thân thư. Bậc TIN giữ lời kể trần — đoạn *"chỉ để bạn
+ * biết"* ở cuối thư nói nốt phần còn lại.
+ */
+export const dongDauThu = (e: MailEvent, bac: Bac): string =>
+  bac === 'VIEC' ? `Cần bạn xử lý: ${titleFor(e, bac)}` : titleFor(e, bac);
 
 /**
  * Một chuỗi có phải MỐC THỜI GIAN dạng ISO-8601 không (`0066`, M-01).
@@ -546,7 +571,7 @@ export function bodyFor(e: MailEvent, bac: Bac, webBaseUrl: string): string {
   }
 
   const cot = Math.max(...truong.map(([k]) => k.length)) + 2;
-  const lines = [titleFor(e, bac), '', ...truong.map(([k, v]) => `${`${k}:`.padEnd(cot)}${v}`)];
+  const lines = [dongDauThu(e, bac), '', ...truong.map(([k, v]) => `${`${k}:`.padEnd(cot)}${v}`)];
 
   if (bac === 'TIN') {
     lines.push(

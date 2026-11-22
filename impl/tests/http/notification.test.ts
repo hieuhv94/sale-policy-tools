@@ -83,6 +83,11 @@ type Summary = {
   ID: string;
   To: { Address: string }[];
   Subject: string;
+  /**
+   * Đầu thân thư (Mailpit cắt sẵn). `0307`: tiêu đề cố định theo hồ sơ, nên VIỆC của bước — thứ
+   * các ca kiểm dò để tìm đúng lá thư — giờ nằm ở dòng đầu thân thư, tức ở đây.
+   */
+  Snippet: string;
   MessageID: string;
 };
 
@@ -486,7 +491,7 @@ describe('`0185` Hoàn duyệt báo cho cả ba, không riêng người lập', 
      */
     const mails = await flush(2);
 
-    const viec = mails.find((m) => m.Subject.includes('Chỉnh sửa và gửi lại'));
+    const viec = mails.find((m) => m.Snippet.includes('Chỉnh sửa và gửi lại'));
     expect(viec, 'TDV phải nhận lá VIỆC').toBeDefined();
     expect(viec!.To.map((t) => t.Address)).toEqual(['tdv01@csbh.test']);
     expect(await bacCua(viec!.ID)).toBe('VIEC');
@@ -494,7 +499,7 @@ describe('`0185` Hoàn duyệt báo cho cả ba, không riêng người lập', 
     // Câu RIÊNG, không phải một lời kể: hồ sơ đang nằm trên bàn họ và vừa bị
     // rút đi — đọc lướt qua một câu nhẹ là làm tiếp một hồ sơ không còn ở đó.
     // `0195` bỏ nhãn bậc nhưng GIỮ câu này, vì nó không phải nhãn.
-    const dung = mails.find((m) => m.Subject.includes('Dừng xử lý'));
+    const dung = mails.find((m) => m.Snippet.includes('Dừng xử lý'));
     expect(dung, 'Kế toán và Sale Admin phải nhận lá DỪNG XỬ LÝ').toBeDefined();
     expect(dung!.To.map((t) => t.Address).sort()).toEqual(['kt01@csbh.test', 'sa01@csbh.test']);
 
@@ -537,13 +542,13 @@ describe('`0035` TDV xoá hồ sơ bị trả lại thì người đã trả nh�
      * người khác, và triệu chứng là một danh sách người nhận chẳng liên quan gì
      * tới kịch bản đang chạy. Đã dính đúng thế một lần ở chính ca này.
      */
-    const xoaThu = mails.find((x) => x.Subject.includes('đã xoá hồ sơ'));
+    const xoaThu = mails.find((x) => x.Snippet.includes('đã xoá hồ sơ'));
     expect(xoaThu, 'không có thư báo xoá hồ sơ').toBeDefined();
     const m = await fullMail(xoaThu!.ID);
     expect(m.To.map((t) => t.Address).sort()).toEqual(['kt01@csbh.test', 'tbp01@csbh.test']);
     // Tiêu đề KHÔNG nói "bị trả lại" nữa (`0039`): hồ sơ *Từ chối* cũng xoá được,
     // và một tiêu đề đúng cho nửa số trường hợp là tiêu đề sai.
-    expect(m.Subject).toContain('Trình dược viên đã xoá hồ sơ');
+    expect(m.Text.split('\n')[0]).toContain('Trình dược viên đã xoá hồ sơ');
     // `DA_XOA` không có chủ bước, nên đây là lá TIN với cả hai người nhận.
     expect(await bacCua(xoaThu!.ID)).toBe('TIN');
     // Trạng thái trong thân thư phải là nhãn tiếng Việt, không phải mã enum —
@@ -601,7 +606,7 @@ describe('`0036` thư "để biết" cho mọi người đã tác động lên h
     let t!: Awaited<ReturnType<typeof fullMail>>;
     await waitFor(async () => {
       for (const m of await listMail()) {
-        if (!m.Subject.includes('sửa xong và gửi duyệt lại')) continue;
+        if (!m.Snippet.includes('sửa xong và gửi duyệt lại')) continue;
         t = await fullMail(m.ID);
         return true;
       }
@@ -676,7 +681,7 @@ describe('NTF-02 nội dung một thư có đủ bảy trường bắt buộc', 
 
     // Tìm theo TIÊU ĐỀ chứ không lấy lá mới nhất — xem chú thích ở ca `0035`.
     const mails = await flush(1);
-    const thu = mails.find((x) => x.Subject.includes('Duyệt và ký số'));
+    const thu = mails.find((x) => x.Snippet.includes('Duyệt và ký số'));
     expect(thu, 'không có thư gửi duyệt').toBeDefined();
     const m = await fullMail(thu!.ID);
 
@@ -704,7 +709,7 @@ describe('NTF-02 nội dung một thư có đủ bảy trường bắt buộc', 
 
     await act(d.id, 'TBP_RETURN', 'tbp01', { reason: 'Thiếu chữ ký người đề nghị' });
     const back = await flush(1);
-    const traLai = back.find((x) => x.Subject.includes('Chỉnh sửa và gửi lại'));
+    const traLai = back.find((x) => x.Snippet.includes('Chỉnh sửa và gửi lại'));
     expect(traLai, 'không có thư trả lại').toBeDefined();
     expect((await fullMail(traLai!.ID)).Text).toContain('Thiếu chữ ký người đề nghị');
 
@@ -714,7 +719,7 @@ describe('NTF-02 nội dung một thư có đủ bảy trường bắt buộc', 
     // BA lá (`0192`): gửi lại → VIỆC cho TBP; ký số → VIỆC cho Kế toán, TIN cho TDV.
     const signed = await flush(3);
     // Lá VIỆC của bước ký số — gửi cho Kế toán, người phải duyệt bản mềm.
-    const sign = signed.find((x) => x.Subject.includes('Duyệt bản mềm'))!;
+    const sign = signed.find((x) => x.Snippet.includes('Duyệt bản mềm'))!;
     expect(sign, 'không có thư báo TBP đã ký').toBeDefined();
     expect((await fullMail(sign.ID)).Text).not.toContain('Lý do:');
   });
@@ -758,7 +763,7 @@ async function doiThu(khoa: string, guiToi?: string) {
    * và ca kiểm khẳng định về người nhận sẽ đỏ theo xác suất.
    */
   const khop = (m: Summary) =>
-    m.Subject.includes(khoa) && (!guiToi || m.To.some((x) => x.Address === guiToi));
+    m.Snippet.includes(khoa) && (!guiToi || m.To.some((x) => x.Address === guiToi));
   await outbox.pumpOnce();
   await waitFor(
     async () => (await listMail()).some(khop),
@@ -862,7 +867,7 @@ describe('`0066` M-08 hết hiệu lực vì có phiên bản mới', () => {
     // thật sự không được gửi, không phải chưa kịp tới.
     await doiThu('bắt đầu có hiệu lực');
     const tat = await listMail();
-    expect(tat.filter((m) => m.Subject.includes('hết hiệu lực'))).toHaveLength(0);
+    expect(tat.filter((m) => m.Snippet.includes('hết hiệu lực'))).toHaveLength(0);
   }, 120_000);
 
   it('khách hàng ngừng hợp tác — TBP và Kế toán được báo, Sale Admin thì không', async () => {
@@ -961,7 +966,7 @@ describe('`0147` Sale Admin thôi nhận thư "vì có tên trên hồ sơ"', ()
      */
     const chinh = await doiThu('không tiếp nhận L2', 'tdv01@csbh.test');
     expect(await bacCua(chinh.ID)).toBe('VIEC');
-    expect(chinh.Subject).toContain('Chỉnh sửa và gửi lại');
+    expect(chinh.Snippet).toContain('Chỉnh sửa và gửi lại');
     expect(chinh.To.map((x) => x.Address)).toEqual(['tdv01@csbh.test']);
 
     const bao = await doiThu('không tiếp nhận L2', 'tbp01@csbh.test');
@@ -1076,12 +1081,12 @@ describe('`0147` Sale Admin thôi nhận thư "vì có tên trên hồ sơ"', ()
 // NTF-04 · NTF-18 — gộp luồng và tiếng Việt
 // =============================================================================
 
-describe('NTF-04 mọi thư của một khách hàng nằm chung một luồng', () => {
+describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`0307`)', () => {
   it('cùng References, khác Message-ID', async () => {
     const d = await draft();
     await runToActive(d.id);
-    // TÁM lá từ `0192` — hai bậc, hai tiêu đề. Chúng vẫn nằm CHUNG một luồng:
-    // `threadKey` lấy theo khách hàng, không theo bậc.
+    // TÁM lá từ `0192` — hai bậc. Chúng vẫn nằm CHUNG một luồng: `threadKey` lấy theo
+    // HỒ SƠ (`0307`; trước là theo khách hàng), không theo bậc.
     const mails = await flush(8);
 
     const raws = await Promise.all(mails.map((m) => rawMail(m.ID)));
@@ -1094,6 +1099,63 @@ describe('NTF-04 mọi thư của một khách hàng nằm chung một luồng',
     // của CÙNG một sự kiện cũng phải khác `Message-ID`, nếu không trình khách
     // gộp chúng lại và người đọc mất một trong hai.
     expect(new Set(ids).size).toBe(8);
+  });
+
+  /*
+   * `0307` — ĐIỀU KIỆN THỨ HAI của Gmail: header thôi là CHƯA ĐỦ, các thư phải CÙNG TIÊU ĐỀ.
+   * Ca trên chỉ đọc header nên xanh suốt từ `0192`, trong khi trên Google Workspace mỗi bước
+   * là một luồng riêng (12 tiêu đề khác nhau cho 15 thư của một khách, đo trên demo 22/11).
+   */
+  it('mọi thư của một hồ sơ CÙNG MỘT TIÊU ĐỀ: `[CSBH] <mã hồ sơ> — <khách>`', async () => {
+    const d = await draft();
+    await runToActive(d.id);
+    const mails = await flush(8);
+    const tieuDe = new Set(mails.map((m) => m.Subject));
+    expect([...tieuDe]).toEqual([`[CSBH] ${d.code} — ${CUSTOMER_NAME}`]);
+  });
+
+  it('việc của bước ở DÒNG ĐẦU thân thư: bậc VIỆC mang "Cần bạn xử lý:", bậc TIN thì không', async () => {
+    const d = await draft();
+    await act(d.id, 'SUBMIT', 'tdv01');
+    await act(d.id, 'TBP_SIGN', 'tbp01');
+    const mails = await flush(3);
+    let thayViec = false;
+    let thayTin = false;
+    for (const m of mails) {
+      const dau = (await fullMail(m.ID)).Text.split('\n')[0]!;
+      if ((await bacCua(m.ID)) === 'VIEC') {
+        thayViec = true;
+        expect(dau).toMatch(/^Cần bạn xử lý: \p{Lu}/u);
+      } else {
+        thayTin = true;
+        expect(dau).not.toContain('Cần bạn xử lý');
+        expect(dau).toMatch(/^\p{Lu}/u);
+      }
+    }
+    expect(thayViec && thayTin, 'cần cả hai bậc để ca này có nghĩa').toBe(true);
+  });
+
+  it('hai PHIÊN BẢN của cùng một khách hàng là hai luồng, hai tiêu đề', async () => {
+    const d = await draft();
+    await runToActive(d.id);
+    await flush(8);
+    const v1 = await rawMail((await listMail())[0]!.ID);
+    await donHopThuVaCho();
+
+    const v2 = await post('/policies', {
+      customerId: d.customerId,
+      mode: 'NEW_VERSION',
+      lines: [line(await makeProduct())],
+    });
+    expect(v2.status, JSON.stringify(v2.body)).toBe(201);
+    await act(v2.body.id as string, 'SUBMIT', 'tdv01');
+    const [m2] = await flush(1);
+    const r2 = await rawMail(m2!.ID);
+
+    const ref = (r: string) => /^References:\s*(.+)$/im.exec(r)?.[1]?.trim();
+    expect(ref(v1)).toBeDefined();
+    expect(ref(r2)).not.toBe(ref(v1));
+    expect(m2!.Subject).toBe(`[CSBH] ${v2.body.code as string} — ${CUSTOMER_NAME}`);
   });
 
   it('hai khách hàng khác nhau thì hai luồng khác nhau', async () => {

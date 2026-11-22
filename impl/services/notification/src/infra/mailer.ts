@@ -1,11 +1,12 @@
 /**
  * Gửi thư: định tuyến an toàn theo môi trường, và header gộp luồng.
  *
- * Việc gộp thư của một khách hàng vào MỘT luồng (muc 9.1) không làm được bằng
- * cách đặt tiêu đề giống nhau — trình khách gộp theo `Message-ID` /
- * `In-Reply-To` / `References`. Ở đây mọi thư của cùng một khách hàng đều trỏ
- * `References` về một gốc chung sinh từ mã khách hàng, nên chúng nối thành chuỗi
- * dù được gửi cách nhau nhiều tuần và không có thư nào là trả lời thư nào (NTF-04).
+ * Việc gộp thư của một HỒ SƠ CSBH vào MỘT luồng (muc 9.1, `0307`) cần HAI thứ:
+ * header — mọi thư của hồ sơ trỏ `In-Reply-To`/`References` về một gốc chung sinh
+ * từ id hồ sơ, nên chúng nối thành chuỗi dù không thư nào là trả lời thư nào
+ * (NTF-04) — VÀ tiêu đề giống hệt nhau (`subjectFor`). Bản cũ viết *"không làm
+ * được bằng cách đặt tiêu đề giống nhau"* và dừng ở đó: đúng với Thunderbird, sai
+ * với Gmail, nơi header thôi là CHƯA ĐỦ.
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
@@ -34,7 +35,7 @@ export class Mailer {
     this.tx = createTransport(tuyChonSmtp(this.cfg));
   }
 
-  /** Gốc luồng của một khách hàng. Không phải id thư thật, chỉ là mỏ neo cố định. */
+  /** Gốc luồng của một hồ sơ (`0307`; trước là của một khách hàng). Không phải id thư thật, chỉ là mỏ neo cố định. */
   static threadRoot(threadKey: string): string {
     return `<csbh.thread.${threadKey}@${DOMAIN}>`;
   }

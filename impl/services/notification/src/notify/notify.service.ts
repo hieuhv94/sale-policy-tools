@@ -162,7 +162,12 @@ export class NotifyService {
       const nhomViec = chuBuoc ? targets.filter((t) => t.role === chuBuoc) : [];
       const nhomTin = targets.filter((t) => !nhomViec.includes(t));
 
-      const threadKey = s(p['customerCode']) ?? s(p['customerId']) ?? ev.eventId;
+      // `0307` — MỖI HỒ SƠ MỘT LUỒNG, không phải mỗi khách hàng. Muc 9.1 bản cũ cho rằng hai cách
+      // là như nhau (*"mỗi khách chỉ một CSBH còn hiệu lực"*) — sai từ khi bản thay thế đi luồng
+      // duyệt trong lúc bản cũ còn hiệu lực: luồng theo khách trộn phiên bản 1 với phiên bản 2.
+      // `policyId` chứ không mã hồ sơ: mã sửa được ở Nháp (`0198`), id thì không.
+      const threadKey =
+        s(p['policyId']) ?? s(p['customerCode']) ?? s(p['customerId']) ?? ev.eventId;
 
       /*
        * NHÓM VIỆC RỖNG LÀ MỘT KẾT QUẢ HỢP LỆ, không phải lỗi.
