@@ -30,8 +30,9 @@ import { NutThaoTac } from './NutThaoTac.js';
 import { HopThoaiXemQuyDinhTrongHoSo, HopThoaiXemSanPhamTrongHoSo } from './XemTuHoSo.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BieuTuongBut, BieuTuongGhiChu, BieuTuongMoLai, BieuTuongThung } from './BieuTuong.js';
-import { ngay, tien, tyLe } from '../lib/format.js';
-import { COT_TRUOC, COT_SAU, NHAN_TRANG_THAI, nhanCpbh } from '../lib/bang-cot.js';
+import { ngay, soTyLe, tien, tyLe } from '../lib/format.js';
+import { COT_TRUOC, COT_SAU, NHAN_TRANG_THAI, donViCot, nhanCpbh, type XemBang } from '../lib/bang-cot.js';
+import { docDonVi, ghiDonVi, KHOA_DON_VI, phanTramCua } from '../lib/phan-tram.js';
 import {
   banTruocCua,
   chieuDoi,
@@ -513,6 +514,17 @@ export { COT_TRUOC, COT_SAU, NHAN_TRANG_THAI, nhanCpbh } from '../lib/bang-cot.j
 export const soCotCpbh = (dong: readonly DongSanPham[]): number =>
   dong.reduce((max, d) => Math.max(max, d.cpbh?.length ?? 0), 0);
 
+/**
+ * Con số của một ô TIỀN theo cách xem đang chọn (`0308`, YCNV §7.3).
+ *
+ * *Phần trăm* là phần trăm của GIÁ BÁN CÔNG TY CỦA CHÍNH DÒNG ẤY, tính lại từ số
+ * tiền mỗi lần vẽ — máy chủ không lưu phần trăm nào, và đó là luật chứ không phải
+ * tối ưu: giá Công ty đổi thì phần trăm phải đổi theo. Không kèm đơn vị: tiêu đề
+ * cột đã ghi `(đ)` hay `(%)`.
+ */
+export const soTheoXem = (v: string, d: DongSanPham, xem: XemBang): string =>
+  xem === 'phanTram' ? (phanTramCua(v, d.companyPrice) ?? '—') : tien(v);
+
 /*
  * `COT_DINH` — lớp của BA CỘT ĐẦU khoá khi cuộn ngang (`0228`) — ĐÃ GỠ ở `0230`.
  *
@@ -554,7 +566,8 @@ function OTyLe({ d }: { d: DongSanPham }) {
   const lyDo = lyDoTyLe(d);
   return (
     <span className={lopTyLe(d)}>
-      {tyLe(d.discountRate)}
+      {/* `0308` — không kèm `%`: tiêu đề cột (và nhãn thẻ) đã ghi `(%)`. */}
+      {soTyLe(d.discountRate)}
       {d.overThreshold && (
         <span className="chi-doc-man-hinh">
           {' '}
@@ -641,7 +654,7 @@ export function OQuyDinh({ d, xem }: { d: DongSanPham; xem: (d: DongSanPham) => 
       {d.threshold === null || d.threshold === undefined ? (
         <span className="ma-quy-dinh">{d.ruleCode}</span>
       ) : (
-        tyLe(d.threshold)
+        soTyLe(d.threshold)
       )}
     </button>
   );
@@ -670,7 +683,7 @@ export function DauNoiDungKhoan({ d, k }: { d: DongSanPham; k: number }) {
   );
 }
 
-function CpbhGop({ d }: { d: DongSanPham }) {
+function CpbhGop({ d, xem }: { d: DongSanPham; xem: XemBang }) {
   const [mo, datMo] = useState(false);
   const co = d.cpbh ?? [];
   return (
@@ -681,8 +694,8 @@ function CpbhGop({ d }: { d: DongSanPham }) {
         aria-expanded={mo}
         onClick={() => datMo((x) => !x)}
       >
-        <span>CPBH</span>
-        <span className="so">{tien(d.cpbhTotal)}</span>
+        <span>CPBH{donViCot('cpbhTotal', xem)}</span>
+        <span className="so">{soTheoXem(d.cpbhTotal, d, xem)}</span>
         <span className="mui-ten" aria-hidden="true">
           {mo ? '▲' : '▼'}
         </span>
@@ -702,7 +715,7 @@ function CpbhGop({ d }: { d: DongSanPham }) {
               <div key={i}>
                 <dt>{nhanCpbh(i)}</dt>
                 <dd className="so">
-                  {tien(v)}
+                  {soTheoXem(v, d, xem)}
                   <DauKhoan d={d} k={i} />
                   <DauNoiDungKhoan d={d} k={i} />
                 </dd>
@@ -855,6 +868,15 @@ export function BangSanPham({
   // `0294` — hai hộp XEM mở từ bảng, chỉ đọc; state ở đây vì bảng và danh sách thẻ là hai bố cục
   // của CÙNG một dữ liệu và dùng chung một hộp (cùng lẽ với `dangMo` cũ).
   const [xemSp, datXemSp] = useState<DongSanPham | null>(null);
+  /*
+   * `0308` — XEM THEO số tiền hay phần trăm giá bán Công ty. Chỉ đổi cách vẽ, mọi
+   * vai trò dùng được; nhớ ở trình duyệt (YCNV §7.3). Một state cho cả bảng lẫn thẻ.
+   */
+  const [xem, datXem] = useState<XemBang>(() => docDonVi(KHOA_DON_VI.bangSanPham));
+  const doiXem = (v: XemBang) => {
+    datXem(v);
+    ghiDonVi(KHOA_DON_VI.bangSanPham, v);
+  };
   const [xemQd, datXemQd] = useState<DongSanPham | null>(null);
 
   /*
@@ -929,6 +951,18 @@ export function BangSanPham({
 
   return (
     <>
+      {/* `0308` — công tắc *Xem theo*, chung cho bảng và thẻ. */}
+      <div className="xem-theo-bang">
+        <span id="nhan-xem-theo">Xem theo</span>
+        <div className="cong-tac" role="group" aria-labelledby="nhan-xem-theo">
+          <button type="button" aria-pressed={xem === 'tien'} onClick={() => doiXem('tien')}>
+            Số tiền
+          </button>
+          <button type="button" aria-pressed={xem === 'phanTram'} onClick={() => doiXem('phanTram')}>
+            Phần trăm
+          </button>
+        </div>
+      </div>
       {/* ≥640px: bảng thật, cuộn ngang trong khung riêng ở 640–1023px. */}
       <div
         ref={khung}
@@ -952,6 +986,7 @@ export function BangSanPham({
               {cotCho(dong).map((c) => (
                 <th key={c.khoa} className={c.khoa === 'productName' ? 'cot-khoa' : undefined}>
                   {c.nhan}
+                  {donViCot(c.khoa, xem)}
                 </th>
               ))}
               {/* `0228` — tiêu đề HIỆN: nút luôn hiện thì cột có tên như mọi cột. */}
@@ -1000,11 +1035,11 @@ export function BangSanPham({
                   <Dau d={d} o="companyPrice" />
                 </td>
                 <td className="so">
-                  {tien(d.wholesalePrice)}
+                  {soTheoXem(d.wholesalePrice, d, xem)}
                   <Dau d={d} o="wholesalePrice" />
                 </td>
                 <td className="so">
-                  {tien(d.cpbhTotal)}
+                  {soTheoXem(d.cpbhTotal, d, xem)}
                   <Dau d={d} o="cpbhTotal" />
                 </td>
                 {/* Ô TRỐNG cho dòng ít khoản hơn, không phải số 0 — xem chú
@@ -1012,13 +1047,13 @@ export function BangSanPham({
                     là một thay đổi, dù ô bên cạnh nó trống. */}
                 {Array.from({ length: soCotCpbh(dong) }, (_, k) => (
                   <td key={k} className="so">
-                    {d.cpbh?.[k] === undefined ? '' : tien(d.cpbh[k])}
+                    {d.cpbh?.[k] === undefined ? '' : soTheoXem(d.cpbh[k], d, xem)}
                     <DauKhoan d={d} k={k} />
                     {d.cpbh?.[k] !== undefined && <DauNoiDungKhoan d={d} k={k} />}
                   </td>
                 ))}
                 <td className="so">
-                  {tien(d.netPrice)}
+                  {soTheoXem(d.netPrice, d, xem)}
                   <Dau d={d} o="netPrice" />
                 </td>
                 <td className="so">
@@ -1027,7 +1062,7 @@ export function BangSanPham({
                 </td>
                 {/* Ô TRỐNG cho dòng không phải *Chỉnh sửa* — máy chủ đã quyết
                     định điều đó, xem `discountRateTruoc`. */}
-                <td className="so">{d.discountRateTruoc ? tyLe(d.discountRateTruoc) : ''}</td>
+                <td className="so">{d.discountRateTruoc ? soTyLe(d.discountRateTruoc) : ''}</td>
                 {/* `.so` chứ không `.ma-quy-dinh`: ô này giờ mang một con số
                     phần trăm (`0180`), và nó phải thẳng cột với hai cột tỷ lệ
                     bên trái. Kiểu chữ mã chỉ còn dùng cho nhánh lùi bên trong. */}
@@ -1112,28 +1147,28 @@ export function BangSanPham({
                 </dd>
               </div>
               <div>
-                <dt>Giá bán Công ty</dt>
+                <dt>Giá bán Công ty{donViCot('companyPrice', xem)}</dt>
                 <dd className="so">
                   {tien(d.companyPrice)}
                   <Dau d={d} o="companyPrice" />
                 </dd>
               </div>
               <div>
-                <dt>Giá bán buôn</dt>
+                <dt>Giá bán buôn{donViCot('wholesalePrice', xem)}</dt>
                 <dd className="so">
-                  {tien(d.wholesalePrice)}
+                  {soTheoXem(d.wholesalePrice, d, xem)}
                   <Dau d={d} o="wholesalePrice" />
                 </dd>
               </div>
               <div>
-                <dt>Giá thu về</dt>
+                <dt>Giá thu về{donViCot('netPrice', xem)}</dt>
                 <dd className="so">
-                  {tien(d.netPrice)}
+                  {soTheoXem(d.netPrice, d, xem)}
                   <Dau d={d} o="netPrice" />
                 </dd>
               </div>
               <div>
-                <dt>Tỷ lệ CK</dt>
+                <dt>Tỷ lệ CK{donViCot('discountRate', xem)}</dt>
                 <dd className="so">
                   <OTyLe d={d} />
                   <Dau d={d} o="discountRate" />
@@ -1145,13 +1180,13 @@ export function BangSanPham({
                   đúng tỷ lệ mới ngay trên, hoặc không tồn tại. */}
               {d.discountRateTruoc && (
                 <div>
-                  <dt>Tỷ lệ CK cũ</dt>
-                  <dd className="so">{tyLe(d.discountRateTruoc)}</dd>
+                  <dt>Tỷ lệ CK cũ{donViCot('discountRateTruoc', xem)}</dt>
+                  <dd className="so">{soTyLe(d.discountRateTruoc)}</dd>
                 </div>
               )}
               {d.ruleCode && (
                 <div>
-                  <dt>QĐCK</dt>
+                  <dt>QĐCK{donViCot('ruleCode', xem)}</dt>
                   <dd className="so">
                     <OQuyDinh d={d} xem={datXemQd} />
                     <Dau d={d} o="threshold" />
@@ -1167,7 +1202,7 @@ export function BangSanPham({
                 </div>
               )}
             </dl>
-            <CpbhGop d={d} />
+            <CpbhGop d={d} xem={xem} />
             {coThaoTac && (
               <NutDong d={d} {...{ xoaDong, suaDong, themLaiDong, dangXoa }} />
             )}

@@ -962,6 +962,24 @@ Với mỗi dòng bạn nhập **Giá bán buôn** và các khoản **CPBH**. H�
 > **Giá thu về** = Giá bán buôn − (tổng các khoản CPBH)
 > **Tỷ lệ chiết khấu** = 1 − Giá thu về / Giá bán Công ty
 
+**Nhập theo số tiền hoặc theo phần trăm** `mới 22/11` — ô **Giá bán buôn** và mỗi ô **CPBH** có công
+tắc **đ | %** ngay bên phải. Chọn **%** thì gõ phần trăm **của Giá bán Công ty**:
+
+| Bạn gõ | Nghĩa là | Với Giá bán Công ty 615.000 đ |
+|---|---|---|
+| Giá bán buôn **85** (%) | giá bán buôn **bằng** 85% Giá bán Công ty — không phải giảm 85% | 522.750 đ |
+| CPBH **3** (%) | khoản chi phí bằng 3% Giá bán Công ty | 18.450 đ |
+
+- Cạnh ô hiện ngay giá trị quy đổi: gõ % thì thấy số tiền (`= 522.750 đ`), gõ tiền thì thấy phần trăm
+  (`= 85,00%`).
+- Mỗi ô chọn đơn vị riêng — trong một dòng có thể nhập giá bán buôn theo %, CPBH 1 theo %, CPBH 2 theo
+  tiền. Phần mềm nhớ đơn vị bạn chọn gần nhất cho lần mở sau (trên trình duyệt đang dùng).
+- Phần trăm gõ tối đa hai chữ số sau dấu phẩy; số tiền quy ra làm tròn tới đồng.
+- **Phần mềm luôn lưu SỐ TIỀN, không lưu phần trăm.** Giá bán Công ty đổi — bạn đổi Ngày áp dụng, hay
+  phần mềm tra lại giá lúc gửi duyệt — thì số tiền giữ nguyên, phần trăm hiện ra được tính lại theo giá
+  mới. Mở lại một dòng để sửa vì thế có thể thấy `84,99` chỗ bạn đã gõ `85`.
+- Chưa chọn sản phẩm thì chưa có Giá bán Công ty, nên chỉ nhập được theo tiền.
+
 **Giá bán Công ty của sản phẩm hiện ngay trên ô Giá bán buôn** `mới 26/08` `sửa 09/09`, ngay khi bạn
 chọn sản phẩm. Đó là con số mà tỷ lệ chiết khấu tính ngược từ đó — trước đây phải mở màn hình *Danh
 mục* ở một tab khác để tra. Con số này lấy **theo Ngày áp dụng bạn vừa gõ**, không phải giá hôm nay:
@@ -973,8 +991,8 @@ hai hàng hai cột. Màn hình hẹp thì khối tự về hai hàng, điện t
 
 | Ô | Là gì |
 |---|---|
-| **CPBH** | Tổng các khoản chi phí bạn vừa gõ |
-| **Giá thu về** | Giá bán buôn − tổng CPBH |
+| **CPBH** | Tổng các khoản chi phí bạn vừa gõ, kèm phần trăm Giá bán Công ty trong ngoặc: `30.450 đ (4,95%)` `sửa 22/11` |
+| **Giá thu về** | Giá bán buôn − tổng CPBH, kèm phần trăm: `492.300 đ (80,05%)` `sửa 22/11` |
 | **Tỷ lệ CK** | Tỷ lệ chiết khấu của dòng này. **Đỏ** nếu vượt ngưỡng |
 | **QĐCK** | Ngưỡng của quy định chiết khấu đang phủ sản phẩm này. Bấm vào con số để xem quy định `sửa 12/11` |
 
@@ -1089,6 +1107,18 @@ nhập lại từ đầu.
 
 Sản phẩm **không có cả quy định lẫn mặc định** thì vẫn thêm dòng được. Dòng ấy đơn giản là không có
 ngưỡng nào để đối chiếu: cột *Tỷ lệ CK* vẫn tính đủ, chỉ là không bao giờ bị đánh dấu vượt ngưỡng.
+
+### Xem bảng theo số tiền hoặc phần trăm `mới 22/11`
+
+Ngay trên bảng sản phẩm có nút **Xem theo: Số tiền | Phần trăm**. Mọi vai trò dùng được; phần mềm nhớ
+lựa chọn trên trình duyệt đang dùng.
+
+- **Đơn vị ghi trong ngoặc cạnh tên cột**, ô chỉ ghi con số: *Giá bán Công ty (đ)*, *Tỷ lệ CK (%)*,
+  *Tỷ lệ CK cũ (%)*, *QĐCK (%)* luôn như vậy; *Giá bán buôn*, *CPBH*, từng *CPBH n* và *Giá thu về*
+  đổi giữa **(đ)** và **(%)** theo nút.
+- Ở chế độ **Phần trăm**, mỗi con số là phần trăm **Giá bán Công ty của chính dòng ấy**, làm tròn hai
+  chữ số sau dấu phẩy. Giá bán Công ty vẫn ghi bằng tiền — nó là mốc 100%.
+- Nút chỉ đổi cách xem, không đổi dữ liệu. **Bản in và file Excel vẫn ghi số tiền.**
 
 ### Cột Ngày áp dụng `mới 07/09`
 

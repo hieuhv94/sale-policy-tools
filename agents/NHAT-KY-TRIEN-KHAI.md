@@ -23238,3 +23238,53 @@ production. Gốc luồng `<csbh.thread.<id>@nutricare.test>` là id ảo, khôn
 sau bản này thì đó là chỗ soi tiếp (*Hiện bản gốc* của một thư trong Gmail cho thấy header thật đã tới tay).
 
 **4087/4087 xanh.**
+
+## P356 — `0308` Nhập Giá bán buôn và CPBH theo phần trăm giá bán Công ty; bảng xem theo tiền hoặc phần trăm — CHỈ FRONTEND (+ hai hàm thuần ở `domain-policy`)
+
+Khách hàng 22/11: TDV không muốn tự bấm máy tính ra số tiền. Mockup duyệt qua ba vòng
+(https://claude.ai/artifact/F7RqooB4fTYVsknagTTN64, nguồn `artifacts/nhap-phan-tram-mockup.html`); YCNV §7 (bảng công
+thức + luật làm tròn toàn hệ thống) và §7.3 mới, Phụ lục B hai mục 22/11.
+
+**Hai luật khách hàng chốt, và chúng định hình mọi thứ còn lại:**
+1. *85%* là giá bán buôn **BẰNG** 85% giá Công ty — không phải mức giảm (đề xuất cách kia đã nêu, bị bác).
+2. **Giá trị lưu là SỐ TIỀN, không phải phần trăm** — giá Công ty đổi thì tiền đứng yên, phần trăm tính lại. Đề xuất
+   đầu của tôi là ngược lại (giữ %, tính lại tiền); khách hàng bác vì YCNV đã nói tiền là giá trị thật. Hệ quả tốt
+   nhất của luật này: **không một dòng máy chủ, không migration** — phần trăm chỉ là cách gõ và cách xem. Công thức Tỷ
+   lệ CK, phép so *Chỉnh sửa*, bản in, Excel đều không biết tính năng này tồn tại.
+
+**Phép quy đổi ở `@csbh/domain-policy` (`phan-tram.ts`), không ở giao diện** — cùng lẽ `computeLine` (`0193`):
+`divRoundHalfUp` trên số nguyên, nên phần trăm hiện ra dùng đúng phép làm tròn của cột Tỷ lệ CK. Hai hàm đi MỘT
+CHIỀU mỗi hàm (gõ % → tiền để lưu; tiền → % để xem); không hàm nào giữ lại phần trăm đã gõ. Phần của giao diện (lọc
+chữ gõ, in chữ, nhớ đơn vị trong `localStorage`) ở `apps/web/src/lib/phan-tram.ts`.
+
+**`ONhapGia`** (`components/ONhapGia.tsx`): vào ra vẫn là chuỗi tiền như `ONhapTien`, nên `ThemDongSanPham` không đổi
+một dòng state nào ngoài đơn vị. Ở chế độ % ô giữ CHỮ ĐANG GÕ (`soan`) trong lúc có tiêu điểm — tính ngược từ tiền
+thì `85,` mất dấu phẩy dưới ngón tay — và rời ô thì hiện % tính lại từ tiền (đủ hai chữ số). Chưa chọn sản phẩm thì
+nút % xám: không có mốc 100%. Quy đổi đứng NGANG cạnh ô (giữ chốt `0306` — không dòng nào dưới ô CPBH).
+
+**Bẫy của chính lượt này:** nhãn nút công tắc bản đầu là *"Giá bán buôn theo số tiền"* → `getByLabelText(/Giá bán
+buôn/)` khớp BA phần tử (ô, nhóm, nút) và 20 ca cũ đỏ. Không phải ca kiểm sai: đó cũng là cách trình đọc màn hình tìm
+ô theo tên. Nút giờ tên *"Theo số tiền (đ)"*, nhóm *"Đơn vị nhập"* đứng liền sau ô.
+
+**Bảng:** nút *Xem theo* trong `BangSanPham` (chung bảng và thẻ), đơn vị trong ngoặc cạnh tên cột qua
+`donViCot()` ở `lib/bang-cot.ts`. Nhãn trong `COT_TRUOC`/`COT_SAU` **không đổi** — vẫn khớp từng chữ với bản in
+(`tieu-de-cot.test.ts`); đơn vị chỉ gắn lúc vẽ. Ô cột tỷ lệ thôi kèm `%` (`soTyLe`), vì tiêu đề đã ghi `(%)` — kéo
+theo ~15 ca cũ đổi kỳ vọng (`12,00%` → `12,00`, `'CPBH 1'` → `'CPBH 1 (đ)'`); ca so tên cột trong câu dấu tam giác
+với tiêu đề bóc đơn vị trước khi so (`boDonVi`).
+
+**Cái giá đã thấy trên ảnh thật**: tiêu đề dài thêm ~4 ký tự mỗi cột nên ở 1440px bảng 3 dòng của TBP giờ cuộn ngang
+khoảng một cột (*Trạng thái* khuất) — trước đó vừa khít. Giữ đúng yêu cầu *"mở ngoặc cạnh tên cột"*; cột tên vẫn ghim.
+
+**Phá lại năm lượt, năm đỏ đúng tầng**: lưu % thay vì tiền (4 ca hộp thoại) · giữ % khi giá Công ty đổi — phương án bị
+bác (1 ca, đúng ca *đổi ngày áp dụng*) · bảng bỏ qua cách xem (3 ca) · tiêu đề không đơn vị (4 ca) · làm tròn cắt thay
+nửa lên ở `tienTuPhanTram` (1 ca thuần).
+
+**Ảnh hướng dẫn chụp lại** (Chrome không giao diện + CDP, `pnpm build:web` → demo): `tdv/them-dong-san-pham.png`
+(85% · 3% · 12.000 đ trên Nutricare Gold 900g, khớp số của mockup), `tdv/bang-san-pham.png` (xem theo phần trăm),
+`tbp/bang-san-pham.png`. Hộp thoại điền sẵn, **không bấm Xác nhận**. Ô sản phẩm phải chọn bằng `#dsp-sp` — bộ chọn
+`[role=combobox]` trúng ô bình luận (cũng là combobox) trước. QA 390px: hộp thoại và thẻ không cuộn ngang.
+
+Demo bật suốt lượt: chạy bằng ảnh rời `csbh-test` `--network none` — `pnpm typecheck` + `tests/web` + `packages`.
+`make test` đầy đủ không chạy (không đụng máy chủ; `domain-policy` chỉ thêm hai hàm thuần, `tsc -b` toàn repo xanh).
+
+**1593/1593 xanh** (`tests/web` + `packages` + `tieu-de-cot` + `tai-lieu`).

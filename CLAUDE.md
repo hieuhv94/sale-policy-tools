@@ -114,6 +114,13 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
 
+**XONG — NHẬP THEO PHẦN TRĂM GIÁ BÁN CÔNG TY** (P356, `0308`, CHỈ FRONTEND): ô Giá bán buôn và từng CPBH có công tắc
+**đ | %** (`components/ONhapGia.tsx`); *85%* = BẰNG 85% giá Công ty; **chỉ lưu SỐ TIỀN** — giá Công ty đổi thì tiền đứng
+yên, % tính lại; quy đổi ở `domain-policy/phan-tram.ts` (cùng phép làm tròn Tỷ lệ CK). Bảng sản phẩm có *Xem theo: Số
+tiền | Phần trăm*, đơn vị `(đ)`/`(%)` cạnh tên cột (`donViCot`, nhãn `COT_*` không đổi để khớp bản in). YCNV §7.3 +
+**luật làm tròn hai chữ số cho MỌI số thập phân** (§7, chốt 22/11 — chỗ lệch còn lại để P357). Mockup
+https://claude.ai/artifact/F7RqooB4fTYVsknagTTN64. **1593/1593 xanh** (bộ ngoại tuyến).
+
 **XONG — XUẤT EXCEL HAI BƯỚC** (P351, `0304`): hộp **chọn cột** (Mã hồ sơ + Tên sản phẩm luôn có, nhớ lần chọn ở
 trình duyệt) → **xem trước phủ kín màn hình** với MỌI dòng (chỉ vẽ phần nhìn thấy) → tải file chỉ có các cột đã chọn,
 thứ tự cố định. **Quá 20.000 dòng thì CẮT** (xem trước + file cùng 20.000 dòng đầu), không chặn. File ghi trạng thái

@@ -307,22 +307,25 @@ const TDV: HuongDanVaiTro = {
           tieuDe: 'Thêm một dòng sản phẩm',
           noiDung: [
             'Trên trang hồ sơ, bấm Thêm sản phẩm. Chọn sản phẩm (gõ mã hoặc một phần tên để tìm) rồi nhập Giá bán buôn và các khoản CPBH. Giá bán Công ty hiện ngay trên ô giá bán buôn để bạn đối chiếu.',
-            'Bốn con số CPBH, Giá thu về, Tỷ lệ CK và QĐCK hiện ngay trong hộp thoại, trước khi bạn bấm Xác nhận. Đó chính là những con số sẽ nằm trong bảng.',
+            'Ô Giá bán buôn và mỗi ô CPBH có công tắc đ | %. Chọn % thì gõ phần trăm của Giá bán Công ty: Giá bán buôn 85 nghĩa là bằng 85% Giá bán Công ty, CPBH 3 nghĩa là bằng 3% Giá bán Công ty. Cạnh ô hiện ngay số tiền quy ra. Mỗi ô chọn đơn vị riêng, và phần mềm nhớ lựa chọn của bạn cho lần sau.',
+            'Phần mềm luôn lưu số tiền, không lưu phần trăm. Nếu Giá bán Công ty đổi (ví dụ bạn đổi Ngày áp dụng), số tiền giữ nguyên còn phần trăm hiện ra được tính lại theo giá mới.',
+            'Bốn con số CPBH, Giá thu về, Tỷ lệ CK và QĐCK hiện ngay trong hộp thoại, trước khi bạn bấm Xác nhận. CPBH và Giá thu về ghi kèm phần trăm trong ngoặc, ví dụ 30.450 đ (4,95%). Đó chính là những con số sẽ nằm trong bảng.',
             'Gõ số tiền thì gõ số trần, ví dụ 1000000. Dòng nhỏ dưới ô Giá bán buôn sẽ cho bạn thấy số đã phân nhóm (1.000.000) để soát số 0; các ô CPBH không có dòng này, rời ô thì ô tự hiện số đã phân nhóm.',
             'Số khoản CPBH tuỳ dòng: bấm “Thêm khoản chi phí” để có thêm ô, “Bớt” để bỏ. Mỗi khoản có thể ghi thêm một câu Nội dung ngắn, khi đó cạnh con số trên bảng có dấu ? để người duyệt đọc.',
             'Ngày áp dụng gõ theo dd/mm/yyyy, gõ tám chữ số liền, ví dụ 20092026. Ngày áp dụng thuộc về từng dòng sản phẩm, và quyết định bảng giá dùng cho chính dòng đó.',
           ],
-          anh: ANH('tdv/them-dong-san-pham.png', 'Hộp thoại thêm dòng sản phẩm với bốn con số tính sẵn.'),
+          anh: ANH('tdv/them-dong-san-pham.png', 'Hộp thoại thêm dòng: giá bán buôn và CPBH 1 nhập theo %, CPBH 2 theo số tiền; bốn con số tính sẵn.'),
         },
         {
           tieuDe: 'Đọc bảng dòng sản phẩm',
           noiDung: [
             'Tỷ lệ chiết khấu đỏ nghĩa là vượt ngưỡng. Màu này chỉ đánh dấu để người duyệt nhìn thấy, không chặn bạn gửi.',
+            'Nút Xem theo ở trên bảng chuyển các cột Giá bán buôn, CPBH và Giá thu về giữa số tiền và phần trăm Giá bán Công ty. Đơn vị ghi trong ngoặc cạnh tên cột: (đ) hoặc (%). Nút chỉ đổi cách xem, không đổi dữ liệu; bản in và file Excel vẫn ghi số tiền.',
             'Mỗi dòng có một nhãn trạng thái: Bổ sung (mặt hàng mới), Đang áp dụng (giữ nguyên so với bản trước), Chỉnh sửa (đã đổi so với bản trước). Dòng chỉnh sửa có dấu tam giác cạnh giá trị đã đổi: xanh hướng lên là tăng, đỏ hướng xuống là giảm, rê chuột để xem giá trị cũ.',
             'Nút Sửa và Xoá ở cuối mỗi dòng. Sản phẩm của một dòng không đổi được: muốn đổi thì xoá dòng rồi thêm dòng mới.',
             'Bấm vào tên sản phẩm để xem thông tin sản phẩm và lịch sử giá. Bấm vào con số ở cột QĐCK để xem quy định chiết khấu đã cho ra ngưỡng của dòng, kèm lịch sử thay đổi. Hai hộp chỉ để đọc.',
           ],
-          anh: ANH('tdv/bang-san-pham.png', 'Bảng dòng sản phẩm: tên sản phẩm và con số ở cột QĐCK có gạch chân chấm, bấm được.'),
+          anh: ANH('tdv/bang-san-pham.png', 'Bảng dòng sản phẩm xem theo phần trăm; đơn vị ghi trong ngoặc cạnh tên cột.'),
         },
         {
           tieuDe: 'Xem thông tin sản phẩm trong hồ sơ',
@@ -658,7 +661,7 @@ const TBP: HuongDanVaiTro = {
             'Nhãn Trạng thái cho biết dòng so với phiên bản trước: Bổ sung (mặt hàng mới), Đang áp dụng (giữ nguyên) hoặc Chỉnh sửa (đã đổi). Dòng Chỉnh sửa có dấu tam giác cạnh giá trị đã đổi: xanh hướng lên là tăng, đỏ hướng xuống là giảm, rê chuột để xem giá trị cũ. Cột Tỷ lệ CK cũ cho bạn so ngay.',
             'Dòng bị mờ và ghi Đã xoá là mặt hàng Trình dược viên rút khỏi phiên bản mới. Mặt hàng ấy sẽ không còn trong CSBH khi hồ sơ có hiệu lực.',
           ],
-          anh: ANH('tbp/bang-san-pham.png', 'Bảng dòng sản phẩm với nhãn trạng thái và dấu tam giác chênh lệch.'),
+          anh: ANH('tbp/bang-san-pham.png', 'Bảng dòng sản phẩm xem theo số tiền, với dấu tam giác chênh lệch.'),
         },
         {
           tieuDe: 'Đối chiếu với phiên bản trước',

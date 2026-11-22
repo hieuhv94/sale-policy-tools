@@ -190,7 +190,8 @@ describe('`0294` con số QĐCK là nút mở hộp quy định; dấu ? đã b�
   it('KHÔNG còn dấu `?` trong ô QĐCK ở cả bảng lẫn thẻ', () => {
     render(<BangSanPham dong={[dong()]} />);
     for (const goc of [screen.getByRole('table'), document.querySelector('.the-san-pham') as HTMLElement]) {
-      const o = within(goc).getAllByText('12,00%')[0]!.closest('button') as HTMLElement;
+      // `0308` — ô không kèm `%`: tiêu đề cột *QĐCK (%)* đã nói đơn vị.
+      const o = within(goc).getAllByText('12,00')[0]!.closest('button') as HTMLElement;
       expect(o.className).toContain('lien-xem');
       expect(o.parentElement?.querySelector('.dau-hoi[aria-label^="Quy định chiết khấu"]')).toBeNull();
     }
@@ -200,7 +201,7 @@ describe('`0294` con số QĐCK là nút mở hộp quy định; dấu ? đã b�
     render(<BangSanPham dong={[dong()]} />);
     const nut = within(screen.getByRole('table')).getByRole('button', { name: /Xem quy định chiết khấu CK-SUA-L1/ });
     expect(nut.getAttribute('title')).toContain('CK-SUA-L1');
-    expect(nut.textContent).toBe('12,00%');
+    expect(nut.textContent).toBe('12,00');
   });
 
   it('dòng KHÔNG có quy định → không có nút QĐCK nào', () => {

@@ -168,3 +168,25 @@ export const NHAN_TRANG_THAI: Record<string, string> = {
   DANG_AP_DUNG: 'Đang áp dụng',
   DA_XOA: 'Đã xoá',
 };
+
+/**
+ * ĐƠN VỊ trong ngoặc cạnh tên cột của bảng web (`0308`, khách hàng chốt 22/11:
+ * *"thêm đơn vị vào các cột trong bảng sản phẩm (mở ngoặc cạnh tên cột) đ hoặc %,
+ * không cần chú thích gì thêm"*).
+ *
+ * Bốn cột tiền mà TDV gõ được theo phần trăm — Giá bán buôn, CPBH, từng CPBH n, Giá
+ * thu về — đổi đơn vị theo nút *Xem theo*. Giá bán Công ty LUÔN là đồng: nó là mốc
+ * 100% của mọi phần trăm còn lại, bày nó thành `100,00` ở mọi dòng là một cột không
+ * nói gì. Ba cột tỷ lệ luôn là `%`. Cột chữ không có đơn vị.
+ *
+ * Đơn vị CHỈ thêm ở bảng web: nhãn trong `COT_TRUOC` / `COT_SAU` vẫn khớp từng chữ
+ * với bản in (`tests/http/tieu-de-cot.test.ts`) — bản in luôn ghi tiền.
+ */
+export type XemBang = 'tien' | 'phanTram';
+export const COT_THEO_XEM = new Set(['wholesalePrice', 'cpbhTotal', 'netPrice']);
+export function donViCot(khoa: string, xem: XemBang): string {
+  if (khoa === 'companyPrice') return ' (đ)';
+  if (khoa === 'discountRate' || khoa === 'discountRateTruoc' || khoa === 'ruleCode') return ' (%)';
+  if (COT_THEO_XEM.has(khoa) || /^cpbh\d+$/.test(khoa)) return xem === 'phanTram' ? ' (%)' : ' (đ)';
+  return '';
+}

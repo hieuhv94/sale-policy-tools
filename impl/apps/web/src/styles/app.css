@@ -2759,8 +2759,9 @@ a.thanh-nhan:hover { color: var(--mau-thuong-hieu); text-decoration: underline; 
   border-radius: var(--bo-goc);
   background: var(--mau-nen-phu);
 }
-/* 14rem: vừa nhãn *CPBH n (Tiền tệ đơn vị đồng)* trên một dòng (11rem làm nó gãy đôi). */
-.khoan-cpbh > .truong:first-child { flex: 0 1 14rem; }
+/* 14rem: vừa nhãn *CPBH n (Tiền tệ đơn vị đồng)* trên một dòng (11rem làm nó gãy đôi).
+   `0308` → 22rem: ô số tiền giờ mang thêm công tắc đ | % và phần quy đổi đứng ngang. */
+.khoan-cpbh > .truong:first-child { flex: 0 1 22rem; }
 .khoan-cpbh > .truong:nth-child(2) { flex: 1 1 12rem; min-width: 0; }
 @media (max-width: 520px) {
   .khoan-cpbh { flex-wrap: wrap; }
@@ -2768,6 +2769,21 @@ a.thanh-nhan:hover { color: var(--mau-thuong-hieu); text-decoration: underline; 
      số tiền đứng hẹp 11rem trên điện thoại. */
   .khoan-cpbh > .truong:nth-child(n) { flex: 1 1 100%; }
 }
+/* `0308` — Ô GIÁ CÓ CÔNG TẮC ĐƠN VỊ (`ONhapGia`). Ô nhập và công tắc dính liền
+   thành một khối; phần quy đổi (`= 522.750 đ` / `= 85,00%`) đứng NGANG bên phải —
+   không phải dòng dưới ô (`0306`). Hẹp quá thì nó xuống hàng, không cắt chữ. */
+.o-gia { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k1) var(--k3); }
+.nhom-o-gia { display: flex; align-items: flex-start; flex: 1 1 10rem; min-width: 0; }
+.o-gia-nhap { flex: 1; min-width: 0; }
+.nhom-o-gia .o-nhap { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cong-tac-don-vi { flex: none; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cong-tac-don-vi button { min-width: var(--vung-cham); padding: 0 var(--k2); font-weight: 600; }
+.cong-tac-don-vi button:disabled { color: var(--mau-chu-nhat); cursor: not-allowed; }
+.cong-tac-don-vi button:focus-visible { outline: 2px solid var(--mau-thuong-hieu); outline-offset: -2px; }
+.quy-doi { font-size: var(--chu-nho); color: var(--mau-chu-phu); white-space: nowrap; }
+/* Phần trăm đi kèm số tiền ở khối xem trước — dạng *giá (phần trăm)*. */
+.phan-tram-kem { font-weight: 400; color: var(--mau-chu-phu); white-space: nowrap; }
+
 /* Dải *+ Thêm khoản chi phí* — khoảng cách tới khối giá ngay dưới (trước `0268` lề
    âm của luật dính đáy kéo hai thứ chồng lên nhau). */
 .hop-thoai form > .nhom-nut:not(:has(button[type="submit"])) { margin-bottom: var(--k4); }
@@ -5181,3 +5197,18 @@ svg.bd-nho { width: 62px; margin: 0; }
 .viec-gh .viec-ten { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
 .viec-gh .viec-duoi { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--k1) var(--k2); color: var(--mau-chu-phu); font-size: var(--chu-nho); }
 .viec-gh .viec-tom-tat { min-width: 0; overflow-wrap: anywhere; }
+
+/* `0308` — công tắc *Xem theo: Số tiền | Phần trăm* trên bảng sản phẩm của hồ sơ. Đứng
+   ngay trên khung bảng, căn phải: nó điều khiển các cột số, mà cột số nằm bên phải. */
+.xem-theo-bang {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--k2);
+  margin-bottom: var(--k2);
+  font-size: var(--chu-nho);
+  color: var(--mau-chu-phu);
+}
+.xem-theo-bang .cong-tac button { font-size: var(--chu-nho); }
+.xem-theo-bang .cong-tac button:focus-visible { outline: 2px solid var(--mau-thuong-hieu); outline-offset: -2px; }

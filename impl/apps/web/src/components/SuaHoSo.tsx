@@ -10,7 +10,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { computeLine, rate2ToNumeric } from '@csbh/domain-policy';
 import { dang, layJson, va, xoa } from '../lib/api.js';
-import { BaoLoi, ChuThichBatBuoc, HopThoai, ONhapNgay, ONhapTien, Truong } from './Chung.js';
+import { BaoLoi, ChuThichBatBuoc, HopThoai, ONhapNgay, Truong } from './Chung.js';
+import { ONhapGia } from './ONhapGia.js';
+import { docDonVi, ghiDonVi, KHOA_DON_VI, phanTramCua, type DonViGia } from '../lib/phan-tram.js';
 import { ChonCoGo } from './ChonCoGo.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
 import { thieuTruong } from '../lib/bat-buoc.js';
@@ -157,6 +159,17 @@ export function ThemDongSanPham({
   });
   const [ghiChu, datGhiChu] = useState(dongCu?.note ?? '');
   /*
+   * ĐƠN VỊ ĐANG GÕ của từng ô (`0308`, YCNV §7.3) — chỉ là cách gõ, KHÔNG phải dữ
+   * liệu: `giaBanBuon` và `cpbh` vẫn luôn là số tiền. Mở ra theo đơn vị người dùng
+   * chọn gần nhất (nhớ ở trình duyệt, mỗi loại ô một khoá). Mảng CPBH song song với
+   * `cpbh` như `noiDung`, thêm/bớt cùng vị trí.
+   */
+  const [donViBuon, datDonViBuon] = useState<DonViGia>(() => docDonVi(KHOA_DON_VI.giaBanBuon));
+  const [donViCpbh, datDonViCpbh] = useState<DonViGia[]>(() => {
+    const so = dongCu && dongCu.cpbh.length > 0 ? dongCu.cpbh.length : 1;
+    return Array.from({ length: so }, () => docDonVi(KHOA_DON_VI.cpbh));
+  });
+  /*
    * NGÀY ÁP DỤNG của riêng dòng này (`0180`).
    *
    * Thêm mới thì mặc định HÔM NAY — cùng con số máy chủ sẽ điền nếu ô này trống,
@@ -243,10 +256,20 @@ export function ThemDongSanPham({
   const themCpbh = () => {
     datCpbh((cu) => [...cu, '']);
     datNoiDung((cu) => [...cu, '']);
+    datDonViCpbh((cu) => [...cu, docDonVi(KHOA_DON_VI.cpbh)]);
   };
   const botCpbh = (i: number) => {
     datCpbh((cu) => cu.filter((_, j) => j !== i));
     datNoiDung((cu) => cu.filter((_, j) => j !== i));
+    datDonViCpbh((cu) => cu.filter((_, j) => j !== i));
+  };
+  const doiDonViBuon = (v: DonViGia) => {
+    datDonViBuon(v);
+    ghiDonVi(KHOA_DON_VI.giaBanBuon, v);
+  };
+  const doiDonViCpbh = (i: number, v: DonViGia) => {
+    datDonViCpbh((cu) => cu.map((x, j) => (j === i ? v : x)));
+    ghiDonVi(KHOA_DON_VI.cpbh, v);
   };
 
   const gui = async (e: React.FormEvent) => {
@@ -361,8 +384,24 @@ export function ThemDongSanPham({
           </p>
         )}
 
-        <Truong id="dsp-gia" nhan="Giá bán buôn" donVi="Tiền tệ đơn vị đồng" bắtBuộc>
-          {(p) => <ONhapTien {...p} giaTri={giaBanBuon} doi={datGiaBanBuon} />}
+        {/* `0308` — công tắc đ | %: phần trăm luôn của GIÁ BÁN CÔNG TY ngay trên, và
+            thứ được lưu vẫn là số tiền (YCNV §7.3). Đơn vị trên nhãn đổi theo. */}
+        <Truong
+          id="dsp-gia"
+          nhan="Giá bán buôn"
+          donVi={giaCongTy !== null && donViBuon === 'phanTram' ? 'Đơn vị %' : 'Tiền tệ đơn vị đồng'}
+          bắtBuộc
+        >
+          {(p) => (
+            <ONhapGia
+              {...p}
+              giaTri={giaBanBuon}
+              doi={datGiaBanBuon}
+              giaCongTy={giaCongTy}
+              donVi={donViBuon}
+              doiDonVi={doiDonViBuon}
+            />
+          )}
         </Truong>
 
         {/* SỐ KHOẢN CPBH tuỳ dòng, người lập tự thêm bớt. Mỗi sản phẩm có cấu
@@ -374,8 +413,22 @@ export function ThemDongSanPham({
         {cpbh.map((v, i) => (
           <div className="hang-cpbh khoan-cpbh" key={i}>
             {/* `0306` — không có dòng đọc số dưới ô CPBH (khách hàng chốt 21/11). */}
-            <Truong id={`dsp-cpbh${i + 1}`} nhan={`CPBH ${i + 1}`} donVi="Tiền tệ đơn vị đồng">
-              {(p) => <ONhapTien {...p} giaTri={v} doi={(x) => doiCpbh(i, x)} docSo={false} />}
+            <Truong
+              id={`dsp-cpbh${i + 1}`}
+              nhan={`CPBH ${i + 1}`}
+              donVi={giaCongTy !== null && donViCpbh[i] === 'phanTram' ? 'Đơn vị %' : 'Tiền tệ đơn vị đồng'}
+            >
+              {(p) => (
+                <ONhapGia
+                  {...p}
+                  giaTri={v}
+                  doi={(x) => doiCpbh(i, x)}
+                  giaCongTy={giaCongTy}
+                  donVi={donViCpbh[i] ?? 'tien'}
+                  doiDonVi={(x) => doiDonViCpbh(i, x)}
+                  docSo={false}
+                />
+              )}
             </Truong>
             <Truong id={`dsp-cpbh${i + 1}-nd`} nhan="Nội dung" donVi="không bắt buộc">
               {(p) => (
@@ -434,11 +487,19 @@ export function ThemDongSanPham({
           <dl className="xem-truoc-dong">
             <div>
               <dt>CPBH</dt>
-              <dd className="so">{tien(ketQua.cpbhTotal.toString())}</dd>
+              {/* `0308` — dạng **giá (phần trăm)** (khách hàng chốt 22/11); phần
+                  trăm của giá bán Công ty, tính bằng chính phép làm tròn của Tỷ lệ CK. */}
+              <dd className="so">
+                {tien(ketQua.cpbhTotal.toString())} đ{' '}
+                <span className="phan-tram-kem">({phanTramCua(ketQua.cpbhTotal.toString(), xem.companyPrice)}%)</span>
+              </dd>
             </div>
             <div>
               <dt>Giá thu về</dt>
-              <dd className="so">{tien(ketQua.netPrice.toString())}</dd>
+              <dd className="so">
+                {tien(ketQua.netPrice.toString())} đ{' '}
+                <span className="phan-tram-kem">({phanTramCua(ketQua.netPrice.toString(), xem.companyPrice)}%)</span>
+              </dd>
             </div>
             <div>
               <dt>Tỷ lệ CK</dt>

@@ -1,0 +1,568 @@
+<title>Nhập theo phần trăm</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Bố cục: trang duyệt dọc — tóm tắt thay đổi, rồi hộp thoại "Thêm sản phẩm" dựng lại bằng token thật của phần mềm
+   (bên cạnh là bảng quy đổi sống), rồi khối "Sản phẩm" của trang hồ sơ có công tắc cách xem, cuối cùng là các điểm cần duyệt. */
+:root {
+  --phong: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mau-thuong-hieu: #0b4da3;
+  --mau-thuong-hieu-nhat: #e8eff9;
+  --mau-nen: #ffffff;
+  --mau-nen-phu: #f4f6f9;
+  --mau-nen-hover: #f0f3f7;
+  --mau-vien: #e1e6ed;
+  --mau-vien-dam: #c6ceda;
+  --mau-chu: #121a26;
+  --mau-chu-phu: #4a566a;
+  --mau-chu-nhat: #7a8699;
+  --mau-tot: #136c33;
+  --mau-tot-nen: #e3f5e9;
+  --mau-canh-bao: #a15c00;
+  --mau-canh-bao-nen: #fdf3e2;
+  --mau-loi: #b3261e;
+  --mau-loi-nen: #fdeceb;
+  --mau-cho: #43539b;
+  --mau-cho-nen: #eceffa;
+  --bong-hop: 0 12px 32px rgba(18, 26, 38, 0.14), 0 2px 6px rgba(18, 26, 38, 0.08);
+  --chu-nho: 0.8125rem;
+  --chu-thuong: 0.875rem;
+  --bo-goc: 8px;
+  --bo-goc-nho: 6px;
+  --k1: 4px; --k2: 8px; --k3: 12px; --k4: 16px; --k5: 20px; --k6: 24px; --k8: 32px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mau-thuong-hieu: #7fb0f0; --mau-thuong-hieu-nhat: #17294a;
+    --mau-nen: #151b24; --mau-nen-phu: #0e131a; --mau-nen-hover: #1e2632;
+    --mau-vien: #263040; --mau-vien-dam: #36435a;
+    --mau-chu: #e6ebf2; --mau-chu-phu: #a7b2c3; --mau-chu-nhat: #76839a;
+    --mau-tot: #58d68d; --mau-tot-nen: #10331f;
+    --mau-canh-bao: #f0b352; --mau-canh-bao-nen: #382a11;
+    --mau-loi: #f28b82; --mau-loi-nen: #3b1b1a;
+    --mau-cho: #a5b4fc; --mau-cho-nen: #1e2542;
+    --bong-hop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --mau-thuong-hieu: #7fb0f0; --mau-thuong-hieu-nhat: #17294a;
+  --mau-nen: #151b24; --mau-nen-phu: #0e131a; --mau-nen-hover: #1e2632;
+  --mau-vien: #263040; --mau-vien-dam: #36435a;
+  --mau-chu: #e6ebf2; --mau-chu-phu: #a7b2c3; --mau-chu-nhat: #76839a;
+  --mau-tot: #58d68d; --mau-tot-nen: #10331f;
+  --mau-canh-bao: #f0b352; --mau-canh-bao-nen: #382a11;
+  --mau-loi: #f28b82; --mau-loi-nen: #3b1b1a;
+  --mau-cho: #a5b4fc; --mau-cho-nen: #1e2542;
+  --bong-hop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--mau-nen-phu);
+  color: var(--mau-chu);
+  font-family: var(--phong);
+  font-size: var(--chu-thuong);
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: var(--k8);
+}
+.trang { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--k8); }
+h1 { margin: 0; font-size: 1.5rem; font-weight: 700; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; text-wrap: balance; }
+h3 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+p { margin: 0; }
+.dan { color: var(--mau-chu-phu); max-width: 70ch; }
+.so { font-variant-numeric: tabular-nums; }
+.nhan-muc { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mau-thuong-hieu); }
+
+/* --- Đầu trang ------------------------------------------------------------ */
+.dau { display: flex; flex-direction: column; gap: var(--k3); }
+.tom-tat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--k4); margin-top: var(--k2); }
+.tom-tat > div { border-top: 2px solid var(--mau-vien-dam); padding-top: var(--k3); display: flex; flex-direction: column; gap: var(--k1); }
+.tom-tat strong { font-weight: 600; }
+.tom-tat span { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+@media (max-width: 760px) { .tom-tat { grid-template-columns: 1fr; } }
+
+.muc { display: flex; flex-direction: column; gap: var(--k4); }
+.muc-dau { display: flex; flex-direction: column; gap: var(--k1); }
+
+/* --- Hộp thoại (dựng tĩnh trên nền, không phủ) --------------------------- */
+.san-hop { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: var(--k6); align-items: start; }
+@media (max-width: 980px) { .san-hop { grid-template-columns: 1fr; } }
+.hop-thoai { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: 12px; box-shadow: var(--bong-hop); min-width: 0; }
+.hop-dau { display: flex; justify-content: space-between; align-items: center; padding: var(--k4) var(--k5); border-bottom: 1px solid var(--mau-vien); }
+.hop-dau h3 { font-size: 1rem; }
+.nut-x { width: 2rem; height: 2rem; border: 0; background: none; color: var(--mau-chu-phu); border-radius: var(--bo-goc-nho); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.nut-x:hover { background: var(--mau-nen-hover); }
+.hop-than { padding: var(--k5); display: flex; flex-direction: column; gap: var(--k4); }
+.chu-thich-bb { font-size: var(--chu-nho); color: var(--mau-chu-nhat); }
+.truong { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.truong > label, .truong > .nhan { font-weight: 500; font-size: var(--chu-thuong); }
+.truong .bb { color: var(--mau-loi); }
+.truong .don-vi { font-weight: 400; color: var(--mau-chu-nhat); font-size: var(--chu-nho); }
+.o-nhap {
+  font: inherit; color: var(--mau-chu); background: var(--mau-nen);
+  border: 1px solid var(--mau-vien-dam); border-radius: var(--bo-goc-nho);
+  min-height: 2.375rem; padding: 0 var(--k3); width: 100%; min-width: 0;
+}
+.o-nhap:focus { outline: 2px solid var(--mau-thuong-hieu); outline-offset: -1px; border-color: var(--mau-thuong-hieu); }
+select.o-nhap { cursor: pointer; }
+.hai-cot { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--k3); }
+@media (max-width: 520px) { .hai-cot { grid-template-columns: 1fr; } }
+
+/* Giá bán Công ty — mốc 100% của mọi phần trăm trong hộp thoại. */
+.moc-goc {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--k2);
+  padding: var(--k3) var(--k4); border-radius: var(--bo-goc);
+  background: var(--mau-thuong-hieu-nhat); color: var(--mau-chu);
+}
+.moc-goc .gia { font-size: 1.125rem; font-weight: 700; color: var(--mau-thuong-hieu); }
+.moc-goc span { font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+
+/* Ô số tiền / phần trăm: ô nhập + công tắc đơn vị dính liền, quy đổi đứng NGANG bên phải (không có dòng dưới ô — `0306`). */
+.o-gia { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--k3); align-items: center; }
+.nhom-o { display: flex; min-width: 0; }
+.nhom-o .o-nhap { border-top-right-radius: 0; border-bottom-right-radius: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.cong-tac { display: inline-flex; border: 1px solid var(--mau-vien-dam); border-radius: var(--bo-goc-nho); overflow: hidden; background: var(--mau-nen); flex: none; }
+.nhom-o .cong-tac { border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cong-tac button {
+  font: inherit; font-weight: 600; border: 0; background: none; color: var(--mau-chu-nhat);
+  min-width: 2.375rem; padding: 0 var(--k3); min-height: 2.375rem; cursor: pointer;
+}
+.cong-tac button + button { border-left: 1px solid var(--mau-vien-dam); }
+.cong-tac button[aria-pressed="true"] { background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); }
+.cong-tac button:hover:not([aria-pressed="true"]) { background: var(--mau-nen-hover); color: var(--mau-chu); }
+.cong-tac button:focus-visible { outline: 2px solid var(--mau-thuong-hieu); outline-offset: -2px; }
+.quy-doi { font-size: var(--chu-nho); color: var(--mau-chu-phu); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 9.5rem; }
+.quy-doi b { color: var(--mau-chu); font-weight: 600; }
+@media (max-width: 520px) { .o-gia { grid-template-columns: 1fr; gap: 6px; } .quy-doi { min-width: 0; } }
+
+.khoan-cpbh { border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); padding: var(--k3); display: flex; flex-direction: column; gap: var(--k3); }
+.khoan-dau { display: flex; justify-content: space-between; align-items: center; }
+.nut { font: inherit; font-weight: 500; border-radius: var(--bo-goc-nho); min-height: 2.375rem; padding: 0 var(--k4); cursor: pointer; }
+.nut-nhe { background: var(--mau-nen); color: var(--mau-chu); border: 1px solid var(--mau-vien-dam); }
+.nut-nhe:hover { background: var(--mau-nen-hover); }
+.nut-chu { background: none; border: 0; color: var(--mau-chu-phu); min-height: 2rem; padding: 0 var(--k2); }
+.nut-chu:hover { color: var(--mau-loi); }
+.nut-chinh { background: var(--mau-thuong-hieu); color: #fff; border: 1px solid var(--mau-thuong-hieu); }
+:root[data-theme="dark"] .nut-chinh { color: #0b1422; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nut-chinh { color: #0b1422; } }
+.nut:focus-visible, .nut-x:focus-visible { outline: 2px solid var(--mau-thuong-hieu); outline-offset: 2px; }
+.hang-nut { display: flex; gap: var(--k2); justify-content: flex-end; flex-wrap: wrap; }
+
+/* Khối xem trước bốn con số (`0193`) — giữ nguyên, thêm một dòng "còn cách ngưỡng". */
+.xem-truoc { border-top: 1px solid var(--mau-vien); padding-top: var(--k4); display: flex; flex-direction: column; gap: var(--k3); }
+.bon-so { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--k3); margin: 0; }
+.bon-so > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bon-so dt { font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.bon-so dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bon-so .phu { font-weight: 400; color: var(--mau-chu-phu); white-space: nowrap; }
+.vuot { color: var(--mau-loi); }
+@media (max-width: 520px) { .bon-so { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.khoang-nguong { font-size: var(--chu-nho); display: flex; align-items: center; gap: var(--k2); }
+.thanh { flex: 1; height: 6px; border-radius: 3px; background: var(--mau-nen-hover); position: relative; overflow: hidden; max-width: 220px; }
+.thanh i { position: absolute; inset: 0 auto 0 0; background: var(--mau-tot); border-radius: 3px; }
+.thanh.vuot i { background: var(--mau-loi); }
+
+/* Bảng quy đổi bên cạnh hộp thoại — giải thích bằng chính con số đang gõ. */
+.giai-thich { display: flex; flex-direction: column; gap: var(--k4); min-width: 0; }
+.the-giai { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); padding: var(--k4); display: flex; flex-direction: column; gap: var(--k3); }
+.bang-quy { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bang-quy th, .bang-quy td { padding: 6px 0; text-align: left; border-bottom: 1px solid var(--mau-vien); font-size: var(--chu-nho); }
+.bang-quy th { color: var(--mau-chu-phu); font-weight: 500; }
+.bang-quy td.r, .bang-quy th.r { text-align: right; padding-left: var(--k3); }
+.bang-quy tr:last-child td { border-bottom: 0; font-weight: 600; }
+.cach-nhap { display: inline-block; font-size: 0.6875rem; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--mau-thuong-hieu-nhat); color: var(--mau-thuong-hieu); margin-left: 6px; vertical-align: 1px; }
+.cach-nhap.tien { background: var(--mau-nen-hover); color: var(--mau-chu-phu); }
+.ghi-nho { font-size: var(--chu-nho); color: var(--mau-chu-phu); display: flex; flex-direction: column; gap: var(--k2); padding-left: var(--k4); margin: 0; }
+
+/* --- Bảng sản phẩm ------------------------------------------------------- */
+.khoi { background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); padding: var(--k4); display: flex; flex-direction: column; gap: var(--k3); min-width: 0; }
+.khoi-dau { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--k3); }
+.xem-theo { display: flex; align-items: center; gap: var(--k2); font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.xem-theo .cong-tac button { font-weight: 500; font-size: var(--chu-nho); min-height: 2.125rem; }
+.ghi-bang { font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.khung-cuon { overflow-x: auto; border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); max-width: 100%; }
+table.sp { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.sp th, .sp td { padding: var(--k3); text-align: left; border-bottom: 1px solid var(--mau-vien); white-space: nowrap; background: var(--mau-nen); }
+.sp th { font-size: var(--chu-nho); font-weight: 600; color: var(--mau-chu-phu); vertical-align: bottom; }
+.sp th .don { display: block; font-weight: 400; color: var(--mau-chu-nhat); font-size: 0.6875rem; }
+.sp td.r, .sp th.r { text-align: right; }
+.sp tbody tr:last-child td { border-bottom: 0; }
+.sp tbody tr:hover td { background: var(--mau-nen-hover); }
+.sp .cot-ghim { position: sticky; left: 0; z-index: 1; box-shadow: inset -1px 0 0 var(--mau-vien); }
+.sp th.cot-ghim { z-index: 2; }
+.ten-sp { white-space: normal; min-width: 12rem; max-width: 15rem; }
+.ma-sp { display: block; margin-top: 2px; font-size: var(--chu-nho); color: var(--mau-chu-nhat); }
+.so-goc { color: var(--mau-chu-phu); }
+.o-phan-tram .gt { transition: opacity 0.12s ease; }
+.gia-phu { display: block; font-size: 0.6875rem; color: var(--mau-chu-nhat); }
+.tt { display: inline-flex; align-items: center; gap: 6px; font-size: var(--chu-nho); padding: 2px 8px; border-radius: 999px; background: var(--c-nen); color: var(--c); font-weight: 500; }
+.tt::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tt-ap-dung { --c: var(--mau-tot); --c-nen: var(--mau-tot-nen); }
+.tt-sua { --c: var(--mau-canh-bao); --c-nen: var(--mau-canh-bao-nen); }
+.tt-bo-sung { --c: var(--mau-cho); --c-nen: var(--mau-cho-nen); }
+.ty-le.vuot { color: var(--mau-loi); font-weight: 600; }
+
+/* --- Điểm cần duyệt ------------------------------------------------------ */
+.diem { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k4); counter-reset: d; }
+@media (max-width: 860px) { .diem { grid-template-columns: 1fr; } }
+.diem li { counter-increment: d; background: var(--mau-nen); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); padding: var(--k4); display: flex; flex-direction: column; gap: var(--k2); }
+.diem li h3::before { content: counter(d) ". "; color: var(--mau-thuong-hieu); }
+.diem li p { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.diem li .chot { font-size: var(--chu-nho); color: var(--mau-chu); }
+.diem li .chot b { font-weight: 600; }
+.diem li .nhan-chot { align-self: flex-start; font-size: 0.6875rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--mau-tot-nen); color: var(--mau-tot); }
+.diem li.hoi { border-color: var(--mau-canh-bao); }
+.diem li.hoi .nhan-hoi { align-self: flex-start; font-size: 0.6875rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--mau-canh-bao-nen); color: var(--mau-canh-bao); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="trang">
+
+  <header class="dau">
+    <span class="nhan-muc">Mockup chờ duyệt · Hồ sơ CSBH</span>
+    <h1>Nhập giá bán buôn và CPBH theo phần trăm giá bán Công ty</h1>
+    <p class="dan">
+      TDV nhập Giá bán buôn và từng khoản CPBH bằng số tiền như hiện nay, hoặc bằng phần trăm của Giá bán Công ty.
+      Phần mềm quy ra số tiền ngay khi gõ. Bảng sản phẩm của hồ sơ có thêm nút chuyển để xem các cột tiền theo
+      số tiền hoặc theo phần trăm.
+    </p>
+    <div class="tom-tat">
+      <div><strong>Mốc 100% là Giá bán Công ty</strong><span>Cùng mốc với công thức Tỷ lệ CK, nên mỗi % CPBH cộng thẳng vào tỷ lệ CK.</span></div>
+      <div><strong>Chỉ lưu số tiền</strong><span>Phần trăm chỉ là cách gõ và cách xem. Tỷ lệ CK, bản mềm, bản in, xuất Excel không đổi.</span></div>
+      <div><strong>Mỗi ô tự chọn đơn vị</strong><span>Giá bán buôn nhập %, CPBH 1 nhập %, CPBH 2 nhập tiền — trộn được trong cùng một dòng.</span></div>
+    </div>
+  </header>
+
+  <!-- ======================= HỘP THOẠI ======================= -->
+  <section class="muc" aria-labelledby="t-hop">
+    <div class="muc-dau">
+      <h2 id="t-hop">Hộp thoại Thêm sản phẩm</h2>
+      <p class="dan">Bấm thử công tắc <b>đ</b> | <b>%</b> và sửa số. Đổi sản phẩm (giá bán Công ty khác) để thấy số tiền mọi ô đứng yên, còn phần trăm tính lại theo giá mới.</p>
+    </div>
+
+    <div class="san-hop">
+      <div class="hop-thoai" role="dialog" aria-labelledby="t-dsp" aria-modal="false">
+        <div class="hop-dau">
+          <h3 id="t-dsp">Thêm sản phẩm</h3>
+          <button class="nut-x" type="button" aria-label="Đóng" tabindex="-1">×</button>
+        </div>
+        <form class="hop-than" id="f" onsubmit="event.preventDefault()">
+          <p class="chu-thich-bb">Ô có dấu <span style="color:var(--mau-loi)">*</span> là bắt buộc.</p>
+
+          <div class="hai-cot">
+            <div class="truong">
+              <label for="ngay">Ngày áp dụng <span class="bb">*</span></label>
+              <input id="ngay" class="o-nhap so" value="01/12/2026">
+            </div>
+            <div class="truong">
+              <label for="sp">Sản phẩm <span class="bb">*</span></label>
+              <select id="sp" class="o-nhap"></select>
+            </div>
+          </div>
+
+          <div class="moc-goc" aria-live="polite">
+            <div><span>Giá bán Công ty</span></div>
+            <div class="gia so" id="gia-cty">615.000 đ</div>
+          </div>
+
+          <div class="truong">
+            <label for="o-buon">Giá bán buôn <span class="bb">*</span> <span class="don-vi" id="dv-buon"></span></label>
+            <div class="o-gia" data-o="buon"></div>
+          </div>
+
+          <div id="ds-cpbh" class="truong" style="gap: var(--k3)"></div>
+          <div><button type="button" class="nut nut-nhe" id="them-cpbh">+ Thêm khoản chi phí</button></div>
+
+          <div class="xem-truoc">
+            <dl class="bon-so">
+              <div><dt>CPBH</dt><dd id="x-cpbh"></dd></div>
+              <div><dt>Giá thu về</dt><dd id="x-thu"></dd></div>
+              <div><dt>Tỷ lệ CK</dt><dd id="x-ck"></dd></div>
+              <div><dt>QĐCK</dt><dd id="x-qd"></dd></div>
+            </dl>
+            <div class="khoang-nguong" id="x-khoang"></div>
+          </div>
+
+          <div class="truong">
+            <label for="ghi">Ghi chú</label>
+            <textarea id="ghi" class="o-nhap" rows="2" style="padding-block: 8px"></textarea>
+          </div>
+
+          <div class="hang-nut">
+            <button type="button" class="nut nut-nhe">Huỷ</button>
+            <button type="submit" class="nut nut-chinh">Xác nhận</button>
+          </div>
+        </form>
+      </div>
+
+      <aside class="giai-thich" aria-label="Quy đổi">
+        <div class="the-giai">
+          <h3>Phần mềm sẽ lưu</h3>
+          <table class="bang-quy">
+            <thead><tr><th>Ô</th><th class="r">Số tiền</th><th class="r">%</th></tr></thead>
+            <tbody id="bang-quy"></tbody>
+          </table>
+          <p class="ghi-bang">Phần mềm chỉ lưu cột <b>Số tiền</b>. Cột % luôn tính lại từ số tiền và giá bán Công ty hiện tại. Nhãn <span class="cach-nhap">%</span> / <span class="cach-nhap tien">đ</span> chỉ cho biết ô đang gõ theo đơn vị nào.</p>
+        </div>
+        <div class="the-giai">
+          <h3>Cách hiểu con số</h3>
+          <ul class="ghi-nho">
+            <li><b>Giá bán buôn 85%</b> nghĩa là giá bán buôn <em>bằng</em> 85% giá bán Công ty, tức thấp hơn 15%.</li>
+            <li><b>CPBH 3%</b> nghĩa là khoản chi phí bằng 3% giá bán Công ty.</li>
+            <li><b>Giá bán Công ty đổi</b> (đổi ngày áp dụng, tra lại giá lúc gửi duyệt): số tiền giá bán buôn và CPBH giữ nguyên, phần trăm hiển thị tính lại.</li>
+            <li>Số tiền làm tròn tới đồng (từ 5 trở lên làm tròn lên). Phần trăm nhập tối đa 2 chữ số thập phân.</li>
+            <li>Tỷ lệ CK vẫn tính bằng công thức cũ trên số tiền đã quy đổi: <span class="so">1 − Giá thu về / Giá bán Công ty</span>.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ======================= BẢNG ======================= -->
+  <section class="muc" aria-labelledby="t-bang">
+    <div class="muc-dau">
+      <h2 id="t-bang">Bảng sản phẩm trên trang hồ sơ</h2>
+      <p class="dan">Nút <b>Xem theo</b> chỉ đổi cách hiển thị, không đổi dữ liệu. Đơn vị đi theo tên cột: <b>(đ)</b> hoặc <b>(%)</b>. Mọi vai trò dùng được, phần mềm nhớ lựa chọn trên trình duyệt. Bản in và file Excel vẫn ghi số tiền.</p>
+    </div>
+
+    <div class="khoi">
+      <div class="khoi-dau">
+        <h3>Sản phẩm <span class="so" style="color:var(--mau-chu-nhat); font-weight:400">· 4 dòng</span></h3>
+        <div class="xem-theo">
+          <span id="nhan-xem">Xem theo</span>
+          <div class="cong-tac" role="group" aria-labelledby="nhan-xem">
+            <button type="button" data-xem="tien" aria-pressed="true">Số tiền</button>
+            <button type="button" data-xem="pt" aria-pressed="false">Phần trăm</button>
+          </div>
+        </div>
+      </div>
+      <div class="khung-cuon">
+        <table class="sp">
+          <thead id="dau-bang"></thead>
+          <tbody id="than-bang"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= ĐIỂM CẦN DUYỆT ======================= -->
+  <section class="muc" aria-labelledby="t-diem">
+    <div class="muc-dau">
+      <h2 id="t-diem">Điểm cần duyệt</h2>
+      <p class="dan">Hai điểm đầu đã chốt 22/11. Các điểm còn lại là đề xuất mặc định của tôi.</p>
+    </div>
+    <ol class="diem">
+      <li>
+        <span class="nhan-chot">Đã chốt</span>
+        <h3>Giá bán buôn "85%" nghĩa là gì</h3>
+        <p>Giá bán buôn <b>bằng</b> 85% giá bán Công ty (615.000 → 522.750 đ). Không phải nhập mức giảm.</p>
+      </li>
+      <li>
+        <span class="nhan-chot">Đã chốt</span>
+        <h3>Giá bán Công ty đổi</h3>
+        <p>Số tiền là giá trị thật được lưu, không phải phần trăm. Giá bán Công ty đổi thì <b>số tiền giá bán buôn và CPBH giữ nguyên</b>, phần trăm hiển thị tính lại theo giá mới.</p>
+      </li>
+      <li>
+        <h3>Phần mềm lưu gì</h3>
+        <p>Chỉ số tiền, như hiện nay — không thêm cột nào. Ô mở lại để sửa hiện theo đơn vị TDV chọn gần nhất (phần mềm nhớ trên trình duyệt), phần trăm tính lại từ số tiền.</p>
+      </li>
+      <li>
+        <h3>So với bản trước</h3>
+        <p>Nhãn <i>Chỉnh sửa</i> vẫn so <b>số tiền</b>. Đổi cách nhập từ 18.450 đ sang 3% (cùng số tiền) không phải là chỉnh sửa.</p>
+      </li>
+      <li>
+        <h3>Không có dòng số dưới ô</h3>
+        <p>Phần quy đổi ("= 522.750 đ") đứng <b>ngang</b> bên phải ô, không phải dòng chữ nhỏ dưới ô — giữ đúng chốt 21/11 bỏ dòng đọc số dưới ô CPBH.</p>
+      </li>
+      <li>
+        <h3>Dòng "còn cách ngưỡng"</h3>
+        <p>Thêm một dòng dưới bốn con số: còn bao nhiêu % trước ngưỡng QĐCK, hoặc đã vượt bao nhiêu. Nhập theo % thì TDV đọc thẳng được còn bao nhiêu % cho CPBH. Đây là phần thêm ngoài yêu cầu, có thể bỏ.</p>
+      </li>
+      <li>
+        <h3>Giới hạn ô %</h3>
+        <p>Không âm, tối đa 2 chữ số thập phân. Không chặn trên 100% — hiện nay nhập tiền cũng không chặn giá bán buôn cao hơn giá bán Công ty.</p>
+      </li>
+      <li>
+        <h3>Phạm vi</h3>
+        <p>Chỉ hộp thoại thêm/sửa sản phẩm của hồ sơ và bảng sản phẩm trên trang hồ sơ. Yêu cầu nghiệp vụ (mục bảng cột §7, dòng "không có phương án nhập theo tỷ lệ") và hướng dẫn sử dụng sẽ sửa theo sau khi duyệt.</p>
+      </li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  // ---- Dữ liệu mẫu ----------------------------------------------------------
+  const SAN_PHAM = [
+    { id: 'a', ten: 'Metabolic Care Gold 900g', ma: 'NC-MCG900', gia: 615000, nguong: 2200 },
+    { id: 'b', ten: 'Nutricare Diamond Grow 800g', ma: 'NC-DG800', gia: 489000, nguong: 2000 },
+    { id: 'c', ten: 'Leanmax Hope 400g', ma: 'NC-LH400', gia: 357500, nguong: 1800 },
+  ];
+
+  // Số học nguyên: phần trăm lưu ở đơn vị 1/100 % (bp), như Rate2 của phần mềm.
+  const chiaTron = (a, b) => { const am = (a < 0) !== (b < 0); const x = Math.abs(a), y = Math.abs(b); const q = Math.floor((x * 2 + y) / (y * 2)); return am ? -q : q; };
+  const tienTuBp = (bp, gia) => chiaTron(bp * gia, 10000);
+  const bpTuTien = (t, gia) => chiaTron(t * 10000, gia);
+  const fmtTien = (n) => n.toLocaleString('vi-VN') + ' đ';
+  const fmtBp = (bp) => { const am = bp < 0; const a = Math.abs(bp); return (am ? '−' : '') + Math.trunc(a / 100) + ',' + String(a % 100).padStart(2, '0') + '%'; };
+  const docSo = (s) => { const t = String(s).replace(/\./g, '').replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+  const hienPt = (bp) => (bp / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  const hienTienO = (n) => n.toLocaleString('vi-VN');
+
+  // ---- Trạng thái hộp thoại ------------------------------------------------
+  let sp = SAN_PHAM[0];
+  // Mỗi ô CHỈ giữ số tiền (giá trị thật được lưu). `cach` là đơn vị đang gõ — phần trăm luôn
+  // tính lại từ số tiền và giá bán Công ty hiện tại, nên đổi giá Công ty thì tiền đứng yên, % đổi.
+  const buon = { cach: 'pt', tien: 522750 };
+  const cpbh = [
+    { cach: 'pt', tien: 18450, nd: 'Hỗ trợ trưng bày tại quầy' },
+    { cach: 'tien', tien: 12000, nd: 'Thưởng doanh số quý' },
+  ];
+  const giaTri = (o) => o.tien;
+  const hienO = (o) => (o.cach === 'pt' ? hienPt(bpTuTien(o.tien, sp.gia)) : hienTienO(o.tien));
+
+  const selSp = document.getElementById('sp');
+  SAN_PHAM.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.ten} (${s.ma})`; selSp.appendChild(o); });
+  selSp.addEventListener('change', () => { sp = SAN_PHAM.find((s) => s.id === selSp.value); veHet(); });
+
+  function oGia(host, o, idO, nhanAria) {
+    host.innerHTML = '';
+    const nhom = document.createElement('div'); nhom.className = 'nhom-o';
+    const inp = document.createElement('input');
+    inp.className = 'o-nhap'; inp.id = idO; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', nhanAria);
+    inp.value = hienO(o);
+    const ct = document.createElement('div'); ct.className = 'cong-tac'; ct.setAttribute('role', 'group'); ct.setAttribute('aria-label', 'Đơn vị của ' + nhanAria);
+    [['tien', 'đ', 'Nhập số tiền'], ['pt', '%', 'Nhập phần trăm giá bán Công ty']].forEach(([k, chu, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = chu; b.title = t;
+      b.setAttribute('aria-pressed', String(o.cach === k));
+      b.addEventListener('click', () => {
+        if (o.cach === k) return;
+        // Đổi đơn vị GIỮ NGUYÊN số tiền đang có, chỉ đổi cách viết.
+        o.cach = k; veHet(); document.getElementById(idO).focus();
+      });
+      ct.appendChild(b);
+    });
+    nhom.append(inp, ct);
+    const qd = document.createElement('div'); qd.className = 'quy-doi'; qd.setAttribute('aria-live', 'polite');
+    const capNhatQd = () => {
+      const t = giaTri(o);
+      qd.innerHTML = o.cach === 'pt' ? `= <b>${fmtTien(t)}</b>` : `= <b>${fmtBp(bpTuTien(t, sp.gia))}</b>`;
+    };
+    inp.addEventListener('input', () => {
+      const n = docSo(inp.value);
+      inp.setAttribute('aria-invalid', String(Number.isNaN(n)));
+      if (Number.isNaN(n)) return;
+      o.tien = o.cach === 'pt' ? tienTuBp(Math.round((n ?? 0) * 100), sp.gia) : Math.round(n ?? 0);
+      capNhatQd(); veKetQua();
+    });
+    inp.addEventListener('blur', () => { inp.value = hienO(o); });
+    capNhatQd();
+    host.append(nhom, qd);
+  }
+
+  function veCpbh() {
+    const ds = document.getElementById('ds-cpbh'); ds.innerHTML = '';
+    cpbh.forEach((o, i) => {
+      const k = document.createElement('div'); k.className = 'khoan-cpbh';
+      k.innerHTML = `<div class="khoan-dau"><label class="nhan" for="o-cpbh${i}" style="font-weight:500">CPBH ${i + 1}</label>${cpbh.length > 1 ? `<button type="button" class="nut nut-chu" data-bot="${i}" aria-label="Bớt CPBH ${i + 1}">Bớt</button>` : ''}</div>`;
+      const g = document.createElement('div'); g.className = 'o-gia'; k.appendChild(g);
+      oGia(g, o, 'o-cpbh' + i, 'CPBH ' + (i + 1));
+      const nd = document.createElement('input'); nd.className = 'o-nhap'; nd.id = 'nd-cpbh' + i; nd.maxLength = 200;
+      nd.placeholder = 'Nội dung (không bắt buộc) — ví dụ: hỗ trợ trưng bày tại quầy';
+      nd.setAttribute('aria-label', `Nội dung khoản chi phí ${i + 1}`); nd.value = o.nd;
+      nd.addEventListener('input', () => { o.nd = nd.value; veQuy(); });
+      k.appendChild(nd);
+      ds.appendChild(k);
+    });
+    ds.querySelectorAll('[data-bot]').forEach((b) => b.addEventListener('click', () => { cpbh.splice(Number(b.dataset.bot), 1); veHet(); }));
+  }
+  document.getElementById('them-cpbh').addEventListener('click', () => { cpbh.push({ cach: 'pt', tien: 0, nd: '' }); veHet(); document.getElementById('o-cpbh' + (cpbh.length - 1)).focus(); });
+
+  function tinh() {
+    const W = giaTri(buon); const tong = cpbh.reduce((a, o) => a + giaTri(o), 0);
+    const net = W - tong; const ck = chiaTron((sp.gia - net) * 10000, sp.gia);
+    return { W, tong, net, ck };
+  }
+
+  function veKetQua() {
+    const r = tinh();
+    document.getElementById('x-cpbh').innerHTML = `${fmtTien(r.tong)} <span class="phu">(${fmtBp(bpTuTien(r.tong, sp.gia))})</span>`;
+    document.getElementById('x-thu').innerHTML = `${fmtTien(r.net)} <span class="phu">(${fmtBp(bpTuTien(r.net, sp.gia))})</span>`;
+    const ck = document.getElementById('x-ck'); ck.textContent = fmtBp(r.ck); ck.className = r.ck > sp.nguong ? 'vuot' : '';
+    document.getElementById('x-qd').textContent = fmtBp(sp.nguong);
+    const con = sp.nguong - r.ck;
+    const ti = Math.max(0, Math.min(100, (r.ck / sp.nguong) * 100));
+    document.getElementById('x-khoang').innerHTML = con >= 0
+      ? `<span class="thanh"><i style="width:${ti}%"></i></span><span>Còn <b class="so">${fmtBp(con)}</b> trước ngưỡng QĐCK</span>`
+      : `<span class="thanh vuot"><i style="width:100%"></i></span><span class="vuot">Vượt ngưỡng QĐCK <b class="so">${fmtBp(-con)}</b></span>`;
+    veQuy();
+  }
+
+  function veQuy() {
+    const r = tinh();
+    const dong = (ten, o) => `<tr><td>${ten}<span class="cach-nhap${o.cach === 'pt' ? '' : ' tien'}">${o.cach === 'pt' ? '%' : 'đ'}</span></td><td class="r">${fmtTien(giaTri(o))}</td><td class="r">${fmtBp(bpTuTien(giaTri(o), sp.gia))}</td></tr>`;
+    document.getElementById('bang-quy').innerHTML =
+      `<tr><td>Giá bán Công ty</td><td class="r">${fmtTien(sp.gia)}</td><td class="r">100,00%</td></tr>` +
+      dong('Giá bán buôn', buon) + cpbh.map((o, i) => dong('CPBH ' + (i + 1), o)).join('') +
+      `<tr><td>Giá thu về</td><td class="r">${fmtTien(r.net)}</td><td class="r">${fmtBp(bpTuTien(r.net, sp.gia))}</td></tr>`;
+  }
+
+  function veHet() {
+    document.getElementById('gia-cty').textContent = fmtTien(sp.gia);
+    document.getElementById('dv-buon').textContent = buon.cach === 'pt' ? 'Đơn vị %' : 'Tiền tệ đơn vị đồng';
+    oGia(document.querySelector('[data-o="buon"]'), buon, 'o-buon', 'Giá bán buôn');
+    veCpbh(); veKetQua();
+  }
+  veHet();
+
+  // ---- Bảng sản phẩm --------------------------------------------------------
+  const DONG = [
+    { ten: 'Metabolic Care Gold 900g', ma: 'NC-MCG900', ngay: '01/12/2026', tt: ['tt-sua', 'Chỉnh sửa'], gia: 615000, buon: 522750, cpbh: [18450, 12000], nguong: 2200, ckCu: 1850 },
+    { ten: 'Nutricare Diamond Grow 800g', ma: 'NC-DG800', ngay: '15/10/2026', tt: ['tt-ap-dung', 'Đang áp dụng'], gia: 489000, buon: 435000, cpbh: [9780], nguong: 2000 },
+    { ten: 'Leanmax Hope 400g', ma: 'NC-LH400', ngay: '01/12/2026', tt: ['tt-bo-sung', 'Bổ sung'], gia: 357500, buon: 297000, cpbh: [10725, 7150], nguong: 1800 },
+    { ten: 'Nutricare Bone Gold 800g', ma: 'NC-BG800', ngay: '15/10/2026', tt: ['tt-ap-dung', 'Đang áp dụng'], gia: 432000, buon: 371500, cpbh: [], nguong: 1600 },
+  ];
+  let xem = 'tien';
+  try { xem = localStorage.getItem('csbh-xem-bang') || 'tien'; } catch (e) {}
+
+  function veBang() {
+    document.querySelectorAll('[data-xem]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.xem === xem)));
+    const pt = xem === 'pt';
+    // Đơn vị nằm trong ngoặc cạnh tên cột; ô chỉ còn con số.
+    const dv = pt ? ' (%)' : ' (đ)';
+    document.getElementById('dau-bang').innerHTML = `<tr>
+      <th class="cot-ghim">Tên sản phẩm</th><th>Ngày áp dụng</th><th>Trạng thái</th>
+      <th class="r">Giá bán Công ty (đ)</th>
+      <th class="r">Giá bán buôn${dv}</th><th class="r">CPBH${dv}</th><th class="r">CPBH 1${dv}</th><th class="r">CPBH 2${dv}</th>
+      <th class="r">Giá thu về${dv}</th><th class="r">Tỷ lệ CK (%)</th><th class="r">Tỷ lệ CK cũ (%)</th><th class="r">QĐCK (%)</th></tr>`;
+    const pct = (bp) => fmtBp(bp).replace('%', '');
+    const o = (t, gia) => {
+      if (t === null) return '<td class="r so-goc">—</td>';
+      return `<td class="r">${pt ? pct(bpTuTien(t, gia)) : t.toLocaleString('vi-VN')}</td>`;
+    };
+    document.getElementById('than-bang').innerHTML = DONG.map((d) => {
+      const tong = d.cpbh.reduce((a, v) => a + v, 0); const net = d.buon - tong;
+      const ck = chiaTron((d.gia - net) * 10000, d.gia);
+      return `<tr>
+        <td class="cot-ghim ten-sp">${d.ten}<span class="ma-sp">${d.ma}</span></td>
+        <td class="so">${d.ngay}</td><td><span class="tt ${d.tt[0]}">${d.tt[1]}</span></td>
+        <td class="r">${d.gia.toLocaleString('vi-VN')}</td>
+        ${o(d.buon, d.gia)}${o(tong, d.gia)}${o(d.cpbh[0] ?? null, d.gia)}${o(d.cpbh[1] ?? null, d.gia)}${o(net, d.gia)}
+        <td class="r ty-le${ck > d.nguong ? ' vuot' : ''}">${pct(ck)}</td>
+        <td class="r so-goc">${d.ckCu ? pct(d.ckCu) : ''}</td>
+        <td class="r">${pct(d.nguong)}</td></tr>`;
+    }).join('');
+  }
+  document.querySelectorAll('[data-xem]').forEach((b) => b.addEventListener('click', () => {
+    xem = b.dataset.xem; try { localStorage.setItem('csbh-xem-bang', xem); } catch (e) {} veBang();
+  }));
+  veBang();
+})();
+</script>

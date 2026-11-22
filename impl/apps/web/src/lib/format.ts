@@ -36,6 +36,15 @@ export function tyLe(v: string | number | null | undefined): string {
   return `${String(v).replace('.', ',')}%`;
 }
 
+/**
+ * Tỷ lệ KHÔNG kèm `%` — cho ô của cột đã ghi `(%)` cạnh tên (`0308`). Cùng một chuỗi
+ * máy chủ trả, chỉ bỏ ký hiệu: đơn vị nói một lần ở tiêu đề cột là đủ.
+ */
+export function soTyLe(v: string | number | null | undefined): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v).replace('.', ',');
+}
+
 const HAI_SO = (n: number) => String(n).padStart(2, '0');
 
 /**

@@ -945,15 +945,21 @@ tìm lượt bấm ấy ở màn hình *Nhật ký* (nơi cột mã tra cứu đ
 
 | Chỉ tiêu | Công thức |
 |---|---|
-| Các khoản CPBH | Nhập tay, **đơn vị Việt Nam đồng** — không có phương án nhập theo tỷ lệ. **Số khoản tuỳ từng dòng sản phẩm** `sửa 15/08` |
+| Giá bán buôn | Nhập tay, theo **số tiền** hoặc theo **phần trăm Giá bán Công ty** `sửa 22/11` — giá trị lưu luôn là **số tiền** (xem 7.3) |
+| Các khoản CPBH | Nhập tay, theo **số tiền** hoặc theo **phần trăm Giá bán Công ty** `sửa 22/11` — giá trị lưu luôn là **số tiền đồng** (xem 7.3). **Số khoản tuỳ từng dòng sản phẩm** `sửa 15/08` |
 | CPBH tổng | Tổng mọi khoản CPBH của dòng đó. Dòng không có khoản nào thì tổng bằng 0 |
 | Giá thu về | `Giá bán buôn − CPBH tổng` |
 | Tỷ lệ CK | `(Giá bán Công ty − Giá thu về) / Giá bán Công ty`, tính theo phần trăm |
 | Nội dung khoản CPBH | `mới 08/11` Một câu ngắn (≤200 ký tự, **không bắt buộc**) cho **từng khoản CPBH** của dòng: chi phí ấy phục vụ việc gì. Trên màn hình là **dấu ? cạnh con số của khoản ấy**. **Không in ra bản mềm**, **không** tính vào phép so *Chỉnh sửa*, **đi theo khoản** sang phiên bản mới |
 | Ghi chú | `mới 16/08` Chữ tự do người lập gõ cho **riêng dòng ấy**, tối đa 500 ký tự. Không tham gia phép tính nào. **In ra bản CSBH A4** ở cột cuối bảng dòng sản phẩm; **trên màn hình** là một **biểu tượng cạnh tên sản phẩm**, rê chuột hoặc chạm để đọc `sửa 07/11`. Để trống thì ô trống — không có ghi chú mặc định nào |
 
-**Làm tròn** — tiền là số nguyên đồng; tỷ lệ CK làm tròn **hai chữ số thập phân**. Con số hiển thị
-và con số dùng để so ngưỡng phải là một: so sánh **sau khi** đã làm tròn.
+**Làm tròn — BẮT BUỘC cho toàn hệ thống** `sửa 22/11` — tiền là số nguyên đồng. **Mọi giá trị số thập
+phân của hệ thống** — phần trăm, tỷ lệ, số ngày trung bình, dung lượng, mọi con số khác không phải số
+nguyên — đều **làm tròn đến hai chữ số sau dấu phẩy** (từ 5 trở lên làm tròn lên), cả khi lưu, khi tính
+tiếp, lẫn khi hiển thị, xuất file và gửi thư. Không chỗ nào được hiện một con số thập phân với nhiều hơn
+hay ít hơn hai chữ số sau dấu phẩy. Ngoại lệ duy nhất là thứ không phải giá trị: toạ độ vẽ biểu đồ, bề
+rộng cột trong file Word. Con số hiển thị và con số dùng để so ngưỡng phải là một: so sánh **sau khi** đã
+làm tròn.
 
 **Vượt ngưỡng** — cột tỷ lệ hiện đỏ ngay khi nhập. Khi bấm duyệt và gửi, hiện hộp thoại cảnh báo
 vượt chiết khấu; người dùng đồng ý thì **vẫn cho gửi**. Đây là cảnh báo mềm, không chặn.
@@ -1022,6 +1028,34 @@ sơ họ cần vào để xoá dòng hỏng. Bấm *Gửi duyệt* thì bị ch�
 đi vào một văn bản sắp ký.
 
 ---
+
+### 7.3. Nhập và xem theo phần trăm Giá bán Công ty `mới 22/11`
+
+Ở hộp thoại thêm/sửa sản phẩm của hồ sơ, ô **Giá bán buôn** và **từng khoản CPBH** có công tắc đơn vị
+**đ | %**. Mỗi ô chọn đơn vị riêng; trong cùng một dòng, ô này nhập theo tiền, ô kia theo phần trăm đều
+được. Mockup đã duyệt: https://claude.ai/artifact/F7RqooB4fTYVsknagTTN64.
+
+- **Phần trăm luôn là phần trăm của Giá bán Công ty** của chính dòng ấy (mốc 100%). Giá bán buôn *85%*
+  nghĩa là giá bán buôn **bằng** 85% Giá bán Công ty — **không phải** mức giảm 85%. CPBH *3%* nghĩa là
+  khoản chi phí bằng 3% Giá bán Công ty. Giao diện không ghi thêm chữ "giá bán Công ty" cạnh con số.
+- **Giá trị thật được lưu là SỐ TIỀN, không phải phần trăm.** Gõ theo phần trăm thì phần mềm quy ra số
+  tiền ngay lúc gõ (làm tròn tới đồng) và lưu số tiền ấy. Không lưu con số phần trăm, không lưu cách nhập.
+- **Giá bán Công ty đổi** (đổi ngày áp dụng, phần mềm tra lại giá lúc gửi duyệt) thì **số tiền Giá bán
+  buôn và CPBH giữ nguyên**, phần trăm hiển thị **tính lại** theo giá mới.
+- Công thức Tỷ lệ CK, ngưỡng QĐCK, phép so *Chỉnh sửa* với bản trước, bản mềm, bản in và xuất Excel đều
+  đọc số tiền, **không đổi**. Đổi cách nhập mà số tiền không đổi thì không phải chỉnh sửa.
+- Phần trăm nhập không âm, làm tròn hai chữ số sau dấu phẩy; không chặn trên 100%.
+- Bên cạnh ô (không phải dòng dưới ô — chốt 21/11) hiện giá trị quy đổi: `= 522.750 đ` khi gõ %,
+  `= 85,00%` khi gõ tiền. Khối xem trước dưới các ô ghi theo dạng **giá (phần trăm)**: CPBH
+  `30.450 đ (4,95%)`, Giá thu về `492.300 đ (80,05%)`.
+- Ô mở lại để sửa hiện theo đơn vị người dùng chọn gần nhất (nhớ trên trình duyệt), phần trăm tính lại từ
+  số tiền đã lưu.
+
+**Bảng sản phẩm trên trang hồ sơ** có nút **Xem theo: Số tiền | Phần trăm** — chỉ đổi cách hiển thị,
+mọi vai trò dùng được, nhớ lựa chọn trên trình duyệt. Mỗi cột ghi đơn vị trong ngoặc cạnh tên cột:
+*Giá bán Công ty (đ)*, *Tỷ lệ CK (%)*, *Tỷ lệ CK cũ (%)*, *QĐCK (%)* cố định; *Giá bán buôn*, *CPBH*,
+*CPBH n*, *Giá thu về* đổi giữa **(đ)** và **(%)** theo nút. Ô chỉ ghi con số, không kèm đơn vị. Bản in
+và file Excel vẫn ghi số tiền.
 
 ## 8. Hợp đồng
 
@@ -4017,3 +4051,14 @@ và có header nối nhau, mà tiêu đề đổi theo từng bước từ 09/09
 chốt: tiêu đề `[CSBH] <mã hồ sơ> — <tên khách hàng>` cho **mọi** thư của hồ sơ, luồng tính **theo hồ sơ (mỗi phiên
 bản một luồng)** thay vì theo khách hàng · việc của bước chuyển xuống dòng đầu thân thư (bậc việc: *Cần bạn xử lý:
 …*); chuông giữ nguyên tiêu đề theo bước · thư thông tin giao hàng, cảnh báo ổ đĩa, bàn giao giữ tiêu đề riêng.
+
+**Nhập Giá bán buôn và CPBH theo phần trăm Giá bán Công ty; xem bảng theo tiền hoặc phần trăm** (22/11) — đảo
+dòng *"không có phương án nhập theo tỷ lệ"* của §7 · mỗi ô Giá bán buôn / CPBH có công tắc **đ | %**, phần trăm
+luôn của **Giá bán Công ty** (mốc 100%) · *85%* là giá bán buôn **bằng** 85% giá Công ty, không phải mức giảm ·
+**giá trị lưu là số tiền**, không lưu phần trăm: giá Công ty đổi thì số tiền giữ nguyên, phần trăm hiển thị tính
+lại · khối xem trước ghi **giá (phần trăm)** · bảng sản phẩm có nút *Xem theo: Số tiền | Phần trăm*, đơn vị trong
+ngoặc cạnh tên cột, không chú thích thêm · bản in, Excel, công thức Tỷ lệ CK không đổi (§7.3).
+
+**Mọi giá trị số thập phân làm tròn đến hai chữ số sau dấu phẩy — bắt buộc toàn hệ thống** (22/11) — phần
+trăm, tỷ lệ, số ngày trung bình, dung lượng…, khi lưu, khi tính tiếp, khi hiển thị, xuất file, gửi thư · trừ
+toạ độ vẽ và bề rộng cột trong file Word (không phải giá trị) · tiền vẫn là số nguyên đồng (§7).

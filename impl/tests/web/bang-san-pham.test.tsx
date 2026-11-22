@@ -11,6 +11,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { donViCot } from '../../apps/web/src/lib/bang-cot.js';
 import {
   BangSanPham,
   cotCho,
@@ -52,6 +53,9 @@ const dong = (p: Partial<DongSanPham> = {}): DongSanPham => ({
  * không phải "có dấu nào trên trang" — và vì bất kỳ khối chú thích nào thêm lại
  * sau này cũng sẽ dùng lại đúng những lớp ấy.
  */
+/** Tên cột không kèm đơn vị `0308` — câu của dấu tam giác gọi tên cột trần. */
+const boDonVi = (s: string | null) => (s ?? '').replace(/ \((đ|%)\)$/, '');
+
 const dauTrongDuLieu = (lop: string) =>
   document.querySelectorAll(`.bang-san-pham ${lop}, .the-san-pham ${lop}`);
 
@@ -61,17 +65,18 @@ describe('FE-05 hiện đủ mọi cột, không cột nào bị bỏ', () => {
     render(<BangSanPham dong={ds} />);
     const bang = screen.getByRole('table');
     const tieuDe = within(bang).getAllByRole('columnheader');
-    expect(tieuDe.map((t) => t.textContent)).toEqual(cotCho(ds).map((c) => c.nhan));
+    // `0308` — mỗi cột tiền/tỷ lệ mang đơn vị trong ngoặc cạnh tên; mặc định xem theo SỐ TIỀN.
+    expect(tieuDe.map((t) => t.textContent)).toEqual(cotCho(ds).map((c) => c.nhan + donViCot(c.khoa, 'tien')));
   });
 
   it('mỗi khoản CPBH là một cột riêng, không gộp sẵn', () => {
     const ds = [dong({ cpbh: ['3000', '1000', '500'] })];
     render(<BangSanPham dong={ds} />);
     const bang = screen.getByRole('table');
-    for (const n of ['CPBH 1', 'CPBH 2', 'CPBH 3']) {
+    for (const n of ['CPBH 1 (đ)', 'CPBH 2 (đ)', 'CPBH 3 (đ)']) {
       expect(within(bang).getByText(n)).toBeDefined();
     }
-    expect(within(bang).queryByText('CPBH 4')).toBeNull();
+    expect(within(bang).queryByText('CPBH 4 (đ)')).toBeNull();
   });
 
   it('SỐ CỘT lấy theo dòng NHIỀU KHOẢN NHẤT', () => {
@@ -80,7 +85,7 @@ describe('FE-05 hiện đủ mọi cột, không cột nào bị bỏ', () => {
     expect(soCotCpbh(ds)).toBe(3);
     render(<BangSanPham dong={ds} />);
     const bang = screen.getByRole('table');
-    expect(within(bang).getByText('CPBH 3')).toBeDefined();
+    expect(within(bang).getByText('CPBH 3 (đ)')).toBeDefined();
   });
 
   it('dòng ít khoản hơn để Ô TRỐNG, không phải số 0', () => {
@@ -108,7 +113,7 @@ describe('FE-05 hiện đủ mọi cột, không cột nào bị bỏ', () => {
     render(<BangSanPham dong={ds} />);
     const bang = within(screen.getByRole('table'));
     expect(bang.queryByText(/^CPBH \d/)).toBeNull();
-    expect(bang.getByText('CPBH')).toBeDefined();
+    expect(bang.getByText('CPBH (đ)')).toBeDefined();
   });
 });
 
@@ -226,7 +231,8 @@ describe('FE-03 dưới 640px thành thẻ, KHÔNG cột nào biến mất', () 
     expect(t.getByText('100.000')).toBeDefined();
     expect(t.getByText('90.000')).toBeDefined();
     expect(t.getByText('87.000')).toBeDefined();
-    expect(t.getByText(/13,00%/)).toBeDefined();
+    // `0308` — không kèm `%`: nhãn *Tỷ lệ CK (%)* đã nói đơn vị.
+    expect(t.getByText(/^13,00/)).toBeDefined();
     // Mã và tên sản phẩm.
     expect(t.getByText('SP-01')).toBeDefined();
     expect(t.getByText('Nutricare Gold Đặc Biệt')).toBeDefined();
@@ -481,7 +487,7 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
     const ds = [dong({ thresholdSource: 'RULE', ruleCode: 'CK-SUA-L1', threshold: '12.00' })];
     render(<BangSanPham dong={ds} />);
     const bang = screen.getByRole('table');
-    expect(within(bang).getByText('QĐCK')).toBeDefined();
+    expect(within(bang).getByText('QĐCK (%)')).toBeDefined();
 
     const cot = cotCho(ds).findIndex((c) => c.khoa === 'ruleCode');
     const hang = screen
@@ -489,7 +495,7 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
       .find((r) => within(r).queryByText('SP-01') !== null) as HTMLElement;
     const o = within(hang).getAllByRole('cell')[cot - 1] as HTMLElement;
     // Ngưỡng, đúng cách viết phần trăm của cả bảng.
-    expect(o.textContent).toContain('12,00%');
+    expect(o.textContent).toContain('12,00');
     // Mã KHÔNG còn là chữ nhìn thấy được...
     expect(o.textContent).not.toContain('CK-SUA-L1');
     // `0294` — KHÔNG còn dấu `?` (khách hàng chốt 12/11). Mã đọc được từ chính con số-là-nút, bằng CẢ
@@ -497,7 +503,7 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
     expect(o.querySelector('.dau-hoi'), 'ô QĐCK còn dấu ?').toBeNull();
     const nut = o.querySelector('button.lien-xem') as HTMLElement;
     expect(nut, 'con số QĐCK phải là một nút').not.toBeNull();
-    expect(nut.textContent).toBe('12,00%');
+    expect(nut.textContent).toBe('12,00');
     expect(nut.getAttribute('title')).toContain('CK-SUA-L1');
     expect(nut.getAttribute('aria-label')).toContain('CK-SUA-L1');
   });
@@ -522,23 +528,23 @@ describe('0023 nguồn ngưỡng thứ ba và cột QĐCK', () => {
     render(<BangSanPham dong={ds} />);
     const bang = screen.getByRole('table');
     expect(within(bang).getAllByRole('columnheader').map((t) => t.textContent)).toEqual(
-      cotCho(ds).map((c) => c.nhan),
+      cotCho(ds).map((c) => c.nhan + donViCot(c.khoa, 'tien')),
     );
   });
 
   it('bố trí THẺ chỉ hiện QĐCK khi có', () => {
     render(<BangSanPham dong={[dong({ ruleCode: null })]} />);
     const the = document.querySelector('.the-san-pham .the') as HTMLElement;
-    expect(within(the).queryByText('QĐCK')).toBeNull();
+    expect(within(the).queryByText('QĐCK (%)')).toBeNull();
 
     cleanup();
     render(<BangSanPham dong={[dong({ ruleCode: 'q-123', threshold: '9.50' })]} />);
     const the2 = document.querySelector('.the-san-pham .the') as HTMLElement;
-    expect(within(the2).getByText('QĐCK')).toBeDefined();
+    expect(within(the2).getByText('QĐCK (%)')).toBeDefined();
     // `0180` — trên thẻ cũng là NGƯỠNG. Bố cục điện thoại dùng chung `OQuyDinh` với bảng, và ca này
     // canh cho nó không tách đôi. `0294`: không dấu `?`, con số là nút mang mã ở `title`.
-    const o = within(the2).getByText('QĐCK').parentElement as HTMLElement;
-    expect(o.textContent).toContain('9,50%');
+    const o = within(the2).getByText('QĐCK (%)').parentElement as HTMLElement;
+    expect(o.textContent).toContain('9,50');
     expect(o.querySelector('.dau-hoi')).toBeNull();
     expect((o.querySelector('button.lien-xem') as HTMLElement | null)?.getAttribute('title')).toContain('q-123');
   });
@@ -571,7 +577,7 @@ describe('0027 màu chỉ trên con số tỷ lệ', () => {
       .getAllByRole('cell')
       .filter((o) => o.querySelector('.ty-le.vuot') !== null);
     expect(mang).toHaveLength(1);
-    expect(mang[0]?.textContent).toContain('%');
+    expect(mang[0]?.textContent).toContain('13,00');
   });
 });
 
@@ -901,7 +907,7 @@ describe('`0215` dấu tam giác cạnh giá trị đã đổi', () => {
      */
     render(<BangSanPham dong={[dongSua()]} />);
     const bang = screen.getByRole('table');
-    const nhan = [...bang.querySelectorAll('thead th')].map((x) => x.textContent);
+    const nhan = [...bang.querySelectorAll('thead th')].map((x) => boDonVi(x.textContent));
     const hang = bang.querySelector('tbody tr') as HTMLElement;
     const coDau = [...hang.children]
       .map((o, i) => (o.querySelector('.dau-doi') === null ? null : nhan[i]))
@@ -1077,7 +1083,7 @@ describe('`0215` dấu tam giác cạnh giá trị đã đổi', () => {
     // ngay cạnh hàng tiêu đề, và hai chữ khác nhau cho cùng một ô bắt họ tự ghép.
     render(<BangSanPham dong={[dongSua()]} />);
     const bang = screen.getByRole('table');
-    const nhan = [...bang.querySelectorAll('thead th')].map((x) => x.textContent);
+    const nhan = [...bang.querySelectorAll('thead th')].map((x) => boDonVi(x.textContent));
     for (const dau of dauTrongBang()) {
       const ten = (dau.getAttribute('aria-label') ?? '').split(' ở phiên bản trước')[0];
       expect(nhan, `"${ten}" không phải tên cột nào`).toContain(ten);
@@ -1103,7 +1109,7 @@ describe('`0215` dấu tam giác cạnh giá trị đã đổi', () => {
       />,
     );
     const bang = screen.getByRole('table');
-    const nhan = [...bang.querySelectorAll('thead th')].map((x) => x.textContent);
+    const nhan = [...bang.querySelectorAll('thead th')].map((x) => boDonVi(x.textContent));
     const hang = bang.querySelector('tbody tr') as HTMLElement;
     const coDau = [...hang.children]
       .map((o, i) => (o.querySelector('.dau-doi') === null ? null : nhan[i]))
