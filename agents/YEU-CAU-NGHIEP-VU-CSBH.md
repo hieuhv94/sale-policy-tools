@@ -512,14 +512,14 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 | Tên khách hàng / hộ kinh doanh / công ty | Nhập tay, dùng tra cứu và lọc |
 | **Tên cơ sở y tế** `mới 15/11` | **Bắt buộc.** In trong dòng *Tên khách hàng* của tờ CSBH. Khách lập trước 15/11 chưa có thì hiện `—`, **lần sửa kế tiếp bắt buộc điền**, và **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền. Đóng băng vào hồ sơ lúc gửi duyệt |
 | **Tên người phụ trách** `mới 15/11`, `sửa 18/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
-| CCCD / Mã số thuế | Kiểm tra định dạng, cảnh báo trùng, dùng lọc |
+| CCCD / Mã số thuế | Kiểm tra định dạng, dùng lọc. **Bắt buộc và duy nhất** `sửa 05/09` — **tính cả khách đã xoá** `sửa 23/11`: cùng mã số thuế là cùng một pháp nhân, nên xoá khách **không trả lại** mã số thuế (chỉ khách bị xoá HẲN mới trả lại). Gõ trùng mã của một khách đã xoá thì câu báo dưới ô nói ra khách ấy và người phụ trách — việc phải làm là **khôi phục**, không lập mới |
 | Loại khách hàng | Loại 1: HKD của KH · Loại 2: HKD cộng tác · Loại 3: HKD/công ty là điểm bán hoặc cơ sở y tế. **Sửa được sau khi lưu** `sửa 15/08` — xem dưới bảng |
 | Địa chỉ đăng ký | Hai ô theo giấy đăng ký kinh doanh (*Tỉnh/Thành phố* · *Số nhà, Phường xã*); dùng lọc. **Nơi nhận hàng** thôi là một ô của khách hàng từ `15/11` — xem **6.1a Thông tin giao hàng** |
 | Chủ hộ / Người đại diện | Họ tên, chức vụ, thông tin định danh. **Chức danh là ô chọn** `mới 27/09`: *Giám đốc* · *Chủ hộ kinh doanh* · *Khác* (tự nhập) |
 | Số điện thoại | Không bắt buộc; điền thì phải **đúng 10 chữ số** `mới 27/09` — sai thì báo đỏ dưới ô và không lưu được. Dấu cách, chấm, gạch ngang được bỏ qua và **lưu thành mười chữ số liền** |
 | Công nợ | **ĐIỀU KHOẢN thanh toán, không phải số tiền** `sửa 27/08` — chọn một trong ba, phương án *Khác* thì tự nhập nội dung. **Không tích hợp** với hệ thống kế toán |
 | **TDV phụ trách** | Liên kết tới tài khoản TDV |
-| **Trạng thái** `16/08` | Bình thường · **Đã xoá**. Khách đã xoá biến khỏi ô chọn lúc lập hồ sơ và **không lập CSBH mới được**, nhưng vẫn tra cứu được hồ sơ cũ |
+| **Trạng thái** `16/08` | Bình thường · **Đã xoá**. Khách đã xoá biến khỏi ô chọn lúc lập hồ sơ và **không lập CSBH mới được**, nhưng vẫn tra cứu được hồ sơ cũ. **Danh sách khách hàng mặc định ẨN họ** `sửa 23/11` — bật ô *Xem tất cả* để thấy, kèm nhãn xám *Đã xoá* trên thẻ. **Khôi phục được** `mới 23/11` — xem dưới bảng |
 | Hồ sơ đính kèm | GPKD, GPP, giấy phép hoạt động, ảnh nhà thuốc, tài liệu khác. Hiện thành **thẻ có ảnh thu nhỏ**, rê chuột ra nút xem và tải, dấu ✕ để gỡ `sửa 20/08` |
 
 > **Ba trường Tỉnh/thành · Bệnh viện–điểm bán · Kênh đã BỎ HẲN** `sửa 16/08`. Chúng từng là danh
@@ -545,6 +545,25 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
   hồ sơ **Quá hạn duyệt chuyển *Đã xóa* ngay** trong cùng lượt `mới 23/11` — trước đó hồ sơ quá hạn bị đếm
   là *đang dở* nên chặn việc xoá khách tới 3 ngày, mà không ai thao tác được gì lên nó. Hộp xác nhận nói
   trước số hồ sơ sẽ hết hiệu lực và số hồ sơ quá hạn sẽ chuyển *Đã xóa*, mã nào cũng bấm được.
+
+Hộp xác nhận xoá **nói rõ kết cục nào khôi phục được** `mới 23/11`: khách chưa có hồ sơ thì cảnh báo đỏ
+*"Không khôi phục được"* và nút đổi thành **Xoá hẳn**; khách đã có hồ sơ thì ghi *"Khôi phục được về
+sau, nhưng CSBH đã hết hiệu lực thì không có hiệu lực lại"*.
+
+**Danh sách khách hàng — ô *Xem tất cả*** `mới 23/11` (mockup duyệt 23/11). Mặc định danh sách **ẩn khách
+đã xoá**, kể cả trong kết quả tìm kiếm; dòng đếm nói ra *"đang ẩn N khách hàng đã xoá"* (cùng phạm vi, cùng
+từ khoá). Tích ô thì khách đã xoá hiện lại, thẻ nhạt hơn và mang nhãn xám **Đã xoá**. Ô **nhớ theo trình
+duyệt** (trang khách hàng không có bộ lọc lưu theo phiên như trang hồ sơ). Từ khoá chỉ khớp khách đã xoá thì
+ô trống nói *"Không có khách hàng đang hợp tác nào khớp — có N khách hàng đã xoá khớp"* kèm nút bật ô, thay
+cho câu *"không tìm thấy"* vốn nói sai ở đó. Ô chọn khách lúc **lập hồ sơ** thì luôn ẩn khách đã xoá.
+
+**Khôi phục khách hàng** `mới 23/11` — chỉ **TDV phụ trách** (đối xứng với quyền xoá; Quản trị cũng không),
+nút **Khôi phục** trên trang của khách đã xoá. Khách trở lại *Đang hợp tác*: hiện lại trong danh sách, chọn
+được lúc lập hồ sơ, sửa và xoá được như trước. **Không đụng hồ sơ nào**: CSBH chuyển *Hết hiệu lực* lúc xoá
+**vẫn hết hiệu lực** — đó là trạng thái kết thúc, cho sống lại là một CSBH có hiệu lực mà không ai duyệt lần
+hai. Muốn áp dụng chính sách thì lập **hồ sơ CSBH mới** và đi lại luồng duyệt. Trang khách đã xoá có dải ghi
+chú nêu ngày xoá và hệ quả; hộp khôi phục liệt kê các CSBH vẫn hết hiệu lực, mã nào cũng bấm được. Khách
+bị xoá **hẳn** (chưa có hồ sơ) thì không còn bản ghi nào để khôi phục.
 
 **Loại khách hàng sửa được** `sửa 15/08`. Trước đây khoá lại vì nó quyết định ngưỡng chiết khấu — lý
 do ấy không đủ: khách hàng có đổi hạng thật, và cách duy nhất còn lại là lập một khách hàng mới với
@@ -2301,6 +2320,8 @@ trong một lượt phản hồi, và chúng chạm cùng một màn hình:
 >
 > **Mã số thuế duy nhất chỉ tính giữa khách ĐANG hợp tác.** Khách đã ngừng là dữ liệu lịch sử; giữ
 > chỗ mã số thuế của họ là cấm luôn lượt lập lại chính họ khi họ quay lại.
+> **ĐẢO ngày 23/11**: từ khi có *Khôi phục*, khách quay lại thì khôi phục đúng bản ghi cũ — mã số thuế
+> giờ duy nhất trên **mọi** khách, kể cả đã xoá (xem mục cuối Phụ lục B).
 >
 > **Hai hệ quả vận hành, nói ra trước:**
 >
@@ -4108,3 +4129,15 @@ theo đúng những gì đang hiện; dòng đếm nói thêm *"đang ẩn N h�
 hạn duyệt là trạng thái kết thúc**: không chặn, và hồ sơ quá hạn **tự chuyển *Đã xóa*** cùng lượt · hộp *Xoá
 khách hàng* hiện nhãn trạng thái thay mã máy, và **mỗi hồ sơ bấm được để mở trang hồ sơ** · câu báo lỗi xoá
 hồ sơ sai trạng thái thôi nhắc *"Từ chối"* (bỏ từ 29/08).
+
+**Ẩn khách hàng đã xoá · ô *Xem tất cả* · khôi phục khách hàng · mã số thuế không giải phóng** (23/11) — danh
+sách khách hàng mặc định **ẩn khách đã xoá** (cả trong kết quả tìm kiếm), thêm ô **Xem tất cả** như trang hồ sơ;
+tích ô thì khách đã xoá hiện với **nhãn *Đã xoá*** · thêm **Khôi phục** cho khách *Đã xoá* · chấp nhận đề xuất
+(mockup duyệt 23/11): chỉ **TDV phụ trách** khôi phục; **CSBH cũ giữ *Hết hiệu lực*** — khách khôi phục xong lập
+hồ sơ mới; hộp xoá **nói rõ xoá hẳn (không khôi phục được) hay khôi phục được**; nhãn *Đã xoá* màu **xám**
+(như nhãn của hồ sơ — trang khách trước đó tô màu cảnh báo); ô *Xem tất cả* **nhớ theo trình duyệt**; câu báo
+trùng mã số thuế **nêu tên TDV đang phụ trách** khách đã xoá · khách hàng chốt khi được hỏi về trùng mã số
+thuế lúc khôi phục: *"khi xóa một khách không cho phép giải phóng MST của khách đó vì cùng MST là cùng một pháp
+nhân"* — **đảo vế "khách đã ngừng không giữ chỗ mã số thuế" của 05/09**: mã số thuế duy nhất trên **mọi**
+khách, kể cả đã xoá; chỉ khách bị xoá **hẳn** (chưa có hồ sơ) trả lại mã số thuế. Nâng cấp hệ đang chạy
+**dừng** nếu còn một khách đã xoá trùng mã số thuế với một khách lập sau.

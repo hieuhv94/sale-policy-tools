@@ -1658,6 +1658,32 @@ a.thanh-nhan:hover { color: var(--mau-thuong-hieu); text-decoration: underline; 
 }
 .khoi .tieu-de-phu:first-child { margin-top: 0; }
 
+/* `0311` — KHÁCH ĐÃ XOÁ.
+
+   Thẻ trong danh sách (chỉ thấy khi tích *Xem tất cả*): nền lùi một bậc và chữ phụ, để khách đã xoá
+   lùi lại mà vẫn đọc được — nhãn *Đã xoá* cạnh tên mới là thứ nói ra trạng thái, màu nền chỉ đỡ mắt.
+
+   Dải ghi chú trên trang khách: vạch trái màu TRẠNG THÁI KẾT THÚC (cùng màu nhãn *Đã xoá*), không màu
+   cảnh báo — một khách đã xoá là việc bình thường, không phải sự cố (lẽ của `0188`). Biến thể `.xanh`
+   báo lượt khôi phục vừa xong. */
+.danh-sach-the li.khach-da-xoa { background: var(--mau-nen-hover); }
+.danh-sach-the li.khach-da-xoa strong,
+.danh-sach-the li.khach-da-xoa .phu { color: var(--mau-chu-phu); }
+.dai-khach-da-xoa {
+  margin: 0 0 var(--k4);
+  padding: var(--k3) var(--k4);
+  background: var(--mau-nen);
+  border: 1px solid var(--mau-vien);
+  border-left: 4px solid var(--mau-tt-ket-thuc);
+  border-radius: var(--bo-goc);
+}
+.dai-khach-da-xoa p { margin: 0; color: var(--mau-chu-phu); }
+.dai-khach-da-xoa strong { color: var(--mau-chu); }
+.dai-khach-da-xoa.xanh { background: var(--mau-tot-nen); border-left-color: var(--mau-tot); }
+/* Khung cảnh báo MẤT HẲN, không lùi được — hộp *Xoá khách hàng* ở khách chưa có hồ sơ (`0311`). */
+.hop-canh-bao.nguy { border-left-color: var(--mau-loi); }
+.hop-canh-bao.nguy .hop-tieu-de { display: inline; margin-right: var(--k1); color: var(--mau-loi); }
+
 /* Câu giải thích vì sao vai trò này không có việc nào. */
 .giai-thich {
   background: var(--mau-thuong-hieu-nhat);

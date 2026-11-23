@@ -18,7 +18,7 @@ cho backend lẫn frontend, và quy trình kiểm thử local trước khi lên 
 | | | | |
 |---|---|---|---|
 | **10** service ứng dụng | **1998** ca kiểm đang chạy | **11** trạng thái hồ sơ | **6** vai trò |
-| **10** tài khoản mẫu | **91** migration | **8 GB** RAM một VM là đủ | **~50** người dùng |
+| **10** tài khoản mẫu | **92** migration | **8 GB** RAM một VM là đủ | **~50** người dùng |
 
 ## Mục lục
 
@@ -166,7 +166,7 @@ Nguyên tắc chọn: ưu tiên thứ đội 3–5 người vận hành được
 | Ngôn ngữ & runtime | **TypeScript · Node 22 LTS** | Một ngôn ngữ cho backend, worker và SPA. Kiểu dữ liệu của response dùng chung, đổi hợp đồng API là compile lỗi ngay ở frontend. Ảnh Docker ~180MB, khởi động <2s. | *Java/Spring Boot*: mỗi container 400–600MB RAM × 10 = quá nặng cho VM 8GB. *Go*: nhanh nhưng phần lớn công việc ở đây là CRUD + form + báo cáo, boilerplate không đáng. *Python/FastAPI*: tốt, nhưng không chia sẻ được kiểu với frontend. |
 | Framework backend | **NestJS 10** | Module hóa sẵn theo đúng biên giới service; guard/interceptor là chỗ tự nhiên để cắm kiểm quyền theo vai trò + phạm vi + trạng thái hồ sơ (§10). Sinh OpenAPI tự động để dùng cho contract test. | *Express thuần*: 10 service sẽ thành 10 kiểu cấu trúc khác nhau. *Fastify thuần*: nhanh hơn nhưng ở 50 user thì tốc độ framework không phải nút cổ chai. |
 | CSDL | **PostgreSQL 16** | Ba thứ nghiệp vụ này gần như đòi Postgres: partial unique index cho “một CSBH hiệu lực” và cho “mã số thuế duy nhất giữa khách đang hợp tác” (`0175`), `numeric` chính xác cho tiền và tỷ lệ, và phân quyền cấp schema + trigger để cưỡng chế nhật ký chỉ ghi thêm. (*Recursive CTE cho cây phân quyền* — lý do thứ tư của bản thiết kế — mất theo cây tổ chức `16/08`.) | *MySQL*: không có partial index (phải mô phỏng bằng cột sinh, dễ sai). *MongoDB*: mất transaction đa bảng — mà vô hiệu bản cũ + kích hoạt bản mới bắt buộc phải nguyên tử. |
-| Truy cập dữ liệu | **`pg` thuần + SQL viết tay**, 91 migration `.sql` đánh số | **Đảo lựa chọn `Prisma 5` của bản thiết kế.** Phần lớn thứ khó ở đây — partial index, trigger, `REVOKE`, cột sinh, kiểu enum dựng lại — đều nằm ngoài thứ ORM diễn đạt được, nên Prisma sẽ chỉ là một lớp phủ mà mọi chỗ khó đều phải chọc thủng. Migration là **nguồn sự thật của lược đồ**, tên file mang chính mã thay đổi. | *Prisma*: hai nguồn sự thật về lược đồ. *TypeORM*: migration hay lệch với thực tế. |
+| Truy cập dữ liệu | **`pg` thuần + SQL viết tay**, 92 migration `.sql` đánh số | **Đảo lựa chọn `Prisma 5` của bản thiết kế.** Phần lớn thứ khó ở đây — partial index, trigger, `REVOKE`, cột sinh, kiểu enum dựng lại — đều nằm ngoài thứ ORM diễn đạt được, nên Prisma sẽ chỉ là một lớp phủ mà mọi chỗ khó đều phải chọc thủng. Migration là **nguồn sự thật của lược đồ**, tên file mang chính mã thay đổi. | *Prisma*: hai nguồn sự thật về lược đồ. *TypeORM*: migration hay lệch với thực tế. |
 | Bus sự kiện | **RabbitMQ 3.13**, topic exchange `csbh.events` | Có sẵn DLQ, retry theo TTL, giao diện quản trị để kế toán vận hành nhìn được hàng đợi email lỗi. Chiếm ~120MB RAM. | *Kafka*: thừa mấy bậc cho vài nghìn sự kiện/tháng, tốn ~1GB RAM. *Redis Streams*: đã có Redis nhưng thiếu routing theo topic và DLQ, phải tự viết. *NATS*: nhẹ hơn nhưng đội ít quen, công cụ vận hành mỏng hơn. |
 | Hàng đợi việc & cache | **Redis 7** (`ioredis`) | Cache ảnh chụp danh tính cho token (`0090`), khoá phân tán cho cron SLA. **BullMQ đã bỏ khỏi lựa chọn**: xuất Excel và sinh PDF chạy đồng bộ trong lời gọi, còn thư retry đi qua RabbitMQ với DLQ — không còn loại job nào cần lịch trình riêng. | *Dùng RabbitMQ cho cả cache*: sai công cụ. |
 | Lưu file | **MinIO** (S3 API) | File ký, bản scan, hợp đồng phải xóa được *thật* khi kế toán yêu cầu in lại (§10) — S3 API cho xóa theo object và bật versioning chọn lọc. Sau này chuyển lên S3/Cloud không đổi code. | *Lưu vào thư mục ổ đĩa*: khó sao lưu nhất quán, khó cấp link có hạn. *BLOB trong Postgres*: phình DB, sao lưu chậm. |
@@ -253,12 +253,14 @@ GRANT  INSERT, SELECT              ON aud.audit_log TO   csbh_audit;
 CREATE TRIGGER trg_audit_immutable BEFORE UPDATE OR DELETE ON aud.audit_log
   FOR EACH ROW EXECUTE FUNCTION aud.raise_immutable();  -- chặn cả superuser
 
--- 5) MÃ SỐ THUẾ duy nhất giữa khách ĐANG hợp tác (0175, đảo 0006)
---    Chỉ mục PHẦN, và `findByIdNumber` phải lọc CÙNG điều kiện: lệch phạm vi thì
+-- 5) MÃ SỐ THUẾ duy nhất trên MỌI khách, KỂ CẢ khách đã xoá (0175 đảo 0006; 0311 nới
+--    sang khách đã xoá — migration 0141). Khách quay lại thì KHÔI PHỤC đúng dòng cũ,
+--    nên xoá khách không trả lại mã số thuế; chỉ khách bị xoá HẲN (chưa có hồ sơ)
+--    trả lại, vì dòng biến mất. `findByIdNumber` phải hỏi CÙNG phạm vi: lệch thì
 --    một bên nói "lập được" rồi bên kia trả 23505 — mà khối catch đọc mọi 23505
 --    là trùng MÃ KHÁCH.
 CREATE UNIQUE INDEX uq_customer_id_number ON cus.customer (id_number)
-  WHERE id_number IS NOT NULL AND status <> 'NGUNG_HOP_TAC';
+  WHERE id_number IS NOT NULL;
 
 -- 5b) TỈNH/THÀNH là danh sách ĐÓNG 63 đơn vị (0205) — và chốt nằm ở TẦNG ỨNG DỤNG,
 --     KHÔNG ở CSDL. `province` vẫn là `text` trơn, không `CHECK`, không migration

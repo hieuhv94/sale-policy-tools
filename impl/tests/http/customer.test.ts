@@ -11,9 +11,9 @@
  * CHƯA PHỦ: CUST-11 và CUST-12 (tải và kiểm file hồ sơ pháp lý). File do service
  * `document` giữ trên MinIO, service đó thuộc chặng P6.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import { createTestApp as createCustomerApp, UQ_MA_KHACH } from '@csbh/customer/testing';
+import { createTestApp as createCustomerApp, CustomersService, UQ_MA_KHACH } from '@csbh/customer/testing';
 import {
   accessTokenFor,
   bootIdentityListening,
@@ -195,33 +195,52 @@ describe('`0175` mã số thuế duy nhất', () => {
     expect(r.body.field).toBe('idNumber');
   });
 
-  it('khách ĐÃ NGỪNG hợp tác KHÔNG giữ chỗ mã số thuế', async () => {
+  it('`0311` khách ĐÃ XOÁ VẪN giữ chỗ mã số thuế — câu báo nói ra đã xoá và ai phụ trách', async () => {
     /*
-     * Chỉ mục là chỉ mục PHẦN — `WHERE status <> 'NGUNG_HOP_TAC'`. Giữ chỗ mã số
-     * thuế của một khách đã nghỉ là cấm luôn lượt lập lại chính họ khi họ quay
-     * lại, và đó là một khách hàng có thật chứ không phải một dòng rác.
+     * ĐẢO ca `0175` *"khách đã ngừng KHÔNG giữ chỗ mã số thuế"* (chốt 23/11/2026: *"cùng mã số thuế
+     * là cùng một pháp nhân"*). Khách quay lại thì KHÔI PHỤC đúng dòng cũ, không lập dòng thứ hai.
+     *
+     * Vẫn ĐẶT TRẠNG THÁI BẰNG SQL như bản cũ, cùng lý do: khách chưa có hồ sơ thì đường xoá thật xoá
+     * HẲN dòng (`0034`), và ca kiểm sẽ xanh vì không còn dòng nào giữ mã — chứ không vì chỉ mục.
      */
     const mst = mstDuyNhat();
     const c = await post('/customers', base({ idNumber: mst }));
-    /*
-     * ĐẶT TRẠNG THÁI BẰNG SQL, không gọi `DELETE /customers/:id`.
-     *
-     * Bản đầu của ca này gọi đường xoá thật, và nó XANH VÌ LÝ DO SAI: khách chưa
-     * có hồ sơ nào thì `ngungHopTac` **xoá hẳn dòng** (`0034`), nên câu truy vấn
-     * không tìm thấy gì dù có lọc theo trạng thái hay không. Phá lại bằng cách
-     * gỡ mệnh đề `status <> 'NGUNG_HOP_TAC'` vẫn xanh — tức ca kiểm không canh
-     * thứ nó nói là đang canh.
-     *
-     * Dựng một khách có hồ sơ để đi đúng nhánh chuyển trạng thái thì phải kéo cả
-     * `policy` vào tệp này; vặn thẳng cột là cách rẻ hơn và cho ra ĐÚNG tình
-     * trạng cần: một dòng còn đó, mang trạng thái đã ngừng.
-     */
     await withAdminDb((db) =>
       db.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC' WHERE id = $1`, [c.body.id]),
     );
 
     const lai = await post('/customers', base({ idNumber: mst }));
-    expect(lai.status, JSON.stringify(lai.body)).toBe(201);
+    expect(lai.status, JSON.stringify(lai.body)).toBe(409);
+    expect(lai.body.code).toBe('CUSTOMER_ID_NUMBER_RETIRED');
+    expect(lai.body.field).toBe('idNumber');
+    expect(lai.body.message).toContain(c.body.code);
+    expect(lai.body.message).toContain('đã xoá');
+    expect(lai.body.message).toContain('Khôi phục');
+    expect(lai.body.khachHang).toMatchObject({ id: c.body.id, daXoa: true, tdvUserId: c.body.tdvUserId });
+    // Tên người phụ trách — chỉ người ấy khôi phục được, nên người bị chặn cần biết hỏi ai.
+    expect(typeof lai.body.khachHang.tdvTen).toBe('string');
+    expect(lai.body.message).toContain(lai.body.khachHang.tdvTen);
+  });
+
+  it('`0311` chỉ mục mã số thuế phủ CẢ khách đã xoá — CSDL chặn kể cả khi phép kiểm ở service bị đi vòng', async () => {
+    const mst = mstDuyNhat();
+    const c = await post('/customers', base({ idNumber: mst }));
+    const loi = await withAdminDb(async (db) => {
+      await db.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC' WHERE id = $1`, [c.body.id]);
+      try {
+        await db.query(
+          `INSERT INTO cus.customer (code, name, id_number, customer_type, owner_name, province, street_ward,
+                                     tdv_user_id, created_by)
+           SELECT $1, 'x', $2, 1, 'x', 'Hà Nội', 'x', tdv_user_id, tdv_user_id FROM cus.customer WHERE id = $3`,
+          [code(), mst, c.body.id],
+        );
+        return null;
+      } catch (e) {
+        return e as { code?: string; constraint?: string };
+      }
+    });
+    expect(loi?.code).toBe('23505');
+    expect(loi?.constraint).toBe('uq_customer_id_number');
   });
 
   it('lượt SỬA gửi lại chính mã của mình thì không bị coi là trùng', async () => {
@@ -951,10 +970,12 @@ describe('`0034` CUST-16 ngừng hợp tác — một nút thay cho hai', () => 
 
   // --- Sau khi ngừng ---------------------------------------------------------
 
-  it('khách đã ngừng BIẾN KHỎI ô chọn lập hồ sơ, nhưng VẪN trong danh sách thường', async () => {
-    // Hai câu khác nhau: ô chọn phải sạch, còn danh sách tra cứu thì không —
-    // hồ sơ cũ của họ phải tra lại được, và một khách biến mất hẳn khỏi mọi màn
-    // hình là một khách không ai đối chiếu được nữa.
+  it('khách đã xoá BIẾN KHỎI ô chọn lập hồ sơ; danh sách thường ẨN họ trừ khi `xemTatCa=1` (`0311`)', async () => {
+    /*
+     * Bản `0034` khẳng định danh sách thường VẪN hiện họ. `0311` đảo vế ấy (chốt 23/11/2026) — nhưng
+     * lý do cũ (*hồ sơ cũ của họ phải tra lại được*) vẫn đúng, nên họ không biến khỏi mọi màn hình:
+     * `xemTatCa=1` đưa họ về, kèm trạng thái để giao diện gắn nhãn *Đã xoá*.
+     */
     const c = await post('/customers', base());
     await themHoSo(c.body.id as string, 'HET_HIEU_LUC');
     await del(`/customers/${c.body.id}`);
@@ -965,7 +986,10 @@ describe('`0034` CUST-16 ngừng hợp tác — một nút thay cho hai', () => 
     expect(chon.map((x) => x.id)).not.toContain(c.body.id);
 
     const thuong = (await get('/customers?limit=200')).body.items as { id: string }[];
-    expect(thuong.map((x) => x.id)).toContain(c.body.id);
+    expect(thuong.map((x) => x.id)).not.toContain(c.body.id);
+
+    const tatCa = (await get('/customers?limit=200&xemTatCa=1')).body.items as { id: string; status: string }[];
+    expect(tatCa.find((x) => x.id === c.body.id)?.status).toBe('NGUNG_HOP_TAC');
   });
 
   it('xem trước nói đúng ba con số TRƯỚC khi bấm', async () => {
@@ -987,6 +1011,204 @@ describe('`0034` CUST-16 ngừng hợp tác — một nút thay cho hai', () => 
   it('xem trước cũng chỉ TDV phụ trách gọi được', async () => {
     const c = await post('/customers', base());
     expect((await get(`/customers/${c.body.id}/ngung-hop-tac`, 'tdv02')).status).toBe(403);
+  });
+
+  // --- `0311` ẨN KHÁCH ĐÃ XOÁ · KHÔI PHỤC · MÃ SỐ THUẾ KHÔNG GIẢI PHÓNG --------------------------------
+
+  /** Khách đã có một CSBH hiệu lực rồi bị xoá — đúng hình dạng thật của một khách *Đã xoá*. */
+  const khachDaXoa = async (over: Record<string, unknown> = {}) => {
+    const c = await post('/customers', base(over));
+    const hs = await themHoSo(c.body.id as string, 'DANG_CO_HIEU_LUC');
+    const r = await del(`/customers/${c.body.id}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return { kh: c.body as { id: string; code: string; idNumber: string; tdvUserId: string }, hs };
+  };
+
+  it('`0311` danh sách mặc định ẨN khách đã xoá và `soAn` đếm họ — cùng từ khoá', async () => {
+    const ten = `Nha thuoc An ${Math.random().toString(36).slice(2, 8)}`;
+    const conHopTac = await post('/customers', base({ name: ten }));
+    const { kh } = await khachDaXoa({ name: ten });
+    const q = encodeURIComponent(ten);
+
+    const macDinh = await get(`/customers?q=${q}&limit=200`);
+    expect(macDinh.status).toBe(200);
+    expect((macDinh.body.items as { id: string }[]).map((x) => x.id)).toEqual([conHopTac.body.id]);
+    expect(macDinh.body.total).toBe(1);
+    expect(macDinh.body.soAn).toBe(1);
+
+    const tatCa = await get(`/customers?q=${q}&limit=200&xemTatCa=1`);
+    expect((tatCa.body.items as { id: string }[]).map((x) => x.id).sort()).toEqual(
+      [conHopTac.body.id, kh.id].sort(),
+    );
+    expect(tatCa.body.total).toBe(2);
+    // Đã hiện hết thì không có gì đang ẩn.
+    expect(tatCa.body.soAn).toBe(0);
+  });
+
+  it('`0311` từ khoá CHỈ khớp khách đã xoá: trang rỗng nhưng `soAn` vẫn nói ra có một khách bị ẩn', async () => {
+    // Đúng ca giao diện cần nhất: không có dòng nào để mang con số về, nên nó phải là câu đếm RIÊNG.
+    const ten = `Nha thuoc Rieng ${Math.random().toString(36).slice(2, 8)}`;
+    await khachDaXoa({ name: ten });
+    const r = await get(`/customers?q=${encodeURIComponent(ten)}`);
+    expect(r.body.items).toEqual([]);
+    expect(r.body.total).toBe(0);
+    expect(r.body.soAn).toBe(1);
+  });
+
+  it('`0311` `soAn` theo PHẠM VI: khách đã xoá của TDV khác không được đếm', async () => {
+    const ten = `Nha thuoc Pham Vi ${Math.random().toString(36).slice(2, 8)}`;
+    await khachDaXoa({ name: ten });
+    const r = await get(`/customers?q=${encodeURIComponent(ten)}`, 'tdv02');
+    expect(r.body.items).toEqual([]);
+    expect(r.body.soAn).toBe(0);
+  });
+
+  it('`0311` ô chọn lập hồ sơ LUÔN ẩn khách đã xoá, kể cả gửi kèm `xemTatCa=1`', async () => {
+    const { kh } = await khachDaXoa();
+    const r = await get('/customers?limit=200&forNewPolicy=true&xemTatCa=1');
+    expect((r.body.items as { id: string }[]).map((x) => x.id)).not.toContain(kh.id);
+  });
+
+  it('`0311` `xemTatCa` chỉ nhận `1` — giá trị lạ trả 400 nói đúng ô, không lặng lẽ coi như tắt', async () => {
+    const r = await get('/customers?xemTatCa=true');
+    expect(r.status).toBe(400);
+    expect(r.body.field).toBe('xemTatCa');
+  });
+
+  it('`0311` DTO mang `retiredAt`: có ngày khi đã xoá', async () => {
+    const { kh } = await khachDaXoa();
+    const r = await get(`/customers/${kh.id}`);
+    expect(r.body.status).toBe('NGUNG_HOP_TAC');
+    expect(r.body.retiredAt).toBeTruthy();
+  });
+
+  it('`0311` KHÔI PHỤC: TDV phụ trách đưa khách về Đang hợp tác — hiện lại ở danh sách và ô chọn lập hồ sơ', async () => {
+    const { kh } = await khachDaXoa();
+    const r = await post(`/customers/${kh.id}/khoi-phuc`, {});
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.status).toBe('DANG_HOP_TAC');
+    expect(r.body.retiredAt).toBeNull();
+    expect(await trangThaiKhach(kh.id)).toBe('DANG_HOP_TAC');
+
+    const thuong = (await get('/customers?limit=200')).body.items as { id: string }[];
+    expect(thuong.map((x) => x.id)).toContain(kh.id);
+    const chon = (await get('/customers?limit=200&forNewPolicy=true')).body.items as { id: string }[];
+    expect(chon.map((x) => x.id)).toContain(kh.id);
+    // Khôi phục xong thì xoá lại được — nút *Xoá* trở lại cùng hành vi cũ.
+    expect((await get(`/customers/${kh.id}/ngung-hop-tac`)).status).toBe(200);
+  });
+
+  it('`0311` KHÔI PHỤC không đụng hồ sơ: CSBH hết hiệu lực lúc xoá VẪN hết hiệu lực', async () => {
+    const { kh, hs } = await khachDaXoa();
+    expect(await trangThaiHoSo(hs)).toBe('HET_HIEU_LUC');
+    await post(`/customers/${kh.id}/khoi-phuc`, {});
+    expect(await trangThaiHoSo(hs)).toBe('HET_HIEU_LUC');
+  });
+
+  it('`0311` KHÔI PHỤC ghi đúng MỘT sự kiện `customer.changed` hành động `RESTORED`, có trước và sau', async () => {
+    const { kh } = await khachDaXoa();
+    await withAdminDb((db) => db.query(`DELETE FROM cus.outbox`));
+    await post(`/customers/${kh.id}/khoi-phuc`, {});
+    const ev = await withAdminDb(async (db) =>
+      (await db.query<{ routing_key: string; payload: Record<string, unknown> }>(
+        `SELECT routing_key, payload FROM cus.outbox WHERE payload->>'id' = $1`,
+        [kh.id],
+      )).rows,
+    );
+    expect(ev).toHaveLength(1);
+    expect(ev[0]!.routing_key).toBe('customer.changed');
+    expect(ev[0]!.payload['action']).toBe('RESTORED');
+    expect((ev[0]!.payload['before'] as { status: string }).status).toBe('NGUNG_HOP_TAC');
+    expect((ev[0]!.payload['after'] as { status: string }).status).toBe('DANG_HOP_TAC');
+  });
+
+  it('`0311` KHÔI PHỤC: TDV khác, Kế toán, Sale Admin, Ban lãnh đạo, Quản trị đều KHÔNG làm được', async () => {
+    const { kh } = await khachDaXoa();
+    for (const who of ['tdv02', 'kt01', 'sa01', 'bld01', 'admin01']) {
+      const r = await post(`/customers/${kh.id}/khoi-phuc`, {}, who);
+      expect(r.status, `${who} đáng lẽ bị chặn`).toBe(403);
+    }
+    expect(await trangThaiKhach(kh.id)).toBe('NGUNG_HOP_TAC');
+  });
+
+  it('`0311` KHÔI PHỤC một khách đang hợp tác → 409 `CUSTOMER_NOT_RETIRED`', async () => {
+    const c = await post('/customers', base());
+    const r = await post(`/customers/${c.body.id}/khoi-phuc`, {});
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('CUSTOMER_NOT_RETIRED');
+  });
+
+  it('`0311` KHÔI PHỤC chốt trạng thái ở LƯỢT GHI: khách đổi trạng thái giữa lúc đọc và lúc ghi → 409, không ghi sự kiện', async () => {
+    /*
+     * Vặn đúng khe giữa câu `SELECT` và câu `UPDATE`: lượt đọc trả dòng còn `NGUNG_HOP_TAC`, rồi một
+     * lượt khôi phục khác "chen vào" trước khi câu ghi chạy. Thiếu `AND status = 'NGUNG_HOP_TAC'` ở
+     * câu ghi thì lượt này ghi đè và để lại dòng nhật ký thứ hai.
+     */
+    const { kh } = await khachDaXoa();
+    const svc = app.get(CustomersService);
+    const db = (svc as unknown as { db: { one: (...a: unknown[]) => Promise<unknown> } }).db;
+    const goc = db.one.bind(db);
+    const spy = vi.spyOn(db, 'one').mockImplementationOnce(async (...a: unknown[]) => {
+      const dong = await goc(...a);
+      await withAdminDb((x) =>
+        x.query(`UPDATE cus.customer SET status = 'DANG_HOP_TAC', retired_at = NULL WHERE id = $1`, [kh.id]),
+      );
+      return dong;
+    });
+    await withAdminDb((x) => x.query(`DELETE FROM cus.outbox`));
+    try {
+      const r = await post(`/customers/${kh.id}/khoi-phuc`, {});
+      expect(r.status, JSON.stringify(r.body)).toBe(409);
+      expect(r.body.code).toBe('CUSTOMER_NOT_RETIRED');
+    } finally {
+      spy.mockRestore();
+    }
+    const ev = await withAdminDb(async (x) =>
+      (await x.query(`SELECT 1 FROM cus.outbox WHERE payload->>'id' = $1`, [kh.id])).rows,
+    );
+    expect(ev).toHaveLength(0);
+  });
+
+  it('`0311` ô kiểm MST lúc gõ: khách đã xoá trả `daXoa`, id, người phụ trách và TÊN người ấy', async () => {
+    const { kh } = await khachDaXoa();
+    const r = await get(`/customers/kiem-tra-mst?mst=${kh.idNumber}`, 'tdv02');
+    expect(r.status).toBe(200);
+    expect(r.body.trung).toBe(true);
+    expect(r.body.khachHang).toMatchObject({ id: kh.id, code: kh.code, daXoa: true, tdvUserId: kh.tdvUserId });
+    expect(typeof r.body.khachHang.tdvTen).toBe('string');
+    expect(r.body.khachHang.tdvTen.length).toBeGreaterThan(0);
+  });
+
+  it('`0311` ô kiểm MST: khách ĐANG hợp tác vẫn trả `daXoa: false` và không tra tên', async () => {
+    const c = await post('/customers', base());
+    const r = await get(`/customers/kiem-tra-mst?mst=${c.body.idNumber}`);
+    expect(r.body.khachHang.daXoa).toBe(false);
+    expect(r.body.khachHang.tdvTen).toBeUndefined();
+  });
+
+  it('`0311` SỬA mã số thuế sang mã của khách đã xoá cũng bị chặn', async () => {
+    const { kh } = await khachDaXoa();
+    const c = await post('/customers', base());
+    const r = await patch(`/customers/${c.body.id}`, { idNumber: kh.idNumber });
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('CUSTOMER_ID_NUMBER_RETIRED');
+  });
+
+  it('`0311` khách bị xoá HẲN (chưa có hồ sơ) TRẢ LẠI mã số thuế — dòng của họ không còn', async () => {
+    const mst = mstDuyNhat();
+    const c = await post('/customers', base({ idNumber: mst }));
+    const x = await del(`/customers/${c.body.id}`);
+    expect(x.body.deleted).toBe(true);
+    const lai = await post('/customers', base({ idNumber: mst }));
+    expect(lai.status, JSON.stringify(lai.body)).toBe(201);
+  });
+
+  it('`0311` khôi phục xong thì mã số thuế lại là của khách đang hợp tác — báo trùng thường, không còn "đã xoá"', async () => {
+    const { kh } = await khachDaXoa();
+    await post(`/customers/${kh.id}/khoi-phuc`, {});
+    const r = await post('/customers', base({ idNumber: kh.idNumber }));
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('CUSTOMER_ID_NUMBER_DUPLICATE');
   });
 });
 

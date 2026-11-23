@@ -1765,6 +1765,44 @@ async function main(): Promise<void> {
     'PATCH',
   );
 
+  /*
+   * KHÁCH HÀNG ĐÃ XOÁ (`0311`) — để danh sách khách hàng có gì cho ô *Xem tất cả* ẩn và trang khách có gì
+   * để *Khôi phục*. Thiếu khối này thì `make demo-mau` không bày được tính năng ấy (lần thứ tư bộ nạp bị bỏ
+   * quên trong một lượt đổi luật sẽ là lần này).
+   *
+   * Hai khách RIÊNG, lập ở đây, chứ không xoá khách sẵn có: mọi khách của tdv01 đều đang giữ một hồ sơ dở
+   * (luật một hồ sơ đang xử lý mỗi khách, `0220`), mà còn hồ sơ dở thì không xoá được khách. Mỗi khách đi
+   * ĐÚNG đường thật: lập hồ sơ → gửi → TBP trả lại → TDV xoá hồ sơ (`DA_XOA`, nằm lại) → TDV xoá khách. Có
+   * một hồ sơ đã kết thúc nên khách được GIỮ LẠI với nhãn *Đã xoá* — chưa có hồ sơ nào thì bị xoá HẲN, không
+   * còn gì để khôi phục.
+   */
+  const KHACH_DA_XOA: KhachMau[] = [
+    ['KH-0039', 'Nhà thuốc Hồng Phúc', 'Số 90 Lạch Tray, Ngô Quyền, Hải Phòng', 'Phạm Thị Hồng'],
+    ['KH-0040', 'Quầy thuốc Tâm An', 'Số 12 Nguyễn Huệ, TP Quy Nhơn, Bình Định', 'Võ Tâm An'],
+  ].map(([code, name, diaChi, chu], i) => ({
+    code: code!,
+    name: name!,
+    customerType: 3,
+    registeredAddresses: [diaChi!],
+    ownerName: chu!,
+    ownerTitle: 'Chủ hộ kinh doanh',
+    idNumber: mst(39 + i),
+    phone: `09${String(20000000 + i)}`,
+    debtTerm: 'SAU_NHAN_HANG',
+  }));
+  let soKhachDaXoa = 0;
+  for (const [i, k] of KHACH_DA_XOA.entries()) {
+    const r = await goi<CoId>('/customers', 'tdv01', { ...thanKhach(k), ...haiOMoi(k, KHACH.length + i) });
+    khach[k.code] = r.id;
+    const id = await lapHoSo(k.code, [dong('NC-GOLD-900', 540_000, 18_000)]);
+    await act(id, 'SUBMIT', 'tdv01');
+    await act(id, 'TBP_RETURN', 'tbp01', { reason: 'Khách hàng tạm dừng nhập hàng, chưa cấp CSBH.' });
+    await xoaHoSo(id, 'tdv01');
+    daLap += 1;
+    await goi(`/customers/${r.id}`, 'tdv01', undefined, 'DELETE');
+    soKhachDaXoa += 1;
+  }
+
   const bl = await binhLuanMau();
   const lech = await choDauVet();
   const tb = await donThongBao();
@@ -1777,7 +1815,7 @@ async function main(): Promise<void> {
       // sẽ nói về thứ nó không làm.
       `${SO_THU_HONG} thư hỏng, ` +
       `${lech} hồ sơ cần cập nhật, ${tb.tong} thông báo (${tb.chuaDoc} chưa đọc), ` +
-      `${bl} bình luận mẫu, ${soGiaoHang} thông tin giao hàng`,
+      `${bl} bình luận mẫu, ${soGiaoHang} thông tin giao hàng, ${soKhachDaXoa} khách hàng đã xoá`,
   );
 }
 

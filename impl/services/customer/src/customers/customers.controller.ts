@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentUser,
   int,
@@ -31,9 +31,19 @@ export class CustomersController {
     @Query('offset') offset?: string,
     /** `true` = giấu khách đã ngừng hợp tác. Dùng cho ô chọn lúc lập hồ sơ (`0034`). */
     @Query('forNewPolicy') forNewPolicy?: string,
+    /** `1` = hiện cả khách đã xoá (`0311`). Vắng mặt = ẩn họ, và `soAn` đếm số bị ẩn. */
+    @Query('xemTatCa') xemTatCa?: string,
   ) {
+    if (xemTatCa !== undefined && xemTatCa !== '' && xemTatCa !== '1') {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        field: 'xemTatCa',
+        message: 'xemTatCa chỉ nhận giá trị 1',
+      });
+    }
     return this.customers.search(q, me, pageOf({ limit, offset }), {
       forNewPolicy: forNewPolicy === 'true',
+      xemTatCa: xemTatCa === '1',
     });
   }
 
@@ -239,5 +249,16 @@ export class CustomersController {
   @Delete(':id')
   remove(@CurrentUser() me: AuthUser, @Param('id') id: string) {
     return this.customers.ngungHopTac(id, me);
+  }
+
+  /**
+   * KHÔI PHỤC một khách đã xoá (`0311`) — chiều ngược của `remove`, cùng người được bấm: chỉ TDV
+   * phụ trách (`@Roles('TDV')` + `assertChinhTdv` trong service).
+   */
+  @Roles('TDV')
+  @Post(':id/khoi-phuc')
+  @HttpCode(200)
+  khoiPhuc(@CurrentUser() me: AuthUser, @Param('id') id: string) {
+    return this.customers.khoiPhuc(id, me);
   }
 }

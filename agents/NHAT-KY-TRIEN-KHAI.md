@@ -23354,3 +23354,78 @@ trang hồ sơ, hộp đóng.
 `make test` đầy đủ chạy hai lượt (sau sửa mã, và sau lượt QA): **4160/4160 xanh** ở cả hai.
 
 **4160/4160 xanh.**
+
+## P359 — `0311`: ẩn khách hàng đã xoá · ô *Xem tất cả* trên danh sách khách hàng · khôi phục khách hàng · mã số thuế không giải phóng khi xoá
+
+Mockup duyệt 23/11: https://claude.ai/artifact/KyRNkAMvWADzLWtmgjc46p. Bốn điểm hỏi trước khi làm, khách hàng chốt: chỉ
+**TDV phụ trách** khôi phục · **CSBH cũ giữ *Hết hiệu lực*** · hộp xoá **nói rõ** xoá hẳn hay khôi phục được · và —
+câu trả lời không nằm trong các phương án tôi đưa — **xoá khách KHÔNG giải phóng mã số thuế** (*"cùng MST là cùng một
+pháp nhân"*). Cùng duyệt: nhãn *Đã xoá* xám, ô nhớ theo trình duyệt, câu báo trùng MST nêu tên TDV phụ trách.
+
+**Luật ẩn ở MÁY CHỦ** (`customers.service#search`), không ở giao diện: danh sách đọc phân trang máy chủ, lọc tại chỗ thì
+trang 2 sai. Mặc định ẩn `NGUNG_HOP_TAC`; `xemTatCa=1` (chỉ nhận `1`, khác thì 400 — một giá trị lạ lặng lẽ coi như tắt
+là ô tích mà không ăn) đưa họ về. `forNewPolicy` **thắng** `xemTatCa` — ô chọn lập hồ sơ luôn ẩn. Đảo vế *"danh sách
+thường VẪN hiện họ"* của `0034`; lý do cũ (*hồ sơ cũ phải tra lại được*) vẫn đúng, nên họ không biến khỏi mọi màn hình.
+
+**`soAn` là một câu đếm RIÊNG**, không gắn `count(*) OVER()` vào câu chính: trang rỗng thì không có dòng nào mang con số
+về — mà trang rỗng (*từ khoá chỉ khớp khách đã xoá*) lại đúng là lúc màn hình cần nó nhất, để ô trống thôi nói *"không
+tìm thấy"* (sai: khách vẫn có, chỉ đang ẩn) và bày nút *Bật Xem tất cả*. Cùng phạm vi và cùng từ khoá với câu chính (khối
+SQL `PHAM_VI_VA_TU_KHOA` dùng chung). `useTrangMay` thêm `phanHoi` để màn hình đọc được trường riêng của một endpoint.
+
+**Khôi phục** (`POST /customers/:id/khoi-phuc`, `@Roles('TDV')` + `assertChinhTdv`): `NGUNG_HOP_TAC → DANG_HOP_TAC`,
+`retired_at = NULL`, một `customer.changed` hành động `RESTORED` (Nhật ký đọc `payload.action`). **Không đụng hồ sơ nào**
+— *Hết hiệu lực* là trạng thái kết thúc; cho sống lại là CSBH có hiệu lực mà không ai duyệt lần hai. Lượt ghi chốt
+`AND status = 'NGUNG_HOP_TAC'` → `409 CUSTOMER_NOT_RETIRED` khi hai lượt chen nhau, không ghi sự kiện thứ hai. DTO thêm
+`retiredAt` cho dải ghi chú *"đã xoá ngày…"*.
+
+**Mã số thuế** (migration `0141`): `uq_customer_id_number` thôi là chỉ mục phần `status <> 'NGUNG_HOP_TAC'` — phủ MỌI
+dòng. Đảo vế *"khách đã ngừng không giữ chỗ MST"* của `0175` (lý do của nó — *cấm lập lại một khách quay lại* — chết khi
+có khôi phục: khách quay lại thì khôi phục đúng dòng cũ). Khách bị xoá HẲN vẫn trả lại MST, vì dòng biến mất.
+`findByIdNumber` bỏ lọc trạng thái (CÙNG phạm vi với chỉ mục, như `0175` đòi). Trùng với khách đã xoá → mã RIÊNG
+`CUSTOMER_ID_NUMBER_RETIRED` + `khachHang.{daXoa, tdvUserId, tdvTen}`; giao diện (`CauTrungMst`) cho TDV phụ trách một
+liên kết *Mở khách hàng ấy để khôi phục*, người khác thì tên người phụ trách. Tên tra qua `identity` CHỈ khi đã xoá; tra
+hỏng thì bỏ tên chứ không chặn lượt kiểm. **Khôi phục vì thế không bao giờ va MST** — không ai lập được khách trùng trong
+lúc khách bị xoá; mã khách cũng thế (`uq_customer_code_norm` phủ mọi dòng từ `0006`). Migration **DỪNG** nếu còn trùng,
+in *"0999… (ZZQA-A — đã xoá, ZZQA-B)"* — đã thử bằng tay trong một transaction ROLLBACK trên CSDL kiểm (dữ liệu kiểm và
+demo không có ca trùng; migration áp sạch). Hệ đang chạy từng xoá khách rồi lập lại cùng MST thì sẽ dừng ở đây.
+
+**Bẫy đo được**: `tests/web/loi.test.tsx` tìm mã lỗi của máy chủ bằng khuôn `code: '…'`. Bản đầu viết `code: k.daXoa ?
+'…RETIRED' : '…DUPLICATE'` — và ca ấy báo **cả hai mã** *"không còn ở máy chủ"*, kể cả mã `DUPLICATE` có từ `0175`.
+Tách hai lệnh `throw`, chú thích tại chỗ.
+
+**Bộ nạp demo — lần thứ tư suýt bỏ quên.** Bản đầu xoá hai khách sẵn có của tdv01 và in *"0 khách hàng đã xoá"*: MỌI khách
+của tdv01 đang giữ một hồ sơ dở (luật một hồ sơ đang xử lý mỗi khách, `0220`), nên không khách nào xoá được. Giờ lập riêng
+`KH-0039`/`KH-0040`, mỗi khách đi đường thật: lập hồ sơ → gửi → TBP trả lại → TDV xoá hồ sơ (`DA_XOA`, nằm lại) → TDV
+xoá khách (giữ lại vì đã có hồ sơ). Cái mất: hồ sơ của hai khách ấy là `DA_XOA` chứ không `HET_HIEU_LUC`, nên hộp khôi
+phục trên demo không có danh sách CSBH vẫn hết hiệu lực (ca giao diện phủ nhánh ấy bằng máy chủ giả).
+
+**Giao diện** (`KhachHang.tsx`, `SuaKhachHang.tsx`): ô *Xem tất cả* dùng lại lớp của `0310` (`.hang-dem`, `.xem-tat-ca`);
+thẻ khách đã xoá nền lùi một bậc + nhãn `nhan-ket-thuc`; nhãn ở trang chi tiết đổi từ `nhan-canh-bao` sang xám (lẽ của
+`0188`); dải `.dai-khach-da-xoa` (biến thể `.xanh` sau khôi phục); hộp xoá thêm `.hop-canh-bao.nguy` + nút *Xoá hẳn* cho
+khách chưa có hồ sơ, đoạn *"Khôi phục được về sau"* cho khách đã có. `Truong.loi` nới `string` → `ReactNode` để câu báo
+mang liên kết. **Ô nhớ theo `localStorage`**, mọi lượt đọc/ghi bọc `try` (có ca ném `SecurityError`).
+
+**Lệch có sẵn thấy lúc QA, KHÔNG sửa**: trang khách đã xoá vẫn có nút *Sửa*, và hai ô trống (*"Bấm Thêm thông tin giao
+hàng để khai…"*, *"Trình dược viên phụ trách lập hồ sơ mới…"*) nói những việc không làm được với khách đã xoá. Danh sách
+sắp theo tên nên khách đã xoá nằm lẫn theo vần — tích ô xong có thể phải sang trang sau mới thấy họ.
+
+**Phá lại 14 lượt, 14 đỏ đúng tầng**: danh sách thường không ẩn (3) · không đếm `soAn` (2) · `xemTatCa` thắng
+`forNewPolicy` (1) · khôi phục bỏ chốt trạng thái (1 — ca thay `db.one` để chen khe đọc/ghi) · khôi phục bỏ
+`assertChinhTdv` (1) · MST lại bỏ qua khách đã xoá (3) · dùng mã `DUPLICATE` cho khách đã xoá (2) · giao diện không đọc
+`soAn` (2) · không nhớ ô (1) · nút *Khôi phục* không kiểm đúng TDV (1) · liên kết khôi phục cho cả TDV khác (2) · hộp xoá
+không nói *Xoá hẳn* (1) · thẻ không nhãn (1) · **chỉ mục CSDL dựng lại kiểu phần** (1 — ca chèn thẳng bằng SQL, đi vòng
+service). Hai ca cũ ĐẢO: `0175` *"khách đã ngừng KHÔNG giữ chỗ MST"* và `0034` *"VẪN trong danh sách thường"*. Ca
+`nang-cap-giao-hang` thêm `0141` vào danh sách migration của lượt `cap-nhat` kế tiếp (`VERSION` chưa nâng).
+
+**QA trên demo thật** (`make demo-mau`, Chrome không giao diện + CDP, 1440/768/390, không khổ nào cuộn ngang): tdv01
+*"33 khách hàng · đang ẩn 2 khách hàng đã xoá"*; tích → 35, ghi `localStorage`; tìm *"Hồng Phúc"* khi chưa tích → ô trống
+*"Có 1 khách hàng đã xoá khớp"*; trang `KH-0039` dải *"đã xoá ngày 23/11/2026"*; Khôi phục → dải xanh, nút *Lập hồ sơ
+CSBH · Sửa · Xoá*; xoá lại → hộp *"Khôi phục được về sau"*; khách thử chưa có hồ sơ → *"Không khôi phục được"* + *Xoá hẳn*;
+lập khách gõ MST của `KH-0039` → câu báo có liên kết `/khach-hang/<id>`. Trang *Hướng dẫn* của TDV: bước *Xoá khách
+hàng* + *Khôi phục khách hàng đã xoá* với hai ảnh mới, ảnh danh sách chụp lại; năm vai trò kia thêm một câu về ô.
+
+`make test` đầy đủ hai lượt. Lượt đầu 4 đỏ, đều do chính lượt này: `loi.test` (bẫy ba ngôi ở trên), `huong-dan.test` (hai
+ảnh chưa chụp), `nang-cap-giao-hang` (thêm `0141`), `tai-lieu` (số migration). Lượt hai sau QA: 4195/4196, ca đỏ là
+`tai-lieu` — còn một chỗ `**91** migration` có dấu đậm mà phép thay lần đầu không khớp; sửa rồi chạy lại riêng tệp ấy: 4/4.
+
+**4196/4196 xanh.**

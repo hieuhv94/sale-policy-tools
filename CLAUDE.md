@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 91 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 92 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -113,6 +113,13 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 `lib/binh-luan.ts`; `di()` hỏi lại khi rời trang còn chữ — `dangKyChanRoi`), 3289/3289 xanh. **P301 XONG** (bình luận mẫu ở `make demo-mau`; QA 36 ảnh thật qua
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
+
+**XONG — KHÁCH HÀNG ĐÃ XOÁ · KHÔI PHỤC** (P359, `0311`, migration `0141`): danh sách khách hàng mặc định **ẩn**
+khách đã xoá — luật ở MÁY CHỦ (`customers.service#search`, `xemTatCa=1`, `soAn` là câu đếm RIÊNG để trang rỗng vẫn nói ra
+số bị ẩn); ô *Xem tất cả* nhớ theo `localStorage`. **Khôi phục** (`POST /customers/:id/khoi-phuc`) chỉ TDV phụ trách,
+KHÔNG đụng hồ sơ (CSBH cũ giữ *Hết hiệu lực*). **Mã số thuế duy nhất trên MỌI khách, kể cả đã xoá** — đảo `0175`; trùng
+khách đã xoá → `CUSTOMER_ID_NUMBER_RETIRED` + tên TDV phụ trách. Bộ nạp demo lập riêng `KH-0039`/`KH-0040` đã xoá. Mockup
+https://claude.ai/artifact/KyRNkAMvWADzLWtmgjc46p. **4196/4196 xanh.**
 
 **XONG — XOÁ HỒ SƠ QUÁ HẠN · Ô *XEM TẤT CẢ*** (P358, `0310`; `P357`/`0309` để dành cho lượt làm tròn): TDV phụ trách
 xoá được hồ sơ *Quá hạn duyệt* ngay (`XOA_DUOC`; lượt ghi chốt `AND status = $2` vì `sla-worker` là người ghi thứ hai →

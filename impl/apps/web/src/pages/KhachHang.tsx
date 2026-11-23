@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { layJson } from '../lib/api.js';
-import { tien } from '../lib/format.js';
+import { ngay, tien } from '../lib/format.js';
 import { Lien, useDuong } from '../lib/router.js';
 import { BaoLoi, DangTai, Nhan, OTimKiem, Trong } from '../components/Chung.js';
 import { PhanTrang } from '../components/PhanTrang.js';
@@ -17,6 +17,7 @@ import {
   BieuMauKhachHang,
   DoiTdvPhuTrach,
   type KhachHangDayDu,
+  HopThoaiKhoiPhuc,
   HopThoaiNgungHopTac,
 } from '../components/SuaKhachHang.js';
 import { usePhien } from '../lib/auth.js';
@@ -39,13 +40,51 @@ type KhachHangDto = {
   phone: string | null;
   /** Câu chữ điều khoản thanh toán, máy chủ dựng sẵn (`0138`). */
   debt: string;
+  /** `DANG_HOP_TAC` | `NGUNG_HOP_TAC` — cái sau hiện trên màn hình là *Đã xoá* (`0034`). */
+  status: string;
 };
+
+/**
+ * Ô *Xem tất cả* của danh sách khách hàng NHỚ THEO TRÌNH DUYỆT (`0311`) — trang này không có bộ lọc
+ * lưu theo phiên như danh sách hồ sơ (`0310`). `localStorage` có thể ném (cửa sổ riêng tư, chặn dữ
+ * liệu trang), nên mọi lượt đọc/ghi bọc `try` và hỏng thì coi như chưa tích.
+ */
+export const KHOA_XEM_TAT_CA_KHACH = 'csbh:khach-hang-xem-tat-ca';
+const docXemTatCa = (): boolean => {
+  try {
+    return localStorage.getItem(KHOA_XEM_TAT_CA_KHACH) === '1';
+  } catch {
+    return false;
+  }
+};
+const ghiXemTatCa = (bat: boolean): void => {
+  try {
+    if (bat) localStorage.setItem(KHOA_XEM_TAT_CA_KHACH, '1');
+    else localStorage.removeItem(KHOA_XEM_TAT_CA_KHACH);
+  } catch {
+    /* không nhớ được thì thôi — ô vẫn chạy trong phiên này */
+  }
+};
+
+/** Đường danh sách: từ khoá và cờ `xemTatCa` đều do MÁY CHỦ xử (`0311`). */
+export function duongDanhSachKhach(tim: string, xemTatCa: boolean): string {
+  const q = new URLSearchParams();
+  if (tim) q.set('q', tim);
+  if (xemTatCa) q.set('xemTatCa', '1');
+  const s = q.toString();
+  return s ? `/customers?${s}` : '/customers';
+}
 
 export function DanhSachKhachHang() {
   const { nguoiDung } = usePhien();
   const { di } = useDuong();
   const [moLap, datMoLap] = useState(false);
   const [tim, datTim] = useState('');
+  const [tatCa, datTatCaTho] = useState(docXemTatCa);
+  const datTatCa = (bat: boolean) => {
+    ghiXemTatCa(bat);
+    datTatCaTho(bat);
+  };
   // Tìm kiếm chạy Ở MÁY CHỦ (`?q=`), nên phân trang cũng phải ở máy chủ: cắt
   // tại chỗ thì trang 2 của một từ khoá không tồn tại.
   const {
@@ -55,7 +94,10 @@ export function DanhSachKhachHang() {
     trang,
     soTrang,
     doiTrang,
-  } = useTrangMay<KhachHangDto>(tim ? `/customers?q=${encodeURIComponent(tim)}` : '/customers');
+    phanHoi,
+  } = useTrangMay<KhachHangDto>(duongDanhSachKhach(tim, tatCa));
+  // Số khách đã xoá đang bị ẩn — máy chủ đếm cùng phạm vi và cùng từ khoá (`0311`).
+  const soAn = !tatCa && typeof phanHoi?.['soAn'] === 'number' ? (phanHoi['soAn'] as number) : 0;
 
   return (
     <section className="trang">
@@ -74,9 +116,49 @@ export function DanhSachKhachHang() {
         doi={datTim}
       />
 
+      {/*
+        Ô XEM TẤT CẢ (`0311`, mockup duyệt 23/11/2026) — cùng hình với danh sách hồ sơ (`0310`): dòng
+        đếm nói ra số đang ẩn, ô tích kèm câu chú thích đổi theo trạng thái.
+      */}
+      <div className="hang-dem">
+        <p className="mo-ta-trang" aria-live="polite">
+          {ds === null ? 'Đang tải…' : `${tong} khách hàng`}
+          {soAn > 0 && <span className="mo-ta-an"> · đang ẩn {soAn} khách hàng đã xoá</span>}
+        </p>
+        <div className={tatCa ? 'xem-tat-ca bat' : 'xem-tat-ca'}>
+          <label htmlFor="xem-tat-ca-khach">
+            <input
+              id="xem-tat-ca-khach"
+              type="checkbox"
+              checked={tatCa}
+              aria-describedby="xem-tat-ca-khach-chu-thich"
+              onChange={(e) => datTatCa(e.target.checked)}
+            />
+            Xem tất cả
+          </label>
+          <span id="xem-tat-ca-khach-chu-thich" className="chu-thich-xem">
+            {tatCa ? 'Đang hiện cả khách hàng đã xoá' : 'Bật để hiện cả khách hàng đã xoá'}
+          </span>
+        </div>
+      </div>
+
       {loi !== null && <BaoLoi loi={loi} />}
       {ds === null && loi === null && <DangTai />}
-      {ds?.length === 0 && (
+      {/*
+        DANH SÁCH RỖNG MÀ CÓ KHÁCH ĐANG ẨN thì câu *"không tìm thấy"* nói sai: khách vẫn có, chỉ đang
+        bị ẩn. Nói ra, kèm nút bật đúng ô phía trên.
+      */}
+      {ds?.length === 0 && soAn > 0 && (
+        <Trong
+          tieuDe="Không có khách hàng đang hợp tác nào khớp"
+          moTa={`Có ${soAn} khách hàng đã xoá khớp. Bật Xem tất cả để thấy và khôi phục nếu cần.`}
+        >
+          <button type="button" className="nut" onClick={() => datTatCa(true)}>
+            Bật Xem tất cả
+          </button>
+        </Trong>
+      )}
+      {ds?.length === 0 && soAn === 0 && (
         <Trong tieuDe="Không tìm thấy khách hàng nào" moTa="Thử bớt từ khoá hoặc gõ mã số thuế." />
       )}
 
@@ -84,7 +166,7 @@ export function DanhSachKhachHang() {
         <>
         <ul className="danh-sach-the">
           {ds.map((k) => (
-            <li key={k.id}>
+            <li key={k.id} className={k.status === 'NGUNG_HOP_TAC' ? 'khach-da-xoa' : undefined}>
               <Lien den={`/khach-hang/${k.id}`} className="the-lien">
                 {/* Loại khách hàng đứng cạnh mã: nó quyết định ngưỡng chiết
                     khấu, nên người lập hồ sơ cần thấy nó TRƯỚC khi mở khách
@@ -93,6 +175,8 @@ export function DanhSachKhachHang() {
                   {k.code} · {nhanLoaiKhach(k.customerType)}
                 </span>
                 <strong>{k.name}</strong>
+                {/* `0311` — chỉ thấy được khi đã tích Xem tất cả; xám như nhãn *Đã xoá* của hồ sơ. */}
+                {k.status === 'NGUNG_HOP_TAC' && <span className="nhan nhan-ket-thuc">Đã xoá</span>}
                 {/*
                   ĐỊA CHỈ ĐẦU cộng một con số, không phải cả danh sách (`0154`).
 
@@ -147,7 +231,9 @@ export function ChiTietKhachHang({ id }: { id: string }) {
   /** Lỗi của riêng khối *CSBH đang áp dụng* — không dỡ cả màn hình khách hàng. */
   const [loiHoSo, datLoiHoSo] = useState<unknown>(null);
   const [loi, datLoi] = useState<unknown>(null);
-  const [mo, datMo] = useState<'sua' | 'tdv' | 'ngung' | null>(null);
+  const [mo, datMo] = useState<'sua' | 'tdv' | 'ngung' | 'khoi-phuc' | null>(null);
+  /** `0311` — dải *Đã khôi phục* ngay sau lượt bấm; mất khi rời trang. */
+  const [vuaKhoiPhuc, datVuaKhoiPhuc] = useState(false);
   const [lan, datLan] = useState(0);
 
   /*
@@ -201,12 +287,26 @@ export function ChiTietKhachHang({ id }: { id: string }) {
             {kh.status === 'NGUNG_HOP_TAC' && (
               <>
                 {' · '}
-                <span className="nhan nhan-canh-bao">Đã xoá</span>
+                {/* Xám như ở danh sách và như nhãn *Đã xoá* của hồ sơ (`0311`) — tới đó là màu cảnh
+                    báo, mà xoá một khách là việc bình thường, không phải sự cố (lẽ của `0188`). */}
+                <span className="nhan nhan-ket-thuc">Đã xoá</span>
               </>
             )}
           </p>
         </div>
         <div className="nhom-nut nhom-nut-gon">
+          {/*
+            KHÔI PHỤC (`0311`) — cùng hai vế với nút *Xoá* (vai trò `xoaKhachHang` + đúng TDV phụ
+            trách), và chỉ ở khách ĐÃ xoá. Đứng đầu hàng nút: với một khách đã xoá đó là việc duy
+            nhất còn làm được.
+          */}
+          {can(nguoiDung?.role, 'xoaKhachHang') &&
+            nguoiDung?.id === kh.tdvUserId &&
+            kh.status === 'NGUNG_HOP_TAC' && (
+              <button type="button" className="nut nut-chinh" onClick={() => datMo('khoi-phuc')}>
+                Khôi phục
+              </button>
+            )}
           {/*
             LẬP HỒ SƠ NGAY TỪ ĐÂY (`0083`) — đi thẳng, không phải tìm lại khách.
 
@@ -251,6 +351,32 @@ export function ChiTietKhachHang({ id }: { id: string }) {
           )}
         </div>
       </div>
+
+      {/*
+        DẢI GHI CHÚ KHÁCH ĐÃ XOÁ (`0311`) — nói ra hệ quả trước khi người đọc phải tự đoán vì sao không
+        có nút *Lập hồ sơ CSBH*. Câu cuối chỉ nói tới *Khôi phục* với người BẤM ĐƯỢC nút ấy; người khác
+        được biết ai bấm được.
+      */}
+      {kh.status === 'NGUNG_HOP_TAC' && (
+        <div className="dai-khach-da-xoa" role="note">
+          <p>
+            Khách hàng <strong>đã xoá{kh.retiredAt ? ` ngày ${ngay(kh.retiredAt)}` : ''}</strong>. Không
+            lập được CSBH mới cho khách này, và khách không hiện trong danh sách trừ khi bật{' '}
+            <strong>Xem tất cả</strong>.{' '}
+            {can(nguoiDung?.role, 'xoaKhachHang') && nguoiDung?.id === kh.tdvUserId
+              ? <>Bấm <strong>Khôi phục</strong> nếu hợp tác lại.</>
+              : 'Chỉ Trình dược viên phụ trách khôi phục được khách này.'}
+          </p>
+        </div>
+      )}
+      {vuaKhoiPhuc && kh.status !== 'NGUNG_HOP_TAC' && (
+        <div className="dai-khach-da-xoa xanh" role="status">
+          <p>
+            <strong>Đã khôi phục khách hàng.</strong> Khách chưa có CSBH đang hiệu lực — bấm{' '}
+            <strong>Lập hồ sơ CSBH</strong> để lập hồ sơ mới.
+          </p>
+        </div>
+      )}
 
       {/*
         THỨ TỰ VÀ TẬP Ô — khách hàng chốt 29/08 (`0153`).
@@ -435,6 +561,18 @@ export function ChiTietKhachHang({ id }: { id: string }) {
           dong={() => datMo(null)}
           xong={() => {
             datMo(null);
+            datVuaKhoiPhuc(false);
+            taiLai();
+          }}
+        />
+      )}
+      {mo === 'khoi-phuc' && (
+        <HopThoaiKhoiPhuc
+          kh={kh}
+          dong={() => datMo(null)}
+          xong={() => {
+            datMo(null);
+            datVuaKhoiPhuc(true);
             taiLai();
           }}
         />

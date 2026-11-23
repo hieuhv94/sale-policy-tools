@@ -62,6 +62,11 @@ export type TrangMay<T> = {
   soTrang: number;
   doiTrang: (n: number) => void;
   taiLai: () => void;
+  /**
+   * Nguyên văn phản hồi gần nhất, cho trường RIÊNG của một endpoint ngoài `items`/`total` — ví dụ
+   * `soAn` của danh sách khách hàng (`0311`). `null` khi chưa tải xong.
+   */
+  phanHoi: (PhanHoi<T> & Record<string, unknown>) | null;
 };
 
 /** Máy chủ trả về dạng này ở mọi endpoint danh sách (`paged()` của http-kit). */
@@ -113,5 +118,14 @@ export function useTrangMay<T>(duongCoSo: string | null, moiTrang = MOI_TRANG): 
     if (du !== null && du.items.length === 0 && trang > 1) datTrang(soTrang);
   }, [du, trang, soTrang]);
 
-  return { muc: du?.items ?? null, tong, loi, trang, soTrang, doiTrang: datTrang, taiLai };
+  return {
+    muc: du?.items ?? null,
+    tong,
+    loi,
+    trang,
+    soTrang,
+    doiTrang: datTrang,
+    taiLai,
+    phanHoi: du as (PhanHoi<T> & Record<string, unknown>) | null,
+  };
 }

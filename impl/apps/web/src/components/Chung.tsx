@@ -289,7 +289,8 @@ export function Truong({
    * là chỗ sai tiền theo bội số của một nghìn.
    */
   donVi?: string | undefined;
-  loi?: string | undefined;
+  /** Câu lỗi dưới ô. `ReactNode` từ `0311`: câu báo trùng mã số thuế mang một LIÊN KẾT mở khách đã xoá. */
+  loi?: ReactNode;
   children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => ReactNode;
   id: string;
 }) {

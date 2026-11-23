@@ -10,6 +10,7 @@ import { Db } from '../infra/db.js';
 import { ScopeClient } from '../infra/scope.client.js';
 import { PolicyClient } from '../infra/policy.client.js';
 import { DocumentClient } from '../infra/document.client.js';
+import { IdentityClient } from '../infra/identity.client.js';
 import { cauNo, loiDieuKhoan, type DieuKhoanNo } from './dieu-khoan.js';
 import { chuanTinhThanh } from './tinh-thanh.js';
 
@@ -129,6 +130,7 @@ export class CustomersService {
     private readonly scope: ScopeClient,
     private readonly policies: PolicyClient,
     private readonly documents: DocumentClient,
+    private readonly identity: IdentityClient,
   ) {}
 
   /**
@@ -203,24 +205,70 @@ export class CustomersService {
   }
 
   /**
-   * MÃ SỐ THUẾ DUY NHẤT giữa các khách ĐANG hợp tác (`0175`, chốt 05/09).
+   * MÃ SỐ THUẾ DUY NHẤT trên MỌI khách hàng, kể cả khách đã xoá (`0175`, nới ở `0311`).
    *
    * Kiểm ở đây **và** ở chỉ mục `uq_customer_id_number`. Hai chỗ, và cả hai đều
    * cần: chỉ mục là chốt thật — nó đúng cả khi hai lượt lập chạy song song —
    * còn phép kiểm này là chỗ duy nhất trả được một câu tiếng Việt nói ra khách
    * hàng nào đang giữ mã ấy. Bắt `23505` rồi đoán ngược lại là đoán, vì dòng
    * khách hàng còn một chỉ mục duy nhất nữa: mã khách hàng.
+   *
+   * Khách giữ mã đã xoá thì câu nói ra điều đó (`daXoa`) và ai phụ trách họ (`tdvUserId` · `tdvTen`):
+   * việc phải làm là KHÔI PHỤC khách ấy, không phải lập khách mới — và chỉ người phụ trách khôi phục
+   * được, nên người vừa bị chặn cần biết hỏi ai.
    */
   private async assertMstChuaDung(idNumber: string | undefined, tru?: string): Promise<void> {
     if (idNumber === undefined) return;
-    const trung = await this.findByIdNumber(idNumber, tru);
-    if (trung.length === 0) return;
+    const k = await this.khachGiuMst(idNumber, tru);
+    if (!k) return;
+    /*
+     * HAI lệnh `throw`, mỗi lệnh một mã VIẾT THẲNG — không gộp bằng biểu thức ba ngôi: `tests/web/loi.test.tsx`
+     * tìm mã lỗi của máy chủ bằng khuôn `code: '…'`, và một `code: a ? 'X' : 'Y'` làm nó mù cả hai mã (đo được
+     * ở lượt chạy đầu của `0311`).
+     */
+    if (k.daXoa) {
+      throw new ConflictException({
+        code: 'CUSTOMER_ID_NUMBER_RETIRED',
+        message:
+          `Mã số thuế này thuộc khách hàng đã xoá ${k.code} — ${k.name}` +
+          (k.tdvTen ? `, do ${k.tdvTen} phụ trách` : '') +
+          '. Khôi phục khách hàng ấy thay vì lập mới.',
+        field: 'idNumber',
+        khachHang: k,
+      });
+    }
     throw new ConflictException({
       code: 'CUSTOMER_ID_NUMBER_DUPLICATE',
-      message: `Mã số thuế này đã thuộc về khách hàng ${trung[0]!.code} — ${trung[0]!.name}.`,
+      message: `Mã số thuế này đã thuộc về khách hàng ${k.code} — ${k.name}.`,
       field: 'idNumber',
-      khachHang: trung[0],
+      khachHang: k,
     });
+  }
+
+  /** Khách đang giữ mã số thuế (trừ `tru`), kèm cờ đã xoá và tên TDV phụ trách khi đã xoá. */
+  private async khachGiuMst(idNumber: string, tru?: string) {
+    const [k] = await this.findByIdNumber(idNumber, tru);
+    if (!k) return null;
+    const daXoa = k.status === 'NGUNG_HOP_TAC';
+    /*
+     * Tên chỉ tra khi ĐÃ XOÁ — câu báo cho khách đang hợp tác không cần nó. Tra hỏng thì bỏ tên chứ
+     * không ném: thiếu một cái tên trong câu báo trùng tốt hơn chặn cả lượt kiểm vì identity chậm.
+     */
+    let tdvTen: string | undefined;
+    if (daXoa) {
+      tdvTen = await this.identity
+        .ten([k.tdv_user_id])
+        .then((m) => m[k.tdv_user_id])
+        .catch(() => undefined);
+    }
+    return {
+      id: k.id,
+      code: k.code,
+      name: k.name,
+      daXoa,
+      tdvUserId: k.tdv_user_id,
+      ...(tdvTen ? { tdvTen } : {}),
+    };
   }
 
   /** Luật ở `dieu-khoan.ts`, cạnh chính bảng từ vựng nó kiểm (`0138`). */
@@ -344,30 +392,37 @@ export class CustomersService {
     q: string | undefined,
     me: AuthUser,
     page: Page,
-    opts: { forNewPolicy?: boolean | undefined } = {},
+    opts: { forNewPolicy?: boolean | undefined; xemTatCa?: boolean | undefined } = {},
   ) {
     const ids = await this.scope.userIdsFor(me);
     const like = q ? `%${q}%` : null;
+    /*
+     * KHÁCH ĐÃ XOÁ ẨN MẶC ĐỊNH (`0311`, chốt 23/11/2026) — đảo vế "danh sách bình thường VẪN hiện
+     * họ" của `0034`. Lý do cũ (*hồ sơ cũ của họ phải tra lại được*) vẫn đúng, nên họ KHÔNG biến
+     * khỏi mọi màn hình: `xemTatCa` đưa họ về, và `soAn` nói ra có bao nhiêu khách đang bị ẩn — một
+     * danh sách lặng lẽ ngắn đi là danh sách nói dối.
+     *
+     * `forNewPolicy` (ô chọn lúc lập hồ sơ) thì LUÔN ẩn, kể cả có `xemTatCa`: khách đã xoá không
+     * lập CSBH được, và bày một lựa chọn rồi từ chối là bắt người dùng đoán vì sao.
+     */
+    const anDaXoa = opts.forNewPolicy === true || opts.xemTatCa !== true;
     // Chuỗi ghép giống hệt biểu thức của index GIN trigram ix_customer_search —
     // lệch một ký tự là Postgres không dùng index và quay về quét toàn bảng.
-    const rows = await this.db.q<Row & { total_count: string }>(
-      // Hai nguồn quyền xem, gộp bằng `OR` (`0031`): khách mình phụ trách, và
-      // khách của những CSBH mình đã xử lý. `$3` là cờ "Quản trị thấy tất cả" —
-      // đưa vào câu lệnh thay vì dựng hai câu, để chỉ có một hình dạng truy vấn
-      // phải đọc và phải tối ưu.
-      `SELECT *, count(*) OVER() AS total_count FROM cus.customer c
-        WHERE ($5::boolean
+    const PHAM_VI_VA_TU_KHOA = `($4::boolean
                OR c.tdv_user_id = ANY($1::uuid[])
                OR EXISTS (SELECT 1 FROM cus.customer_access a
                            WHERE a.customer_id = c.id AND a.user_id = ANY($1::uuid[])))
           AND ($2::text IS NULL
                OR (name || ' ' || registered_address || ' ' || coalesce(id_number, ''))
-                  ILIKE $2)
-          -- forNewPolicy giấu khách đã ngừng hợp tác khỏi ô chọn lúc lập hồ sơ.
-          -- Danh sách khách hàng bình thường VẪN hiện họ: hồ sơ cũ của họ phải
-          -- tra lại được, và một khách biến mất hẳn khỏi mọi màn hình là một
-          -- khách không ai đối chiếu được nữa (0034).
-          AND (NOT $6::boolean OR c.status = 'DANG_HOP_TAC')
+                  ILIKE $2)`;
+    const rows = await this.db.q<Row & { total_count: string }>(
+      // Hai nguồn quyền xem, gộp bằng `OR` (`0031`): khách mình phụ trách, và
+      // khách của những CSBH mình đã xử lý. `$4` là cờ "Quản trị thấy tất cả" —
+      // đưa vào câu lệnh thay vì dựng hai câu, để chỉ có một hình dạng truy vấn
+      // phải đọc và phải tối ưu.
+      `SELECT *, count(*) OVER() AS total_count FROM cus.customer c
+        WHERE ${PHAM_VI_VA_TU_KHOA}
+          AND (NOT $3::boolean OR c.status = 'DANG_HOP_TAC')
         -- Cột id là KHOÁ PHÁ HOÀ, không phải trang trí. Hai khách hàng trùng tên
         -- là chuyện thường (chuỗi nhà thuốc cùng thương hiệu), và khi khoá sắp
         -- xếp bị hoà thì Postgres được phép trả về theo thứ tự bất kỳ — hai lời
@@ -375,11 +430,25 @@ export class CustomersService {
         -- lặp lại một dòng của trang 1 và bỏ mất một dòng khác. Không có thông
         -- báo lỗi nào; người dùng chỉ thấy một khách hàng hiện hai lần.
         ORDER BY name, id
-        LIMIT $3 OFFSET $4`,
-      [ids, like, page.limit, page.offset, me.role === 'QUAN_TRI', opts.forNewPolicy === true],
+        LIMIT $5 OFFSET $6`,
+      [ids, like, anDaXoa, me.role === 'QUAN_TRI', page.limit, page.offset],
     );
+    /*
+     * SỐ KHÁCH ĐANG BỊ ẨN, cùng phạm vi và cùng từ khoá. Câu RIÊNG chứ không gắn vào câu trên: trang
+     * rỗng thì không có dòng nào mang con số ấy về — mà trang rỗng (*tìm ra mỗi khách đã xoá*) lại
+     * đúng là lúc màn hình cần nó nhất. Ô chọn lập hồ sơ không cần, nên không chạy.
+     */
+    let soAn = 0;
+    if (anDaXoa && opts.forNewPolicy !== true) {
+      const r = await this.db.one<{ n: string }>(
+        `SELECT count(*) AS n FROM cus.customer c
+          WHERE ${PHAM_VI_VA_TU_KHOA} AND c.status = 'NGUNG_HOP_TAC' AND $3::boolean`,
+        [ids, like, true, me.role === 'QUAN_TRI'],
+      );
+      soAn = Number(r?.n ?? 0);
+    }
     const out = paged(rows, page);
-    return { ...out, items: out.items.map((r) => toDto(r as unknown as Row)) };
+    return { ...out, soAn, items: out.items.map((r) => toDto(r as unknown as Row)) };
   }
 
   async update(
@@ -715,6 +784,59 @@ export class CustomersService {
   }
 
   /**
+   * KHÔI PHỤC một khách đã xoá (`0311`, chốt 23/11/2026) — `NGUNG_HOP_TAC` → `DANG_HOP_TAC`.
+   *
+   * CHỈ TDV phụ trách, cùng lý do với chiều xoá (`assertChinhTdv`): quan hệ với khách là quyết định
+   * của người phụ trách họ.
+   *
+   * KHÔNG đụng tới hồ sơ nào. CSBH đã chuyển *Hết hiệu lực* lúc xoá vẫn hết hiệu lực — đó là trạng
+   * thái kết thúc, và cho nó sống lại là một CSBH có hiệu lực mà không ai duyệt lần thứ hai. Khách
+   * khôi phục xong thì chưa có CSBH đang hiệu lực, nên đường lập hồ sơ cho họ là lập MỚI.
+   *
+   * KHÔNG có va chạm mã số thuế để xử: từ `0311` khách đã xoá vẫn GIỮ mã số thuế của mình (chỉ mục
+   * `uq_customer_id_number` phủ cả họ), nên trong lúc họ bị xoá không ai lập được khách trùng. Mã
+   * khách hàng cũng thế — `uq_customer_code_norm` phủ mọi dòng từ `0006`.
+   *
+   * Lượt ghi CHỐT `AND status = 'NGUNG_HOP_TAC'`: hai lượt bấm song song thì lượt sau không ghi
+   * thêm một dòng nhật ký thứ hai.
+   */
+  async khoiPhuc(id: string, me: AuthUser) {
+    const cur = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id]);
+    if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
+    this.assertChinhTdv(cur, me);
+    const chuaXoa = () =>
+      new ConflictException({
+        code: 'CUSTOMER_NOT_RETIRED',
+        message: 'Khách hàng này đang hợp tác, không có gì để khôi phục.',
+      });
+    if (cur.status !== 'NGUNG_HOP_TAC') throw chuaXoa();
+
+    return this.db.tx(async (c) => {
+      const r = await c.query<Row>(
+        `UPDATE cus.customer
+            SET status = 'DANG_HOP_TAC', retired_at = NULL, updated_at = now()
+          WHERE id = $1 AND status = 'NGUNG_HOP_TAC' RETURNING *`,
+        [id],
+      );
+      if (r.rowCount === 0) throw chuaXoa();
+      const sau = r.rows[0]!;
+      await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
+        'customer.changed',
+        JSON.stringify(kemNguCanh({
+          entity: 'customer',
+          id,
+          actorId: me.id,
+          action: 'RESTORED',
+          before: toDto(cur),
+          after: toDto(sau),
+          at: new Date().toISOString(),
+        })),
+      ]);
+      return toDto(sau);
+    });
+  }
+
+  /**
    * CHỈ TDV phụ trách khách hàng này (`0034`).
    *
    * Chặt hơn `assertInScope`: một Trưởng bộ phận hay Kế toán được giao một CSBH
@@ -873,17 +995,18 @@ export class CustomersService {
   // --- Trợ giúp -------------------------------------------------------------
 
   /**
-   * Khách ĐANG hợp tác đang giữ mã số thuế này, trừ `tru` ra (`0175`).
+   * Khách đang giữ mã số thuế này, trừ `tru` ra (`0175`).
    *
-   * Khách đã ngừng hợp tác KHÔNG tính, cùng phạm vi với chỉ mục
-   * `uq_customer_id_number`: hai chỗ trả lời khác nhau thì một trong hai luôn
-   * sai, và cái sai sẽ là cái nói *"lập được"* rồi để CSDL trả `23505`.
+   * TÍNH CẢ khách đã xoá từ `0311` (chốt 23/11: *"cùng mã số thuế là cùng một pháp nhân"*), cùng
+   * phạm vi với chỉ mục `uq_customer_id_number`: hai chỗ trả lời khác nhau thì một trong hai luôn
+   * sai, và cái sai sẽ là cái nói *"lập được"* rồi để CSDL trả `23505`. Khách bị xoá HẲN (chưa có
+   * hồ sơ nào) thì không còn dòng, nên mã số thuế của họ tự trả lại.
    */
   private async findByIdNumber(idNumber: string | undefined, tru?: string) {
     if (!idNumber) return [];
-    return this.db.q<{ id: string; code: string; name: string }>(
-      `SELECT id, code, name FROM cus.customer
-        WHERE id_number = $1 AND status <> 'NGUNG_HOP_TAC' AND ($2::uuid IS NULL OR id <> $2)`,
+    return this.db.q<{ id: string; code: string; name: string; status: string; tdv_user_id: string }>(
+      `SELECT id, code, name, status, tdv_user_id FROM cus.customer
+        WHERE id_number = $1 AND ($2::uuid IS NULL OR id <> $2)`,
       [idNumber, tru ?? null],
     );
   }
@@ -900,8 +1023,8 @@ export class CustomersService {
    * về ở `duplicateIdNumberWith` tới `0174`, nên không mở rộng thứ gì đang kín.
    */
   async kiemTraMst(mst: string, tru: string | undefined) {
-    const trung = await this.findByIdNumber(mst, tru);
-    return { trung: trung.length > 0, ...(trung[0] ? { khachHang: trung[0] } : {}) };
+    const k = await this.khachGiuMst(mst, tru);
+    return { trung: k !== null, ...(k ? { khachHang: k } : {}) };
   }
 
   /**
@@ -988,4 +1111,6 @@ const toDto = (r: Row) => ({
   nguoiPhuTrachMaHang: r.nguoi_phu_trach_ma_hang,
   coSoYTe: r.co_so_y_te,
   tdvUserId: r.tdv_user_id,
+  // `0311` — ngày xoá, cho dải ghi chú trên trang khách đã xoá. `null` khi đang hợp tác.
+  retiredAt: r.retired_at,
 });

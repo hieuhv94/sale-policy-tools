@@ -63,6 +63,8 @@ export type KhachHangDayDu = {
   tdvUserId: string | null;
   /** `DANG_HOP_TAC` | `NGUNG_HOP_TAC` (`0034`). */
   status: string;
+  /** Lúc xoá (`0311` — dải ghi chú trên trang khách đã xoá). `null` khi đang hợp tác; vắng ở máy chủ cũ. */
+  retiredAt?: string | null;
 };
 
 type Gia = {
@@ -199,7 +201,7 @@ export function BieuMauKhachHang({
    * có trong đó — và câu trả lời *"chưa ai dùng"* sẽ sai đúng ở chỗ nó phải
    * đúng nhất.
    */
-  const [trungMst, datTrungMst] = useState<{ code: string; name: string } | null>(null);
+  const [trungMst, datTrungMst] = useState<KhachGiuMst | null>(null);
 
   useEffect(() => {
     const mst = g.idNumber.trim();
@@ -219,7 +221,7 @@ export function BieuMauKhachHang({
      */
     let huy = false;
     const h = setTimeout(() => {
-      void layJson<{ trung: boolean; khachHang?: { code: string; name: string } }>(
+      void layJson<{ trung: boolean; khachHang?: KhachGiuMst }>(
         `/customers/kiem-tra-mst?mst=${encodeURIComponent(mst)}` +
           (khach ? `&tru=${khach.id}` : ''),
       )
@@ -614,11 +616,7 @@ export function BieuMauKhachHang({
           id="kh-mst"
           nhan="Mã số thuế"
           bắtBuộc
-          {...(trungMst
-            ? {
-                loi: `Mã số thuế này đã thuộc về khách hàng ${trungMst.code} — ${trungMst.name}.`,
-              }
-            : {})}
+          {...(trungMst ? { loi: <CauTrungMst k={trungMst} toiId={nguoiDung?.id} /> } : {})}
         >
           {(p) => (
             <input
@@ -847,15 +845,26 @@ export function HopThoaiNgungHopTac({
         </>
       ) : (
         <>
+          {/*
+            HAI KẾT CỤC NÓI RA TRƯỚC KHI BẤM (`0311`, mockup duyệt 23/11/2026): có KHÔI PHỤC rồi thì
+            *"xoá"* đọc ra là lấy lại được — nên khách bị xoá HẲN phải nói rõ là KHÔNG, và khách được
+            giữ lại phải nói rõ là CÓ.
+          */}
           {xem?.seXoaHan ? (
-            <p>
-              Khách hàng này <strong>chưa có hồ sơ CSBH nào</strong>, nên bản ghi sẽ bị{' '}
-              <strong>xoá hẳn</strong> — không lấy lại được.
-            </p>
+            <>
+              <p>
+                Khách hàng này <strong>chưa có hồ sơ CSBH nào</strong>, nên sẽ bị{' '}
+                <strong>xoá hẳn khỏi hệ thống</strong> cùng hồ sơ pháp lý và thông tin giao hàng.
+              </p>
+              <p className="hop-canh-bao nguy" role="note">
+                <strong className="hop-tieu-de">Không khôi phục được.</strong>
+                Muốn dùng lại thì phải lập khách hàng mới.
+              </p>
+            </>
           ) : (
             <p>
               Khách hàng đã có hồ sơ CSBH nên bản ghi <strong>được giữ lại để tra cứu</strong> hồ sơ
-              cũ — nhưng đánh dấu <strong>Đã xoá</strong>, biến khỏi ô chọn lúc lập hồ sơ và{' '}
+              cũ — nhưng đánh dấu <strong>Đã xoá</strong>, ẩn khỏi danh sách khách hàng và{' '}
               <strong>không lập CSBH mới được nữa</strong>.
             </p>
           )}
@@ -877,6 +886,12 @@ export function HopThoaiNgungHopTac({
               <DanhSachHoSoNgan ds={xem!.quaHan!} nhan="Hồ sơ quá hạn sẽ chuyển Đã xoá" />
             </>
           )}
+          {xem !== null && !xem.seXoaHan && (
+            <p className="giai-thich">
+              <strong>Khôi phục được</strong> về sau ở trang khách hàng, nhưng CSBH đã hết hiệu lực thì
+              không có hiệu lực lại — phải lập hồ sơ mới.
+            </p>
+          )}
         </>
       )}
 
@@ -889,7 +904,7 @@ export function HopThoaiNgungHopTac({
             disabled={dangGui || xem === null}
             onClick={gui}
           >
-            {dangGui ? 'Đang xử lý…' : 'Xoá'}
+            {dangGui ? 'Đang xử lý…' : xem?.seXoaHan ? 'Xoá hẳn' : 'Xoá'}
           </button>
         )}
         <button type="button" className="nut nut-nhe" onClick={dong}>
@@ -897,6 +912,122 @@ export function HopThoaiNgungHopTac({
         </button>
       </div>
     </HopThoai>
+  );
+}
+
+/**
+ * KHÔI PHỤC một khách đã xoá (`0311`, mockup duyệt 23/11/2026) — chỉ TDV phụ trách thấy nút.
+ *
+ * Hộp nói ra điều DỄ HIỂU NHẦM nhất: CSBH đã hết hiệu lực lúc xoá thì KHÔNG có hiệu lực lại. Danh sách
+ * hồ sơ ấy lấy từ chính đường danh sách hồ sơ (`status=HET_HIEU_LUC` là lọc ĐÍCH DANH nên `0310` không
+ * ẩn nó), mỗi mã là liên kết như hộp *Xoá khách hàng*. Tải danh sách hỏng thì nói ra, nhưng KHÔNG chặn
+ * nút: khôi phục không phụ thuộc vào việc liệt kê được hồ sơ cũ.
+ */
+export function HopThoaiKhoiPhuc({
+  kh,
+  dong,
+  xong,
+}: {
+  kh: KhachHangDayDu;
+  dong: () => void;
+  xong: () => void;
+}) {
+  const { bao } = useBaoLoi();
+  const [hetHieuLuc, datHetHieuLuc] = useState<HoSoNgan[] | null>(null);
+  const [loi, datLoi] = useState<unknown>(null);
+  const [dangGui, datDangGui] = useState(false);
+
+  useEffect(() => {
+    const huy = new AbortController();
+    layJson<{ items: HoSoNgan[] }>(
+      `/policies?customerId=${encodeURIComponent(kh.id)}&status=HET_HIEU_LUC&limit=50`,
+      huy.signal,
+    )
+      .then((r) => datHetHieuLuc(r.items))
+      .catch((e: unknown) => {
+        if (!huy.signal.aborted) datLoi(e);
+      });
+    return () => huy.abort();
+  }, [kh.id]);
+
+  const gui = async () => {
+    datDangGui(true);
+    try {
+      await dang(`/customers/${kh.id}/khoi-phuc`, {});
+      xong();
+    } catch (e) {
+      bao(e);
+    } finally {
+      datDangGui(false);
+    }
+  };
+
+  return (
+    <HopThoai tieuDe={`Khôi phục khách hàng ${kh.name}`} dong={dong}>
+      <p>
+        Khách hàng trở lại <strong>Đang hợp tác</strong>: hiện lại trong danh sách, chọn được lúc lập hồ
+        sơ CSBH, và bạn sửa hoặc xoá được như trước.
+      </p>
+      {hetHieuLuc === null && loi === null && <DangTai />}
+      {hetHieuLuc !== null && hetHieuLuc.length > 0 && (
+        <>
+          <p>
+            <strong>CSBH cũ không có hiệu lực lại.</strong> Các hồ sơ sau vẫn <strong>Hết hiệu lực</strong>:
+          </p>
+          <DanhSachHoSoNgan ds={hetHieuLuc} nhan="CSBH vẫn hết hiệu lực" trangThai="HET_HIEU_LUC" />
+        </>
+      )}
+      {loi !== null && <BaoLoi loi={loi} />}
+      <p className="giai-thich">
+        Muốn áp dụng chính sách cho khách này thì lập <strong>hồ sơ CSBH mới</strong> và đi lại luồng
+        duyệt từ đầu.
+      </p>
+      <div className="nhom-nut">
+        <button type="button" className="nut nut-chinh" disabled={dangGui} onClick={gui}>
+          {dangGui ? 'Đang khôi phục…' : 'Khôi phục'}
+        </button>
+        <button type="button" className="nut nut-nhe" onClick={dong}>
+          Huỷ
+        </button>
+      </div>
+    </HopThoai>
+  );
+}
+
+/** Khách đang giữ mã số thuế vừa gõ — `kiem-tra-mst` của máy chủ (`0175`, thêm ba trường ở `0311`). */
+export type KhachGiuMst = {
+  id?: string;
+  code: string;
+  name: string;
+  /** `0311` — khách giữ mã đã xoá: việc phải làm là KHÔI PHỤC khách ấy, không lập mới. */
+  daXoa?: boolean;
+  tdvUserId?: string;
+  tdvTen?: string;
+};
+
+/**
+ * Câu báo trùng mã số thuế dưới ô (`0311`, mockup duyệt 23/11/2026).
+ *
+ * Khách giữ mã ĐÃ XOÁ thì có hai câu, theo việc người đang gõ LÀM ĐƯỢC: khách của chính họ → liên kết
+ * mở khách ấy (nút *Khôi phục* nằm ở đó); khách của người khác → tên người phụ trách, vì chỉ người ấy
+ * khôi phục được (`assertChinhTdv`), còn Quản trị thì đổi được TDV phụ trách.
+ */
+export function CauTrungMst({ k, toiId }: { k: KhachGiuMst; toiId: string | undefined }) {
+  if (!k.daXoa) return <>Mã số thuế này đã thuộc về khách hàng {k.code} — {k.name}.</>;
+  if (k.id && k.tdvUserId && k.tdvUserId === toiId) {
+    return (
+      <>
+        Mã số thuế này thuộc khách hàng đã xoá {k.code} — {k.name}.{' '}
+        <Lien den={`/khach-hang/${k.id}`}>Mở khách hàng ấy để khôi phục</Lien> thay vì lập mới.
+      </>
+    );
+  }
+  return (
+    <>
+      Mã số thuế này thuộc khách hàng đã xoá {k.code} — {k.name}
+      {k.tdvTen ? `, do ${k.tdvTen} phụ trách` : ''}. Nhờ người phụ trách khôi phục, hoặc nhờ Quản trị đổi
+      TDV phụ trách sang bạn.
+    </>
   );
 }
 

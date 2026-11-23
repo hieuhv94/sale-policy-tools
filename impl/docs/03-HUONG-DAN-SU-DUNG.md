@@ -897,12 +897,53 @@ Hộp thoại hỏi máy chủ trước rồi mới nói hậu quả, vì hậu 
 
 | Khách hàng | Bấm xong thì sao |
 |---|---|
-| **Chưa có hồ sơ CSBH nào** | Bản ghi bị **xoá hẳn**, không lấy lại được |
-| **Đã có hồ sơ** | Bản ghi **giữ lại để tra cứu**, đánh dấu **Đã xoá**. Mọi CSBH **Đang có hiệu lực** chuyển sang **Hết hiệu lực**; hồ sơ **Quá hạn duyệt** chuyển sang **Đã xoá** `sửa 23/11`. Hộp thoại liệt kê trước từng hồ sơ sẽ đổi, mã nào cũng bấm được |
+| **Chưa có hồ sơ CSBH nào** | Bản ghi bị **xoá hẳn**, **không khôi phục được**. Hộp thoại có cảnh báo đỏ *"Không khôi phục được"*, và nút là **Xoá hẳn** `sửa 23/11` |
+| **Đã có hồ sơ** | Bản ghi **giữ lại để tra cứu**, đánh dấu **Đã xoá**, và **khôi phục được** về sau `sửa 23/11`. Mọi CSBH **Đang có hiệu lực** chuyển sang **Hết hiệu lực**; hồ sơ **Quá hạn duyệt** chuyển sang **Đã xoá** `sửa 23/11`. Hộp thoại liệt kê trước từng hồ sơ sẽ đổi, mã nào cũng bấm được |
 
-Sau khi xoá: khách **biến khỏi ô chọn lúc lập hồ sơ** và không lập CSBH mới được, nhưng **vẫn nằm
-trong danh sách khách hàng** kèm nhãn *Đã xoá* — hồ sơ cũ của họ phải tra lại được. Việc cho hết
-hiệu lực có vết trong **lịch sử của từng hồ sơ**.
+Sau khi xoá: khách **biến khỏi ô chọn lúc lập hồ sơ** và không lập CSBH mới được. Trong **danh sách
+khách hàng** họ **bị ẩn** `sửa 23/11` — tích ô **Xem tất cả** để thấy lại (xem ngay dưới); hồ sơ cũ của
+họ vẫn tra lại được. Việc cho hết hiệu lực có vết trong **lịch sử của từng hồ sơ**.
+
+**Mã số thuế KHÔNG được trả lại** `sửa 23/11`: cùng mã số thuế là cùng một pháp nhân, nên không lập được
+khách mới trùng mã số thuế với một khách đã xoá. Gõ trùng thì câu báo dưới ô nói ra khách đã xoá ấy và
+người phụ trách: nếu là khách của bạn, câu có liên kết **Mở khách hàng ấy để khôi phục**; nếu của người
+khác, nhờ người ấy khôi phục, hoặc nhờ Quản trị đổi TDV phụ trách sang bạn. Chỉ khách bị **xoá hẳn**
+(chưa từng có hồ sơ) mới trả lại mã số thuế.
+
+### Ô *Xem tất cả* trên danh sách khách hàng `mới 23/11`
+
+Danh sách khách hàng **mặc định ẩn khách đã xoá**, kể cả trong kết quả tìm kiếm. Dòng đếm phía trên danh
+sách nói ra phần bị ẩn: *"12 khách hàng · đang ẩn 3 khách hàng đã xoá"*.
+
+| Làm gì | Thấy gì |
+|---|---|
+| Tích ô **Xem tất cả** (chú thích ngay cạnh) | Khách đã xoá hiện lại, thẻ nhạt hơn và mang nhãn xám **Đã xoá** cạnh tên |
+| Bỏ tích | Về mặc định |
+| Tìm một từ khoá chỉ khớp khách đã xoá | Ô trống nói *"Không có khách hàng đang hợp tác nào khớp — có N khách hàng đã xoá khớp"*, kèm nút **Bật Xem tất cả** |
+
+Ô **nhớ theo trình duyệt**: tích rồi thì lần sau mở trang vẫn tích, trên đúng máy và trình duyệt ấy. Ô
+chọn khách lúc **lập hồ sơ CSBH** thì luôn ẩn khách đã xoá — họ không lập CSBH được.
+
+### Khôi phục một khách hàng đã xoá `mới 23/11`
+
+Mở khách đã xoá (tích **Xem tất cả** để thấy họ trong danh sách). Đầu trang có dải ghi chú nêu **ngày
+xoá** và hệ quả. Nút **Khôi phục** chỉ hiện với **Trình dược viên phụ trách** khách ấy — người khác thấy
+dải ghi chú nói ai khôi phục được. Quản trị cũng không khôi phục được (cùng luật với *Xoá*).
+
+Bấm **Khôi phục**, hộp xác nhận nói ra:
+
+- Khách trở lại **Đang hợp tác**: hiện lại trong danh sách, chọn được lúc lập hồ sơ, sửa và xoá được như
+  trước.
+- **CSBH cũ không có hiệu lực lại.** Các hồ sơ đã chuyển *Hết hiệu lực* lúc xoá vẫn *Hết hiệu lực* — hộp
+  liệt kê chúng, mã nào cũng bấm được.
+- Muốn áp dụng chính sách cho khách này thì lập **hồ sơ CSBH mới** và đi lại luồng duyệt từ đầu.
+
+Bấm **Khôi phục** trong hộp: trang đổi sang khách đang hợp tác, kèm dải xanh *"Đã khôi phục khách
+hàng"* và nút **Lập hồ sơ CSBH**. Lượt khôi phục có vết trong *Nhật ký* (hành động `RESTORED`).
+
+> Vì sao CSBH cũ không tự có hiệu lực lại: *Hết hiệu lực* là trạng thái kết thúc. Cho nó sống lại là có
+> một chính sách có hiệu lực mà không ai duyệt lần thứ hai — trong khi giá, quy định chiết khấu và chính
+> khách hàng có thể đã đổi trong lúc khách bị xoá.
 
 > **Vì sao bản ghi vẫn còn sau khi bấm Xoá.** Hồ sơ CSBH trỏ vào khách hàng bằng khoá ngoại; xoá
 > hẳn dòng là mất luôn tên khách trên mọi hồ sơ cũ, kể cả hồ sơ đã ký. Nhãn *Đã xoá* nói đúng điều

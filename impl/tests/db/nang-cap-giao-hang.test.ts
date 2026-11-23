@@ -106,13 +106,20 @@ afterAll(async () => {
 });
 
 describe('`0303` nâng cấp CSDL bản đang chạy', () => {
-  it('áp ĐÚNG bốn migration chưa có trên VPS, theo thứ tự', () => {
+  it('áp ĐÚNG những migration chưa có trên VPS, theo thứ tự', () => {
     const ap = [...lanDau.matchAll(/áp dụng (\S+\.sql)/g)].map((m) => m[1]);
     expect(ap).toEqual([
       '0137_rpt_tinh_thanh.sql',
       '0138_khach_hang_co_so_y_te.sql',
       '0139_thong_tin_giao_hang.sql',
       '0140_mau_csbh_giao_hang.sql',
+      /*
+       * `0311` — `VERSION` chưa nâng từ lượt giao hàng, nên lượt `cap-nhat` kế tiếp mang thêm chỉ mục mã số thuế
+       * phủ cả khách đã xoá. Chỉ đổi CHỈ MỤC, không đổi dòng dữ liệu nào — bảng kê dưới không cần thêm bảng. Dữ
+       * liệu VPS có khách đã xoá trùng mã số thuế với khách đang hợp tác thì migration này DỪNG (ca riêng ở
+       * `customer.test.ts` không với tới được; xem `0141_…sql`).
+       */
+      '0141_mst_duy_nhat_ca_khach_da_xoa.sql',
     ]);
   });
 
@@ -122,7 +129,7 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       'cus.customer_address', // xoá hết NHAN_HANG
       'pol.policy', // hai cột ảnh chụp mới (NULL)
       'doc.contract_template', // vô hiệu hoá hai mẫu CSBH mặc định cũ
-      'sys.schema_migration', // bốn dòng ghi nhận
+      'sys.schema_migration', // năm dòng ghi nhận (bốn của giao hàng + `0141`)
       'rpt.policy_row', // `0137` thêm cột tỉnh (read-model, dựng lại được)
     ]);
     const MOI = new Set(['cus.giao_hang', 'cus.giao_hang_yeu_cau']);

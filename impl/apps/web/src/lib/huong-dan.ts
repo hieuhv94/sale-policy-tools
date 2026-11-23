@@ -216,7 +216,7 @@ const TDV: HuongDanVaiTro = {
       ten: 'Khách hàng',
       mucDich: 'Lập và giữ thông tin khách hàng. Phải có khách hàng thì mới lập được hồ sơ CSBH cho họ.',
       khoi: [
-        'Danh sách khách hàng do bạn phụ trách, tìm theo tên, địa chỉ hoặc mã số thuế.',
+        'Danh sách khách hàng do bạn phụ trách, tìm theo tên, địa chỉ hoặc mã số thuế. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.',
         'Thông tin chung: Tên cơ sở y tế, Tên người phụ trách, Mã số thuế, địa chỉ, người đại diện, chức danh, điện thoại, công nợ, loại khách hàng.',
         'Thông tin giao hàng: địa chỉ, người nhận, số điện thoại — mỗi cái phải qua Trưởng bộ phận rồi Kế toán duyệt.',
         'Hồ sơ pháp lý: giấy tờ của khách hàng.',
@@ -229,7 +229,7 @@ const TDV: HuongDanVaiTro = {
           noiDung: [
             'Vào Khách hàng, bấm nút lập mới rồi điền: mã khách hàng, tên hộ kinh doanh hoặc tên công ty, tên cơ sở y tế, tên người phụ trách, loại khách hàng, Tỉnh/Thành phố, Số nhà và Phường xã, người đại diện, chức danh, mã số thuế, số điện thoại.',
             'Tên cơ sở y tế và Tên người phụ trách là bắt buộc — chúng in trên dòng Tên khách hàng của tờ CSBH. Khách lập trước 15/11 chưa có thì lần sửa tiếp theo phải điền, và hồ sơ CSBH của khách ấy chưa gửi duyệt được cho tới khi điền.',
-            'Mã số thuế bắt buộc và không được trùng khách đang hợp tác. Gõ xong phần mềm kiểm ngay, trùng thì báo dưới ô và nút Lưu không bấm được.',
+            'Mã số thuế bắt buộc và không được trùng khách nào — kể cả khách đã xoá, vì cùng mã số thuế là cùng một pháp nhân. Gõ xong phần mềm kiểm ngay, trùng thì báo dưới ô và nút Lưu không bấm được. Trùng với một khách đã xoá của bạn thì câu báo có liên kết mở khách ấy để khôi phục, thay vì lập mới.',
             'Tỉnh/Thành phố (theo phân cách hành chính cũ) là ô chọn trong danh sách 63 đơn vị, theo tên cũ như trên giấy đăng ký kinh doanh. Bấm vào ô rồi gõ vài chữ để tìm, gõ không dấu cũng được. Số điện thoại không bắt buộc, nhưng nếu điền thì phải đủ 10 chữ số.',
             'Chức danh chọn Giám đốc hoặc Chủ hộ kinh doanh. Chức danh khác thì chọn “Khác (tự nhập)” và gõ vào ô hiện ra.',
           ],
@@ -263,11 +263,28 @@ const TDV: HuongDanVaiTro = {
           anh: ANH('tdv/khach-hang-chi-tiet.png', 'Trang chi tiết một khách hàng.'),
         },
         {
-          tieuDe: 'Hồ sơ pháp lý và xoá khách hàng',
+          tieuDe: 'Hồ sơ pháp lý',
           noiDung: [
             'Tải giấy tờ pháp lý của khách lên khối Hồ sơ pháp lý để người duyệt đọc được ngay trên trang hồ sơ CSBH.',
-            'Chỉ xoá được khách hàng chưa có hồ sơ CSBH nào. Khách đã có hồ sơ thì chuyển sang ngừng hợp tác.',
           ],
+        },
+        {
+          tieuDe: 'Xoá khách hàng',
+          noiDung: [
+            'Bấm Xoá trên trang khách hàng. Khách còn hồ sơ CSBH đang dở (Nháp, Yêu cầu chỉnh sửa, đang chờ duyệt) thì không xoá được — hộp thoại liệt kê từng hồ sơ, bấm mã để mở.',
+            'Khách chưa từng có hồ sơ CSBH nào thì bị xoá hẳn và không khôi phục được — hộp thoại cảnh báo đỏ, nút là “Xoá hẳn”.',
+            'Khách đã có hồ sơ thì được giữ lại để tra cứu, mang nhãn Đã xoá và khôi phục được về sau. CSBH đang hiệu lực chuyển Hết hiệu lực, hồ sơ Quá hạn duyệt chuyển Đã xoá.',
+            'Khách đã xoá ẩn khỏi danh sách khách hàng; tích ô Xem tất cả để thấy họ, kèm nhãn Đã xoá.',
+          ],
+          anh: ANH('tdv/khach-hang-xoa.png', 'Hộp Xoá khách hàng với khách đã có hồ sơ: nói rõ khôi phục được về sau.'),
+        },
+        {
+          tieuDe: 'Khôi phục khách hàng đã xoá',
+          noiDung: [
+            'Tích Xem tất cả trên danh sách khách hàng, mở khách mang nhãn Đã xoá. Đầu trang ghi ngày xoá; chỉ Trình dược viên phụ trách thấy nút Khôi phục.',
+            'Bấm Khôi phục: khách trở lại Đang hợp tác. CSBH cũ không có hiệu lực lại — muốn áp dụng chính sách thì lập hồ sơ CSBH mới và gửi duyệt từ đầu.',
+          ],
+          anh: ANH('tdv/khach-hang-khoi-phuc.png', 'Trang khách hàng đã xoá và hộp xác nhận Khôi phục.'),
         },
       ],
       loiThuong: [
@@ -278,6 +295,14 @@ const TDV: HuongDanVaiTro = {
         {
           hoi: 'Sao tôi không sửa được mã khách hàng?',
           traLoi: 'Khách đang có CSBH hiệu lực, hoặc bạn không phải Trình dược viên phụ trách khách đó.',
+        },
+        {
+          hoi: 'Một khách hàng biến khỏi danh sách?',
+          traLoi: 'Khách đã bị xoá thì ẩn mặc định. Tích ô Xem tất cả phía trên danh sách để thấy lại họ.',
+        },
+        {
+          hoi: 'Lập khách mới báo mã số thuế thuộc một khách đã xoá?',
+          traLoi: 'Đó là cùng một pháp nhân. Khôi phục khách cũ thay vì lập mới — nếu khách ấy do người khác phụ trách, nhờ người đó khôi phục, hoặc nhờ Quản trị đổi Trình dược viên phụ trách sang bạn.',
         },
       ],
     },
@@ -583,7 +608,7 @@ const TBP: HuongDanVaiTro = {
       duong: '/khach-hang',
       ten: 'Khách hàng',
       mucDich: 'Tra cứu thông tin khách hàng của hồ sơ bạn đang duyệt. Bạn chỉ xem, không sửa.',
-      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH đã lập.'],
+      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH đã lập.'],
       chiTiet: true,
       buoc: [
         {
@@ -854,7 +879,7 @@ const KE_TOAN: HuongDanVaiTro = {
       duong: '/khach-hang',
       ten: 'Khách hàng',
       mucDich: 'Tra cứu thông tin khách hàng của hồ sơ bạn đang tiếp nhận. Bạn chỉ xem, không sửa.',
-      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH đã lập.'],
+      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH đã lập.'],
       chiTiet: true,
       buoc: [
         {
@@ -1142,7 +1167,7 @@ const SALE_ADMIN: HuongDanVaiTro = {
       duong: '/khach-hang',
       ten: 'Khách hàng',
       mucDich: 'Tra cứu thông tin khách hàng của hồ sơ bạn đang xử lý. Bạn chỉ xem, không sửa.',
-      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH đã lập.'],
+      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH đã lập.'],
       chiTiet: true,
       buoc: [
         {
@@ -1452,7 +1477,7 @@ const BAN_LANH_DAO: HuongDanVaiTro = {
       duong: '/khach-hang',
       ten: 'Khách hàng',
       mucDich: 'Tra cứu bất kỳ khách hàng nào và các CSBH đã lập cho họ. Bạn chỉ xem, không sửa.',
-      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH.'],
+      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, hồ sơ pháp lý và lịch sử các CSBH.'],
       chiTiet: true,
       buoc: [
         {
@@ -1699,7 +1724,7 @@ const QUAN_TRI: HuongDanVaiTro = {
       duong: '/khach-hang',
       ten: 'Khách hàng',
       mucDich: 'Tra cứu khách hàng, và đổi Trình dược viên phụ trách của một khách hàng.',
-      khoi: ['Danh sách khách hàng.', 'Chi tiết khách hàng, có nút Đổi TDV phụ trách.'],
+      khoi: ['Danh sách khách hàng. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, có nút Đổi TDV phụ trách.'],
       chiTiet: true,
       buoc: [
         {
