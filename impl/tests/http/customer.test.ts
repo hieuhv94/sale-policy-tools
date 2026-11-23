@@ -1901,3 +1901,22 @@ describe('`0315` Quản trị xoá vĩnh viễn một khách hàng', () => {
     expect((await xoa(id, 'X')).status).toBe(404);
   });
 });
+
+describe('`0315` soát cuối — M-4: xoá vĩnh viễn khách GIỮ sự kiện chưa gửi (nguồn của nhật ký, Q12)', () => {
+  it('`customer.created` chưa gửi còn nguyên, `customer.purged` đứng cuối', async () => {
+    const c = await post('/customers', base({ name: 'Nha thuoc Giu Outbox' }));
+    expect(c.status, JSON.stringify(c.body)).toBe(201);
+    const kh = c.body as { id: string; code: string };
+    const khoa = () =>
+      withAdminDb(async (db) =>
+        (await db.query<{ routing_key: string }>(
+          `SELECT routing_key FROM cus.outbox WHERE payload->>'customerId' = $1 OR payload->>'id' = $1 ORDER BY seq`, [kh.id],
+        )).rows.map((r) => r.routing_key),
+      );
+    const truoc = await khoa();
+    expect(truoc.length).toBeGreaterThan(0);
+    const r = await post(`/customers/${kh.id}/xoa-vinh-vien`, { ma: kh.code }, 'admin01');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(await khoa()).toEqual([...truoc, 'customer.purged']);
+  });
+});

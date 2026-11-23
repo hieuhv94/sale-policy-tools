@@ -104,19 +104,16 @@ export class XoaVinhVienService {
   }
 
   async xoa(id: string, ma: string | undefined, me: AuthUser) {
-    const truoc = await this.db.tx((c) => this.dong(c, id));
-    // Kiểm TRƯỚC khi đụng tệp: gõ sai mã hay còn bản mới hơn thì tệp không được mất. Kiểm LẠI trong transaction dưới
-    // (khoá dòng), vì một phiên bản mới có thể vừa chen vào giữa hai lượt đọc.
-    xacNhanGoLai(ma, truoc.code, { field: 'ma', viec: 'xoá vĩnh viễn hồ sơ', phanBietHoaThuong: true });
-    await this.chanNeuCoBanMoiHon(await this.db.tx((c) => this.moiHon(c, id)));
-    const kh = await this.khach(truoc);
-    // Tệp ở `document` đi TRƯỚC dòng hồ sơ (xem `Clients.xoaTepVinhVien`).
-    await this.clients.xoaTepVinhVien('POLICY', id);
+    const kh = await this.khach(await this.db.tx((c) => this.dong(c, id)));
     return this.db.tx(async (c) => {
-      // Khoá dòng: lượt thao tác luồng / `sla-worker` chen vào sẽ đợi rồi thấy hồ sơ đã mất (404), không ghi đè.
+      // Khoá dòng TRƯỚC mọi phép kiểm, và giữ khoá suốt lượt xoá tệp: lượt thao tác luồng / `sla-worker` chen vào sẽ
+      // đợi rồi thấy hồ sơ đã mất (404). Bản đầu (`0314`) kiểm rồi xoá tệp NGOÀI khoá, rồi mới khoá và kiểm lại — một
+      // phiên bản mới chen vào giữa thì lượt xoá trả 409 mà tệp của một hồ sơ còn sống đã mất (soát cuối, I-1).
       const p = await this.dong(c, id, true);
       xacNhanGoLai(ma, p.code, { field: 'ma', viec: 'xoá vĩnh viễn hồ sơ', phanBietHoaThuong: true });
       await this.chanNeuCoBanMoiHon(await this.moiHon(c, id));
+      // Tệp ở `document` đi TRƯỚC dòng hồ sơ (xem `Clients.xoaTepVinhVien`); lỗi thì transaction lăn ngược, hồ sơ còn.
+      await this.clients.xoaTepVinhVien('POLICY', id);
       return this.xoaMotHoSo(c, id, me.id, kh.code);
     });
   }
@@ -147,10 +144,18 @@ export class XoaVinhVienService {
    * trả danh sách rỗng.
    */
   async xoaTheoKhach(customerId: string, actorId: string, customerCode: string) {
-    const ds = await this.danhSachTheoKhach(customerId);
-    for (const h of ds) await this.clients.xoaTepVinhVien('POLICY', h.id);
-    await this.db.tx(async (c) => {
-      for (const h of ds) await this.xoaMotHoSo(c, h.id, actorId, customerCode);
+    // Khoá mọi hồ sơ của khách TRƯỚC khi xoá tệp, cùng một transaction (soát cuối, I-1 — như `xoa`).
+    const ds = await this.db.tx(async (c) => {
+      const khoa = (
+        await c.query<BanMoiHon>(
+          `SELECT id, code, version_no AS "versionNo", status::text AS status
+             FROM pol.policy WHERE customer_id = $1 ORDER BY version_no DESC, created_at DESC FOR UPDATE`,
+          [customerId],
+        )
+      ).rows;
+      for (const h of khoa) await this.clients.xoaTepVinhVien('POLICY', h.id);
+      for (const h of khoa) await this.xoaMotHoSo(c, h.id, actorId, customerCode);
+      return khoa;
     });
     return { hoSo: ds.map((h) => ({ id: h.id, code: h.code })) };
   }
@@ -167,11 +172,9 @@ export class XoaVinhVienService {
     // Cờ phiên cho trigger `forbid_delete_rejected` (`0143`); `true` = chỉ trong transaction này (như `SET LOCAL`).
     await c.query(`SELECT set_config('csbh.xoa_vinh_vien', $1, true)`, [policyId]);
     await c.query(`UPDATE pol.policy SET superseded_by_id = NULL WHERE superseded_by_id = $1`, [policyId]);
-    // Sự kiện CHƯA GỬI của hồ sơ: để lại thì relay gửi chúng SAU lượt xoá, và consumer dựng lại dòng vừa dọn.
-    await c.query(
-      `DELETE FROM pol.outbox WHERE published_at IS NULL AND (payload->>'policyId' = $1 OR payload->>'id' = $1)`,
-      [policyId],
-    );
+    // Sự kiện CHƯA GỬI của hồ sơ GIỮ NGUYÊN (soát cuối, M-4): chúng là nguồn của dòng nhật ký (Q12 — nhật ký giữ
+    // nguyên). Relay gửi theo thứ tự nên `policy.purged` luôn tới SAU chúng: `reporting` tra lại thấy hồ sơ đã mất,
+    // `notification` dọn thông báo khi `purged` tới. Bản đầu xoá chúng — hàng đợi dồn là nhật ký thiếu thao tác cuối.
     await c.query(`DELETE FROM pol.policy WHERE id = $1`, [policyId]);
     // Chỉ MÃ — không `before`/`after`: dòng nhật ký của lượt xoá không mang nội dung của dữ liệu thử (Q3).
     await emit(c, 'policy.purged', {

@@ -9254,13 +9254,14 @@ describe('`0314` Quản trị xoá vĩnh viễn một hồ sơ', () => {
     expect((await xoa(id, 'X')).status).toBe(404);
   });
 
-  it('phát ĐÚNG MỘT `policy.purged` mang mã, KHÔNG nội dung; outbox chưa gửi của hồ sơ bị dọn', async () => {
+  it('phát ĐÚNG MỘT `policy.purged` mang mã, KHÔNG nội dung, đứng SAU mọi sự kiện cũ của hồ sơ', async () => {
     const d = await draft();
     const ma = await maCua(d.id);
-    // Sự kiện của lượt lập còn nằm chưa gửi — lượt xoá phải dọn để nó không dựng lại read-model sau này.
-    expect((await outboxFor(d.id)).length).toBeGreaterThan(0);
+    // Sự kiện của lượt lập còn nằm chưa gửi — GIỮ (soát cuối, M-4: nguồn của nhật ký), `purged` tới sau nó.
+    const truoc = (await outboxFor(d.id)).length;
+    expect(truoc).toBeGreaterThan(0);
     await xoa(d.id, ma);
-    const ev = await outboxFor(d.id);
+    const ev = (await outboxFor(d.id)).slice(truoc);
     expect(ev.map((e) => e.routing_key)).toEqual(['policy.purged']);
     const p = ev[0]!.payload;
     expect(p).toMatchObject({ entity: 'policy', id: d.id, policyId: d.id, customerId: d.customerId, policyCode: ma, action: 'PURGED' });
@@ -9365,5 +9366,50 @@ describe('`0314` mọi cột khoá hồ sơ/khách đều có chỗ xoá vĩnh v
       ).rows.map((r) => r.k),
     );
     expect(new Set(coThat)).toEqual(daXuLy);
+  });
+});
+
+/** Soát cuối nhánh `0314`: hai lỗi Important của lượt soát độc lập. */
+describe('`0314` soát cuối — khoá trước khi xoá tệp, giữ outbox cho nhật ký', () => {
+  it('I-1: phiên bản mới chen vào TRƯỚC khi khoá dòng → 409 và tệp của hồ sơ CÒN NGUYÊN (không xoá tệp rồi mới từ chối)', async () => {
+    const d = await draft();
+    await runToActive(d);
+    const ma = (await get(`/policies/${d.id}`)).body.code as string;
+    await withAdminDb((c) =>
+      c.query(
+        `INSERT INTO doc.stored_file (owner_kind, owner_id, purpose, object_key, file_name, content_type, size_bytes, sha256, uploaded_by)
+         SELECT 'POLICY', $1, 'HO_SO', $2, 'a.pdf', 'application/pdf', 1, repeat('0', 64), id FROM idn.app_user WHERE username = 'tdv01'`,
+        [d.id, `thu/${d.id}-i1.pdf`],
+      ),
+    );
+    const { Clients } = await import('@csbh/policy/testing');
+    const clients = app.get(Clients);
+    const goc = clients.customer.bind(clients);
+    const spy = vi.spyOn(clients, 'customer').mockImplementationOnce(async (id: string) => {
+      // TDV lập phiên bản mới đúng lúc Quản trị đang xoá — sau phép kiểm đầu, trước khi khoá dòng.
+      const r = await post('/policies', { customerId: d.customerId, mode: 'NEW_VERSION', lines: [] });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      return goc(id);
+    });
+    try {
+      const r = await post(`/policies/${d.id}/xoa-vinh-vien`, { ma }, 'admin01');
+      expect(r.status, JSON.stringify(r.body)).toBe(409);
+      expect(r.body.code).toBe('POLICY_HAS_NEWER_VERSION');
+    } finally {
+      spy.mockRestore();
+    }
+    const tep = await withAdminDb(async (c) =>
+      Number((await c.query<{ n: string }>(`SELECT count(*) AS n FROM doc.stored_file WHERE owner_id = $1`, [d.id])).rows[0]!.n),
+    );
+    expect(tep, 'tệp của hồ sơ còn tồn tại đã bị xoá').toBe(1);
+  }, 120_000);
+
+  it('M-4: sự kiện CHƯA GỬI của hồ sơ KHÔNG bị xoá — chúng là nguồn của dòng nhật ký (Q12); `policy.purged` đứng cuối', async () => {
+    const d = await draft();
+    const ma = (await get(`/policies/${d.id}`)).body.code as string;
+    const truoc = (await outboxFor(d.id)).map((e) => e.routing_key);
+    expect(truoc.length).toBeGreaterThan(0);
+    expect((await post(`/policies/${d.id}/xoa-vinh-vien`, { ma }, 'admin01')).status).toBe(200);
+    expect((await outboxFor(d.id)).map((e) => e.routing_key)).toEqual([...truoc, 'policy.purged']);
   });
 });

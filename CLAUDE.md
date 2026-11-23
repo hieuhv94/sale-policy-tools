@@ -128,6 +128,9 @@ Ban lãnh đạo (`idn.scope_user_ids`), chỉ xem — `/reports/exports…` kha
 **4232/4232 xanh.** **P364 XONG** (`0316`): nút + hộp *Xoá vĩnh viễn* (`components/XoaVinhVien.tsx`, chỉ trên trang
 chi tiết), hộp **đợi danh sách bắt kịp** (read-model trễ ~0,9 giây; dòng báo cáo mang `policyId`, KHÔNG `id`), dải
 `?daXoaVinhVien=` trên danh sách, khách thử `KH-TEST-07` ở `make demo-mau`, hướng dẫn Quản trị kèm ảnh. **4251/4251 xanh.**
+**P365 XONG** (`0317`, soát cuối độc lập): khoá dòng hồ sơ (`FOR UPDATE`) TRƯỚC khi xoá tệp — bản đầu xoá tệp
+ngoài khoá, phiên bản mới chen vào thì 409 mà tệp của hồ sơ còn sống đã mất; **outbox chưa gửi KHÔNG dọn** (nguồn của
+nhật ký, Q12). **4254/4254 xanh.**
 
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay

@@ -7,7 +7,7 @@
  *   2. `policy` xoá mọi hồ sơ của khách (tệp hồ sơ dọn bên trong, `0314`) — khoá ngoại `pol.policy.customer_id` buộc
  *      hồ sơ đi TRƯỚC khách;
  *   3. `document` xoá tệp hồ sơ pháp lý của khách;
- *   4. MỘT transaction: dọn `cus.outbox` chưa gửi của khách, `DELETE cus.customer` (mọi bảng `cus.*` con xoá dây chuyền
+ *   4. MỘT transaction: `DELETE cus.customer` (sự kiện chưa gửi của khách GIỮ — nguồn của nhật ký) (mọi bảng `cus.*` con xoá dây chuyền
  *      — đo bằng `pg_constraint`), phát `customer.purged` (chỉ mã — không `before`/`after`, Q3).
  * Hỏng ở bước 4 thì khách còn với 0 hồ sơ — bấm lại thì bước 2, 3 không còn gì để làm và bước 4 chạy nốt.
  *
@@ -62,10 +62,8 @@ export class XoaVinhVienKhachService {
     const { hoSo } = await this.policies.xoaVinhVienTheoKhach(id, me.id, k.code);
     await this.documents.xoaTepVinhVien(id);
     await this.db.tx(async (c) => {
-      await c.query(
-        `DELETE FROM cus.outbox WHERE published_at IS NULL AND (payload->>'customerId' = $1 OR payload->>'id' = $1)`,
-        [id],
-      );
+      // Sự kiện CHƯA GỬI của khách GIỮ NGUYÊN (soát cuối, M-4): chúng là nguồn của dòng nhật ký (Q12), và relay gửi
+      // theo `seq` nên `customer.purged` luôn tới sau chúng.
       await c.query(`DELETE FROM cus.customer WHERE id = $1`, [id]);
       await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
         'customer.purged',

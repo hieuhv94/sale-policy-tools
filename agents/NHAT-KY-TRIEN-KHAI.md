@@ -23615,3 +23615,36 @@ nó; hai trạng thái đang tải/lỗi không có nút nào, và ở trạng t
 tệp ấy cùng tệp hộp xoá: 12/12.
 
 **4251/4251 xanh.**
+
+## P365 — `0317`: soát cuối nhánh xoá vĩnh viễn — khoá trước khi xoá tệp, giữ sự kiện chưa gửi
+
+Lượt soát độc lập cả nhánh P361–P364 (một tác tử mới, không đọc lại ngữ cảnh của người viết) tìm ra hai lỗi đáng sửa.
+
+**I-1 — tệp bị xoá NGOÀI khoá.** `xoa` của `0314` đọc hồ sơ, so mã, kiểm Q6, **xoá tệp ở `document`**, rồi mới mở
+transaction khoá dòng và kiểm LẠI. Lượt kiểm lại có mặt đúng vì biết một phiên bản mới có thể chen vào — nhưng nó đứng
+SAU bước không lùi được. TDV lập phiên bản mới đúng khe ấy thì lượt xoá trả `409 POLICY_HAS_NEWER_VERSION` (đúng) và
+**bản scan, bản mềm của một hồ sơ còn sống đã mất** (sai, không khôi phục được ngoài bản sao lưu). Đường xoá theo khách
+(`0315`) cùng hình dạng. Sửa: khoá dòng (`FOR UPDATE`) là việc ĐẦU TIÊN của transaction, gọi `document` khi đang giữ
+khoá; lượt lập phiên bản mới đọc bản đang hiệu lực sẽ đợi rồi thấy nó đã mất. Giữ khoá qua một lời gọi HTTP là cái giá
+có ý thức: đây là thao tác hiếm của Quản trị trên dữ liệu thử. Ca kiểm chen lượt lập vào ĐÚNG khe bằng `vi.spyOn` lên
+`Clients.customer` — lời gọi duy nhất nằm giữa lượt đọc đầu và transaction; trên mã cũ: `409` nhưng `tệp = 0`.
+
+**M-4 — dọn outbox chưa gửi làm mất dòng nhật ký.** `0314`/`0315` xoá các dòng `pol.outbox`/`cus.outbox` chưa gửi của
+đối tượng, lý do ghi tại chỗ: *"để lại thì consumer dựng lại dòng vừa dọn"*. Nhưng `audit` dựng nhật ký TỪ chính các sự
+kiện ấy, nên hàng đợi dồn (RabbitMQ chậm, relay dừng) là nhật ký **thiếu đúng những thao tác cuối** trước lượt xoá —
+trái Q12 (*"nhật ký là audit hệ thống nên cần giữ nguyên"*). Người soát xếp nó *minor*; tôi nâng lên vì hậu quả rơi vào
+đúng thứ khách hàng đã dặn giữ. Lý do cũ cũng không đứng: relay gửi theo `seq`, `*.purged` luôn đi SAU — `reporting` tra
+lại thấy hồ sơ đã mất (`refreshPolicy` → gone), `notification` dọn khi `purged` tới. Ca cũ *"outbox chưa gửi bị dọn"*
+**đảo** thành *"`purged` đứng sau mọi sự kiện cũ"*; hai ca mới (hồ sơ, khách) không dọn outbox trước khi xoá — ca cũ
+của `0315` có `DELETE FROM cus.outbox` ở đầu nên nó mù với lỗi này.
+
+**Ba lượt đỏ trước khi sửa** (thay cho phá lại — ca viết trước, chạy trên mã cũ): I-1 `expected +0 to be 1`; M-4 hồ sơ
+`[policy.purged]` ≠ `[policy.created, policy.purged]`; M-4 khách tương tự.
+
+**Để lại, đã xếp nhỏ**: kích hoạt/đính tệp/nhắc hạn đúng lúc hồ sơ bị xoá nhận 500 thay 404 (`23503`, mọi thứ lăn
+ngược); mã gõ lại chưa chuẩn hoá NFC; tệp tải lên trong khe xoá có thể mồ côi ở MinIO; xoá khách vấp hồ sơ vừa lập
+chen vào trả 500; sự kiện muộn tới `notification` sau `purged`; hộp xoá chưa nói *"chưa xong, bấm lại"* khi hỏng giữa
+chừng.
+
+
+**4254/4254 xanh.**

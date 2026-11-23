@@ -106,8 +106,8 @@ Xoá theo **id**, không theo mã (mã sửa được — `0198`, `0226`). Một
 
 | Phần | Bảng / chỗ | Khoá |
 |---|---|---|
-| policy | `pol.policy`, `pol.policy_line`, `pol.policy_event`, `pol.policy_attachment`, `pol.policy_impact`, `pol.sla_reminder`, `pol.binh_luan`, `pol.binh_luan_cam_xuc`, `pol.binh_luan_tep`, `pol.outbox` (dòng chưa gửi của hồ sơ) | `policy_id` |
-| customer | `cus.customer`, `cus.customer_address`, `cus.customer_document`, `cus.customer_access`, `cus.giao_hang`, `cus.giao_hang_yeu_cau`, `cus.outbox` | `customer_id` |
+| policy | `pol.policy`, `pol.policy_line`, `pol.policy_event`, `pol.policy_attachment`, `pol.policy_impact`, `pol.sla_reminder`, `pol.binh_luan`, `pol.binh_luan_cam_xuc`, `pol.binh_luan_tep` — **`pol.outbox` KHÔNG dọn** (P365: dòng chưa gửi là nguồn của nhật ký, Q12; `purged` đi sau chúng theo `seq`) | `policy_id` |
+| customer | `cus.customer`, `cus.customer_address`, `cus.customer_document`, `cus.customer_access`, `cus.giao_hang`, `cus.giao_hang_yeu_cau` — **`cus.outbox` KHÔNG dọn** (P365, như trên) | `customer_id` |
 | document | `doc.stored_file` + **object trong MinIO** (bản mềm `BAN_CSBH`, scan, hồ sơ pháp lý, tệp bình luận, giấy tờ `HO_SO`), `doc.outbox` | theo tệp gắn với hồ sơ/khách |
 | notification | `ntf.thong_bao`, `ntf.sent_mail`, `ntf.reminder`, `ntf.dead_letter` (payload nhắc tới) | `policy_id` / `customer_id` |
 | reporting | `rpt.policy_row`, `rpt.policy_line` | `policy_id` |
