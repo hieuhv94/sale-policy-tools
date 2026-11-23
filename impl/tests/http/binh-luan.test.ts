@@ -280,11 +280,22 @@ describe('phạm vi', () => {
     }
   });
 
-  it('Quản trị hệ thống không thấy bình luận (không có phạm vi hồ sơ nào)', async () => {
+  it('`0313` Quản trị hệ thống ĐỌC được bình luận nhưng KHÔNG viết, trả lời, thả cảm xúc', async () => {
+    // Đảo ca cũ *"không thấy bình luận"*: từ `0313` Quản trị xem toàn bộ hồ sơ (chỉ xem, Q10). Ba đường đọc mở theo
+    // phạm vi; ba đường ghi vẫn đóng vì `@Roles` của chúng không có Quản trị.
     const pid = await hoSo('ky');
     const bid = (await viet(pid, 'gốc')).body.binhLuan.id;
     const r = await moiDuong(pid, 'admin01', bid);
-    expect(Object.values(r).every((s) => s === 403), JSON.stringify(r)).toBe(true);
+    expect({ trang: r.trang, thayDoi: r.thayDoi, phanHoi: r.phanHoi }, JSON.stringify(r)).toEqual({
+      trang: 200,
+      thayDoi: 200,
+      phanHoi: 200,
+    });
+    expect({ tao: r.tao, traLoi: r.traLoi, camXuc: r.camXuc }, JSON.stringify(r)).toEqual({
+      tao: 403,
+      traLoi: 403,
+      camXuc: 403,
+    });
   });
 
   it('Kế toán trước khi TBP ký: 403 ở mọi đường; sau khi ký: thấy CẢ bình luận lúc Nháp', async () => {

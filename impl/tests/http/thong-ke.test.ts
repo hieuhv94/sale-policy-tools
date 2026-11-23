@@ -394,13 +394,15 @@ describe('`0093` phạm vi dữ liệu và dữ liệu cũ', () => {
     expect(kyCo(cuaBld.body, ma)?.dem.coHieuLuc).toBe(2);
   });
 
-  it('Quản trị hệ thống gọi được, nhưng phạm vi RỖNG', async () => {
-    // Máy chủ không cấm — cấm thì màn hình của họ nhận 403 thay vì một bộ số 0.
-    // Việc "đừng bày số hồ sơ cho vai trò này" là của bảng khối bên giao diện.
+  it('`0313` Quản trị hệ thống thấy CÙNG bộ số với Ban lãnh đạo — phạm vi đọc toàn bộ', async () => {
+    // Đảo ca cũ *"phạm vi RỖNG"*: từ `0313` Quản trị đọc toàn bộ như Ban lãnh đạo (`idn.scope_user_ids`).
     await hoSo({ approved: tai('thang', 1, NGAY) });
     const r = await rget('/reports/thong-ke?ky=thang&soKy=12', 'admin01');
     expect(r.status).toBe(200);
-    expect(kyCo(r.body, ky('thang', 1).ma)?.dem.coHieuLuc).toBe(0);
+    const bld = await rget('/reports/thong-ke?ky=thang&soKy=12', 'bld01');
+    const so = kyCo(r.body, ky('thang', 1).ma)?.dem.coHieuLuc;
+    expect(so).toBeGreaterThan(0);
+    expect(so).toBe(kyCo(bld.body, ky('thang', 1).ma)?.dem.coHieuLuc);
   });
 
   it('hồ sơ LEGACY bị loại khỏi mọi chỉ số, và được ĐẾM RA', async () => {

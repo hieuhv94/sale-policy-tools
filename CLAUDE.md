@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 92 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 93 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -113,6 +113,12 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 `lib/binh-luan.ts`; `di()` hỏi lại khi rời trang còn chữ — `dangKyChanRoi`), 3289/3289 xanh. **P301 XONG** (bình luận mẫu ở `make demo-mau`; QA 36 ảnh thật qua
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
+
+**ĐANG LÀM — QUẢN TRỊ XOÁ VĨNH VIỄN dữ liệu thử** (P361–P364, `0313`–`0316`): bản thiết kế
+`agents/KE-HOACH-XOA-VINH-VIEN.md` (Q1–Q15), kế hoạch chặng `agents/KE-HOACH-XOA-VINH-VIEN-TRIEN-KHAI.md`, mockup
+https://claude.ai/artifact/R2st6HCNV5jXTjSQimfGkM. **P361 XONG** (`0313`, migration `0142`): Quản trị đọc TOÀN BỘ như
+Ban lãnh đạo (`idn.scope_user_ids`), chỉ xem — `/reports/exports…` khai năm vai trò không có Quản trị; đảo `0133`.
+**4207/4207 xanh.**
 
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay

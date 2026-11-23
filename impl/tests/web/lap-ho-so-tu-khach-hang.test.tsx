@@ -200,33 +200,21 @@ describe('`0083` màn hình lập hồ sơ nhận khách hàng từ đường d�
 describe('`0133` màn hình khách hàng với Quản trị hệ thống', () => {
   const QT_ID = '33333333-3333-3333-3333-333333333333';
 
-  it('hai khối CSBH nói KHÔNG KHẢ DỤNG, và không hỏi máy chủ câu nào', async () => {
+  it('`0313` ĐẢO: Quản trị thấy hai khối CSBH như mọi vai trò xem được — có hỏi máy chủ, không chữ *không khả dụng*', async () => {
     /*
-     * Ba câu trả lời khác hẳn nhau, và hai câu kia đều nói sai với vai trò này:
-     *
-     *   - khối ĐỎ  — `scope_user_ids` rỗng nên máy chủ trả `403 OUT_OF_SCOPE`,
-     *     và một khối đỏ đọc như hệ thống đang hỏng;
-     *   - "chưa có CSBH nào" — một khẳng định về DỮ LIỆU mà màn hình không có
-     *     căn cứ đưa ra: khách rất có thể đang có một CSBH hiệu lực.
-     *
-     * Vế thứ hai của ca này là vế đáng giá: KHÔNG GỌI API. Câu trả lời đã biết
-     * trước khi hỏi, nên gọi rồi bắt `403` là dựng câu trả lời từ một mã lỗi —
-     * hỏng lặng lẽ nếu máy chủ đổi mã.
+     * Bản `0133` khẳng định hai khối nói *"Không khả dụng"* và KHÔNG hỏi `/policies`. Từ `0313` Quản trị xem toàn bộ
+     * hồ sơ (máy chủ mở theo), nên cờ `xemDuocHoSo` đúng với họ và hai khối hiện như với Ban lãnh đạo.
      */
     dangNhapLa(QT_ID, 'QUAN_TRI');
     const f = chanMang(KHACH);
     mo(<ChiTietKhachHang id="kh-1" />);
 
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeDefined());
-    await waitFor(() =>
-      expect(screen.getAllByText(/Không khả dụng với vai trò của bạn/).length).toBe(2),
-    );
-
-    const goi = f.mock.calls.map((c) => String(c[0]));
-    expect(goi.filter((d) => d.includes('/policies')), 'không được hỏi hồ sơ').toEqual([]);
-    // Và thông tin khách hàng thì vẫn hiện bình thường — đó là cả lý do trang
-    // này còn ở lại trong phạm vi của họ.
-    expect(screen.getByText(KHACH.name)).toBeDefined();
+    await waitFor(() => {
+      const goi = f.mock.calls.map((c) => String(c[0]));
+      expect(goi.some((d) => d.includes('/policies')), 'phải hỏi hồ sơ').toBe(true);
+    });
+    expect(screen.queryByText(/Không khả dụng với vai trò của bạn/)).toBeNull();
   });
 
   it('TDV thì ngược lại: có hỏi hồ sơ, và không có chữ *không khả dụng* nào', async () => {

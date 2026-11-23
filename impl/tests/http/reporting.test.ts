@@ -2689,3 +2689,29 @@ describe('`0310` danh sách ẨN ba trạng thái đã kết thúc, trừ khi ng
     expect(r.body.byStatus).toMatchObject({ DA_XOA: 1, HET_HIEU_LUC: 1, QUA_HAN_DUYET: 1 });
   });
 });
+
+/** `0313` — Quản trị xem toàn bộ danh sách hồ sơ (như Ban lãnh đạo), nhưng KHÔNG xuất Excel (Q10). */
+describe('`0313` Quản trị xem toàn bộ danh sách hồ sơ, không xuất Excel', () => {
+  const chu = `QTX${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  beforeAll(async () => {
+    for (const i of [1, 2]) await draft({ name: `Nhà thuốc ${chu} ${i}` });
+  }, 120_000);
+
+  it('Quản trị thấy đúng những hồ sơ Ban lãnh đạo thấy — danh sách và số đếm', async () => {
+    const qt = await rget(`/reports/policies?customerName=${chu}&limit=50`, 'admin01');
+    expect(qt.status, JSON.stringify(qt.body)).toBe(200);
+    expect(qt.body.items).toHaveLength(2);
+    const bld = await rget(`/reports/policies?customerName=${chu}&limit=50`, 'bld01');
+    expect(new Set((qt.body.items as { id: string }[]).map((x) => x.id))).toEqual(
+      new Set((bld.body.items as { id: string }[]).map((x) => x.id)),
+    );
+    expect((await rget(`/reports/policies/count?customerName=${chu}`, 'admin01')).body.total).toBe(2);
+  });
+
+  it('Quản trị KHÔNG xuất Excel — cả lượt xuất lẫn bản xem trước đều 403', async () => {
+    expect((await rpost('/reports/exports', { customerName: chu }, 'admin01')).status).toBe(403);
+    expect((await rget(`/reports/exports/preview?customerName=${chu}`, 'admin01')).status).toBe(403);
+    // Ban lãnh đạo vẫn xuất được — chốt chỉ gỡ Quản trị.
+    expect((await rget(`/reports/exports/preview?customerName=${chu}`, 'bld01')).status).toBe(200);
+  });
+});

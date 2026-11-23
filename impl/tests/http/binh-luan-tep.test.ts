@@ -466,7 +466,9 @@ describe('`0263` đọc tệp bình luận', () => {
     expect((await viet(pid, 'xem tệp', [f])).status).toBe(201);
     expect(await doc_(f, 'tbp01')).toBe(200);
     expect(await doc_(f, 'bld01')).toBe(200);
-    for (const who of ['tdv02', 'kt01', 'admin01']) {
+    // `0313` — Quản trị xem toàn bộ hồ sơ, kể cả tệp bình luận (Q14): rời nhóm "ngoài phạm vi".
+    expect(await doc_(f, 'admin01')).toBe(200);
+    for (const who of ['tdv02', 'kt01']) {
       expect((await goiDoc('get', `/files/${f}`, who)).status, who).toBe(404);
       expect(await doc_(f, who), who).toBe(404);
       expect((await goiDoc('get', `/files/${f}/verify`, who)).status, who).toBe(404);

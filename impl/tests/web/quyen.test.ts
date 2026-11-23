@@ -17,6 +17,7 @@ import {
   canHanhDong,
   dieuHuongCho,
   xem,
+  xuatExcelDuoc,
 } from '@csbh/web/can';
 import { ACTIONS, STATUSES, allowedActions, allowedActionsFor } from '@csbh/domain-policy';
 
@@ -90,7 +91,7 @@ describe('FE-25 điều hướng của Quản trị hệ thống', () => {
     }
   });
 
-  it('`0133` cũng không có mục *Hồ sơ CSBH*', () => {
+  it('`0313` ĐẢO `0133`: Quản trị CÓ mục *Hồ sơ CSBH* (xem toàn bộ, chỉ xem), nhưng KHÔNG xuất Excel', () => {
     /*
      * Bốn chữ cấm ở ca trên KHÔNG bắt được mục này — nhãn của nó là "Hồ sơ CSBH",
      * không chứa "duyệt" hay "ký số" — nên nó lọt suốt từ P22 tới `0132`.
@@ -99,8 +100,15 @@ describe('FE-25 điều hướng của Quản trị hệ thống', () => {
      * RỖNG cho Quản trị, nên mọi đường đọc hồ sơ ném `403 OUT_OF_SCOPE`. Mục menu
      * ấy dẫn tới một màn hình mở lên chỉ để nhận danh sách trống hoặc khối đỏ.
      */
-    expect(xem('QUAN_TRI', 'hoSo')).toBe(false);
-    expect(dieuHuongCho('QUAN_TRI').map((m) => m.duong)).not.toContain('/ho-so');
+    // Lập luận `0133` trên đúng tới khi Quản trị có việc với hồ sơ; `0313` cho họ việc ấy (dọn dữ liệu thử), và máy
+    // chủ mở theo (`idn.scope_user_ids`, migration `0142`).
+    expect(xem('QUAN_TRI', 'hoSo')).toBe(true);
+    expect(dieuHuongCho('QUAN_TRI').map((m) => m.duong)).toContain('/ho-so');
+    expect(xuatExcelDuoc('QUAN_TRI')).toBe(false);
+    for (const v of ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO']) expect(xuatExcelDuoc(v), v).toBe(true);
+    // Xem không phải ghi: Quản trị vẫn không lập, không sửa hồ sơ.
+    expect(can('QUAN_TRI', 'lapHoSo')).toBe(false);
+    expect(can('QUAN_TRI', 'suaHoSo')).toBe(false);
   });
 
   it('`0133` năm vai trò còn lại VẪN xem được hồ sơ', () => {

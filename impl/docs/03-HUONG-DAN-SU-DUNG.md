@@ -172,12 +172,11 @@ cuối** mà xen vào giữa; riêng *Vận hành* đứng cuối:
 | 8 | **Nhật ký** | chỉ Quản trị |
 | 9 | **Vận hành** `mới 06/11` | chỉ Quản trị — xem mục 12b |
 
-> **Quản trị hệ thống không có mục *Hồ sơ CSBH*** `mới 27/08`. Vai trò này đứng ngoài luồng duyệt
-> nên không có hồ sơ nào thuộc phạm vi của họ — mục menu ấy chỉ dẫn tới một màn hình trống.
->
-> Mục **Khách hàng** thì vẫn còn, vì đây là chỗ *đổi TDV phụ trách* khi một TDV nghỉ việc. Mở một
-> khách ra thì hai khối *CSBH đang áp dụng* và *Lịch sử CSBH* ghi **"Không khả dụng với vai trò của
-> bạn"** — đó không phải lỗi, và cũng không có nghĩa là khách hàng chưa có CSBH nào.
+> **Quản trị hệ thống xem toàn bộ hồ sơ** `sửa 23/11`. Mục *Hồ sơ CSBH* có trong menu của Quản trị (trước 23/11
+> thì không), và trang khách hàng bày đủ *CSBH đang áp dụng* lẫn *Lịch sử CSBH*. Quản trị **chỉ xem**: không lập,
+> không sửa, không ký hay trả lại, không bình luận, không xuất Excel, không tải tệp lên — mở xem tệp đính kèm thì
+> được. Quản trị không có tên trong danh sách chọn người duyệt và không nhận thư hay thông báo của hồ sơ. Quyền mới
+> có hiệu lực chậm nhất sau 60 giây với phiên đang mở.
 
 **Cuối thanh bên** là **số phiên bản phần mềm** `mới 26/08`, ví dụ *Phiên bản 1.0.0*. Báo lỗi cho bộ
 phận kỹ thuật thì chép luôn con số ấy vào — nó cho biết bạn đang chạy bản nào, và đó là câu hỏi đầu
@@ -1670,7 +1669,8 @@ bộ phận mở một hồ sơ đang chờ mình thấy hai nút *Ký số duy�
 Trình dược viên mở đúng hồ sơ đó **không thấy nút nào**, vì lúc này việc không thuộc về họ.
 
 Nhóm nút biến mất hẳn khi bạn không có việc gì, không hiện ra rồi báo lỗi khi bấm. **Ban lãnh đạo**
-và **Quản trị hệ thống** không bao giờ thấy nó — cả hai đứng ngoài luồng duyệt.
+và **Quản trị hệ thống** không bao giờ thấy nó — cả hai đứng ngoài luồng duyệt (Quản trị xem được hồ sơ từ 23/11,
+nhưng chỉ xem).
 
 *Xoá hồ sơ* **không** nằm trong nhóm này: nó ở cuối trang, tách khỏi các nút của luồng duyệt, để
 không ai bấm nhầm nó khi đang định ký.

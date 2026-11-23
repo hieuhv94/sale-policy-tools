@@ -111,8 +111,10 @@ describe('AUTH-13/14 · Ban lãnh đạo và Quản trị hệ thống', () => {
     expect(await scopeOf('bld01')).toEqual(tatCa.rows.map((r) => r.username));
     expect(tatCa.rows.length).toBeGreaterThanOrEqual(10);
   });
-  it('admin01 không có phạm vi hồ sơ nào — đứng ngoài luồng duyệt', async () => {
-    expect(await scopeOf('admin01')).toEqual([]);
+  it('`0313` admin01 đọc TOÀN BỘ như Ban lãnh đạo — đảo phạm vi rỗng của `0031`', async () => {
+    const qt = await scopeOf('admin01');
+    expect(qt.length).toBeGreaterThan(0);
+    expect(new Set(qt)).toEqual(new Set(await scopeOf('bld01')));
   });
 });
 

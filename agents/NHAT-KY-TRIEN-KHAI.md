@@ -23457,3 +23457,46 @@ không cuộn ngang; khôi phục → *Lập hồ sơ CSBH · Sửa · Xoá*.
 `make test` đầy đủ: **4200/4200 xanh.**
 
 **4200/4200 xanh.**
+
+## P361 — `0313`: Quản trị hệ thống xem toàn bộ khách hàng và hồ sơ CSBH (chỉ xem)
+
+Chặng đầu của kế hoạch *xoá vĩnh viễn dữ liệu thử* — bản thiết kế `agents/KE-HOACH-XOA-VINH-VIEN.md` (Q1–Q15, chốt
+23/11), kế hoạch chặng `agents/KE-HOACH-XOA-VINH-VIEN-TRIEN-KHAI.md`, mockup
+https://claude.ai/artifact/R2st6HCNV5jXTjSQimfGkM. Quản trị phải nhìn được hồ sơ để biết mình xoá đúng cái gì, nên
+**đảo `0133`** (*"Quản trị không có mục Hồ sơ CSBH"*) và câu *"không có phạm vi hồ sơ nào"* của YCNV 2.1.
+
+**Một dòng ở nguồn**: `idn.scope_user_ids` (migration `0142`) cho `QUAN_TRI` đi cùng nhánh `BAN_LANH_DAO` — đọc toàn
+bộ. Mọi service đọc phạm vi qua `ScopeClient` nên không service nào đổi mã đọc. **Việc vẫn đóng ở chỗ khác, và đó là
+điều phải kiểm chứ không được tin**: đường thao tác luồng, bình luận (`@Roles` năm vai trò, không Quản trị), tải tệp
+lên — đều sẵn không có `QUAN_TRI`. Chỗ DUY NHẤT phải đóng thêm là **xuất Excel**: `/reports/exports…` dùng hằng
+`VIEWERS` có sẵn `QUAN_TRI` (vô hại khi phạm vi họ rỗng — danh sách trống), nên mở phạm vi là mở luôn đường xuất;
+bốn route giờ khai năm vai trò BẰNG CHỮ (SEC-13 đọc chuỗi). Người nhận thư/thông báo và người được nhắc tên tính
+từ bốn cột người của hồ sơ, không từ phạm vi — Quản trị vẫn không nhận gì (không ca kiểm mới: đường ấy không đổi).
+
+Giao diện: `QUYEN_XEM.hoSo` thêm `QUAN_TRI` (lập luận `0133` giữ nguyên văn kèm câu nó chết ở đâu); hằng riêng
+`XUAT_EXCEL`/`xuatExcelDuoc` gác nút *Xuất Excel* (không phải khoá `QUYEN_XEM` — bảng ấy khớp một-một với menu). Cờ
+`xemDuocHoSo` ở trang khách hàng **giữ** — giờ đúng với mọi vai trò nên hai khối *"Không khả dụng"* tự biến mất.
+Quản trị **không có Kanban** (`laVaiTroKanban` loại họ) — chỉ bảng, nên không có cột *Việc của bạn*. Trang *Hướng dẫn*
+của Quản trị thêm trang *Hồ sơ CSBH (chỉ xem)* (ảnh chụp để P364).
+
+**Năm ca cũ ĐẢO** (`0133`/`0169`/`0273`): bốn đường `/ho-so*` → ba đường xem mở, `/ho-so/moi` vẫn chặn; thứ tự menu
+Quản trị có *Hồ sơ CSBH* sau *Khách hàng*; `xem('QUAN_TRI','hoSo')`; trang hướng dẫn; trang khách hỏi `/policies`.
+**Ca mới**: policy (mở Nháp của TDV · `allowed` rỗng + `SUBMIT` 403 · đọc bình luận 200, viết 403), reporting (cùng tập
+với Ban lãnh đạo · xuất 403, Ban lãnh đạo vẫn 200), document (đọc meta + link bản scan 200, tải lên 403), giao diện
+(trang danh sách không *Xuất Excel*/*Lập hồ sơ*). Một ca tự sai lúc viết: `allowed-actions` trả `{status, allowed}`.
+
+**Phá lại 4 lượt, 4 đỏ**: hàm phạm vi về nhánh rỗng (5 ca; ca xuất Excel xanh có lý do — đường ấy chặn theo vai trò) ·
+`exports` về `VIEWERS` (1) · `hoSo` bỏ `QUAN_TRI` (4) · nút xuất không gác (1).
+
+**Lượt `make test` đầy đủ đầu: 7 đỏ — đều là ca cũ khẳng định luật vừa đảo, cộng MỘT phát hiện:**
+- Sáu ca ĐẢO: `scope.test` (*admin01 phạm vi rỗng* → cùng tập với bld01) · `binh-luan.test` (*không thấy bình luận* →
+  đọc 200, viết/trả lời/cảm xúc 403) · `binh-luan-tep.test` (Quản trị rời nhóm "ngoài phạm vi" của tệp bình luận) ·
+  `thong-ke.test` (*phạm vi RỖNG* → cùng bộ số với Ban lãnh đạo) · `nang-cap-giao-hang` (thêm `0142`, chỉ thay hàm).
+- **SEC-13 đỏ ở `POST /reports/exports`, và đó là lỗ CỦA PHÉP QUÉT, không của mã**: ca *"không đường ghi nào cho
+  Ban lãnh đạo"* không trừ `KHONG_PHAI_GHI_NGHIEP_VU` — danh sách mà chính tệp ấy khai `exports` là ĐỌC. Nó xanh từ
+  trước chỉ vì route khai `@Roles(...VIEWERS)` nên phép quét không đọc ra vai trò nào; viết vai trò bằng chữ (để gỡ
+  Quản trị) làm nó lộ. Hai ca BLĐ của SEC-13 giờ trừ cả danh sách ấy.
+
+Chạy lại bảy tệp sau khi sửa: 212/212. Các tệp còn lại không đổi từ lượt đầy đủ (4200 xanh).
+
+**4207/4207 xanh.**

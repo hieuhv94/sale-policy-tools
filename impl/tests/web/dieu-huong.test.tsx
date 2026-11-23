@@ -156,18 +156,17 @@ describe('`0060` Văn bản mẫu — một mục menu, một chủ', () => {
 describe('`0133` Quản trị hệ thống không vào màn hình hồ sơ', () => {
   const DUONG_HO_SO = ['/ho-so', '/ho-so/moi', '/ho-so/abc-123', '/ho-so/abc-123/nhat-ky'];
 
-  it('BỐN đường `/ho-so*` đều chặn, không riêng đường danh sách', () => {
+  it('`0313` ĐẢO: Quản trị VÀO ĐƯỢC ba đường xem hồ sơ; riêng `/ho-so/moi` vẫn chặn (chỉ TDV lập)', () => {
     /*
-     * Ẩn mục menu thôi là chưa chặn: gõ thẳng địa chỉ là đường đi vòng hiển
-     * nhiên nhất. Và phải cả bốn — liên kết tới một hồ sơ cụ thể còn nằm trong
-     * dấu trang của người dùng và trong dòng thông báo ở chuông.
-     *
-     * `KhongCoQuyen` chứ không phải `KhongCoManHinh`: hai câu nói hai chuyện
-     * khác nhau, và "không có màn hình nào ở địa chỉ này" là câu sai — màn hình
-     * có thật, chỉ là không dành cho họ.
+     * Bản `0133` khẳng định cả bốn đường chặn Quản trị. `0313` (chốt 23/11/2026) cho Quản trị xem toàn bộ hồ sơ để
+     * dọn dữ liệu thử — nên ba đường XEM mở, còn đường LẬP vẫn đóng theo chốt riêng `lapHoSo`.
      */
     for (const d of DUONG_HO_SO) {
-      expect(kieu(noiDung(d, 'QUAN_TRI')), `${d} phải chặn Quản trị`).toBe(KhongCoQuyen);
+      if (d === '/ho-so/moi') {
+        expect(kieu(noiDung(d, 'QUAN_TRI')), `${d} vẫn chặn Quản trị`).toBe(KhongCoQuyen);
+      } else {
+        expect(kieu(noiDung(d, 'QUAN_TRI')), `${d} phải mở cho Quản trị`).not.toBe(KhongCoQuyen);
+      }
     }
   });
 
@@ -290,6 +289,8 @@ describe('`0152` thứ tự mục trên thanh bên', () => {
       'Tổng quan',
       'Người dùng',
       'Khách hàng',
+      // `0313` — Quản trị xem toàn bộ hồ sơ: mục trở lại, ngay sau *Khách hàng* như mọi vai trò khác.
+      'Hồ sơ CSBH',
       'Sản phẩm',
       'Chiết khấu',
       'Văn bản mẫu',

@@ -194,7 +194,8 @@ export class ReportsController {
 
   // --- Xuất Excel chạy nền (RPT-07, RPT-08) ---------------------------------
 
-  @Roles(...VIEWERS)
+  // `0313` — Quản trị xem toàn bộ danh sách nhưng KHÔNG xuất Excel (Q10). Vai trò viết BẰNG CHỮ: SEC-13 đọc chuỗi.
+  @Roles('TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO')
   @Post('exports')
   @HttpCode(202)
   request(@CurrentUser() me: AuthUser, @Body() body: Record<string, unknown>) {
@@ -210,7 +211,8 @@ export class ReportsController {
   /**
    * Bản xem trước của lượt xuất — khai TRƯỚC `exports/:jobId` để `preview` không bị đọc thành một mã việc.
    */
-  @Roles(...VIEWERS)
+  // `0313` — Quản trị xem toàn bộ danh sách nhưng KHÔNG xuất Excel (Q10). Vai trò viết BẰNG CHỮ: SEC-13 đọc chuỗi.
+  @Roles('TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO')
   @Get('exports/preview')
   xemTruoc(@CurrentUser() me: AuthUser, @Query() q: Record<string, string>) {
     /*
@@ -231,13 +233,15 @@ export class ReportsController {
       .then((r) => ({ ...r, tran: this.exports.tran }));
   }
 
-  @Roles(...VIEWERS)
+  // `0313` — Quản trị xem toàn bộ danh sách nhưng KHÔNG xuất Excel (Q10). Vai trò viết BẰNG CHỮ: SEC-13 đọc chuỗi.
+  @Roles('TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO')
   @Get('exports/:jobId')
   exportStatus(@CurrentUser() me: AuthUser, @Param('jobId') jobId: string) {
     return this.exports.status(jobId, me);
   }
 
-  @Roles(...VIEWERS)
+  // `0313` — Quản trị xem toàn bộ danh sách nhưng KHÔNG xuất Excel (Q10). Vai trò viết BẰNG CHỮ: SEC-13 đọc chuỗi.
+  @Roles('TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO')
   @Get('exports/:jobId/file')
   async exportFile(
     @CurrentUser() me: AuthUser,

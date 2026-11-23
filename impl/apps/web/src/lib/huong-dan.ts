@@ -1732,7 +1732,7 @@ const QUAN_TRI: HuongDanVaiTro = {
           tieuDe: 'Tra cứu khách hàng',
           noiDung: [
             'Danh sách bày mọi khách hàng. Bạn xem được thông tin nhưng không sửa được. Chỉ Trình dược viên phụ trách mới sửa thông tin khách hàng.',
-            'Phần CSBH của khách hàng không hiện với bạn, vì hồ sơ không thuộc phạm vi của Quản trị.',
+            'Phần CSBH đang áp dụng và Lịch sử CSBH của khách hiện đầy đủ — bạn xem được mọi hồ sơ, nhưng chỉ xem.',
           ],
           anh: ANH('quan-tri/khach-hang.png', 'Danh sách khách hàng của Quản trị hệ thống.'),
         },
@@ -1743,6 +1743,26 @@ const QUAN_TRI: HuongDanVaiTro = {
             'Mọi hồ sơ của khách hàng đi theo khách hàng sang người mới, trừ hồ sơ đã xoá, để người tiếp quản đọc được lịch sử chính sách của khách đó.',
           ],
           anh: ANH('quan-tri/khach-hang-chi-tiet.png', 'Trang chi tiết khách hàng với nút Đổi TDV phụ trách.'),
+        },
+      ],
+    },
+    {
+      id: 'ho-so',
+      duong: '/ho-so',
+      ten: 'Hồ sơ CSBH (chỉ xem)',
+      mucDich: 'Xem mọi hồ sơ CSBH của mọi Trình dược viên, để tra cứu và nhận ra dữ liệu thử cần dọn.',
+      khoi: [
+        'Danh sách hồ sơ dạng bảng, có bộ lọc và ô Xem tất cả.',
+        'Trang chi tiết hồ sơ: thông tin chung, bảng sản phẩm, tệp đính kèm (mở xem được), bình luận (chỉ đọc), lịch sử.',
+      ],
+      chiTiet: true,
+      buoc: [
+        {
+          tieuDe: 'Xem hồ sơ',
+          noiDung: [
+            'Mục Hồ sơ CSBH bày mọi hồ sơ trong hệ thống. Mở một hồ sơ để xem đủ thông tin và mở xem các tệp đính kèm.',
+            'Quản trị chỉ xem: không lập, không sửa, không ký hay trả lại, không bình luận, không xuất Excel, không tải tệp lên. Bạn cũng không có tên trong danh sách chọn người duyệt và không nhận thư hay thông báo của hồ sơ.',
+          ],
         },
       ],
     },

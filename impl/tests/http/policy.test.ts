@@ -9073,3 +9073,31 @@ describe('0294 dòng hồ sơ trả `ruleId` ra giao diện', () => {
     expect(sau.ruleId).toBe(truoc.ruleId);
   });
 });
+
+/**
+ * `0313` — QUẢN TRỊ XEM TOÀN BỘ hồ sơ CSBH, CHỈ XEM (đảo `0133`, chốt 23/11/2026 — `KE-HOACH-XOA-VINH-VIEN.md`
+ * Q8, Q10). Phạm vi đọc của Quản trị = mọi người dùng, như Ban lãnh đạo (`idn.scope_user_ids`); mọi đường thao
+ * tác vẫn đóng vì vai trò không có trong `@Roles` của chúng.
+ */
+describe('`0313` Quản trị xem toàn bộ hồ sơ, chỉ xem', () => {
+  it('Quản trị MỞ ĐƯỢC hồ sơ của bất kỳ TDV nào — kể cả bản Nháp chưa gửi', async () => {
+    const d = await draft();
+    const r = await get(`/policies/${d.id}`, 'admin01');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.id).toBe(d.id);
+  });
+
+  it('Quản trị không có thao tác nào trong luồng: danh sách hành động RỖNG, bấm thẳng thì 403', async () => {
+    const d = await draft();
+    const aa = await get(`/policies/${d.id}/allowed-actions`, 'admin01');
+    expect(aa.status).toBe(200);
+    expect(aa.body.allowed).toEqual([]);
+    expect((await act(d.id, 'SUBMIT', 'admin01')).status).toBe(403);
+  });
+
+  it('Quản trị ĐỌC được bình luận nhưng KHÔNG viết được (Q10)', async () => {
+    const d = await draft();
+    expect((await get(`/policies/${d.id}/binh-luan`, 'admin01')).status).toBe(200);
+    expect((await post(`/policies/${d.id}/binh-luan`, { noiDung: 'Quản trị thử' }, 'admin01')).status).toBe(403);
+  });
+});

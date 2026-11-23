@@ -42,8 +42,8 @@ Việc *ai xử lý hồ sơ của ai* là thuộc tính của **hồ sơ**, quy
 
 Từ đó suy ra phạm vi đọc: **một hồ sơ thuộc phạm vi của tôi khi tên tôi nằm ở một trong bốn ô người
 lập / TBP / Kế toán / Sale Admin của chính hồ sơ ấy** — kể cả những bước đã qua, để còn tra lại việc
-mình đã làm. Ban lãnh đạo đọc toàn bộ; Quản trị hệ thống đứng ngoài luồng duyệt, không có phạm vi hồ
-sơ nào.
+mình đã làm. Ban lãnh đạo đọc toàn bộ. **Quản trị hệ thống cũng đọc toàn bộ** `sửa 23/11` — chỉ xem (và
+xoá vĩnh viễn dữ liệu thử, mục 2.7), vẫn đứng ngoài luồng duyệt; trước 23/11 họ không có phạm vi hồ sơ nào.
 
 > **Vì sao bỏ cây tổ chức.** Cây trả lời câu "ai nhìn thấy dữ liệu của ai" bằng một quan hệ nhân sự
 > cố định, và nó trả lời sai ở một chỗ căn bản: cùng một TDV có hồ sơ này cần Trưởng bộ phận A duyệt
@@ -183,6 +183,10 @@ Một người. Toàn quyền đọc **dữ liệu nghiệp vụ** `sửa 21/08`
   máy chủ, và **không có phục hồi** — phục hồi là việc của người vận hành máy chủ. Xem mục 10.
 - Giai đoạn 2: nhập dữ liệu CSBH cũ từ Excel — chỉ vai trò này được thực hiện.
 - Không tham gia luồng duyệt. Mọi thay đổi danh mục vào nhật ký kèm giá trị trước và sau.
+- **Xem toàn bộ hồ sơ CSBH** `mới 23/11` — mục *Hồ sơ CSBH* trở lại menu của vai trò này, cùng khối CSBH trên
+  trang khách hàng. **Chỉ xem**: không lập, sửa, ký, trả lại, không bình luận, không xuất Excel, không tải tệp lên
+  (mở xem tệp đính kèm thì được); không có tên trong danh sách chọn người duyệt; không nhận thư hay thông báo của
+  hồ sơ. Lý do: Quản trị nhận việc dọn dữ liệu thử (xoá vĩnh viễn) và phải nhìn được thứ mình xoá.
 - Với khách hàng: **chỉ đổi TDV phụ trách**, không sửa thông tin khách hàng `sửa 28/09`.
 
 ### 2.8. Tạo tài khoản và kích hoạt `mới 07/08`
@@ -4146,3 +4150,9 @@ khách, kể cả đã xoá; chỉ khách bị xoá **hẳn** (chưa có hồ s�
 **Bỏ nút *Sửa* với khách hàng đã xoá** (23/11) — khách *Đã xoá* thì **không sửa được thông tin** (nút *Sửa* ẩn, máy
 chủ chặn cả lượt gọi thẳng): muốn sửa thì **khôi phục trước** · **đổi TDV phụ trách** của Quản trị trên khách đã xoá
 **vẫn được** — đó là đường để một khách đã xoá về tay TDV khác khôi phục (câu báo trùng mã số thuế chỉ ra đường ấy).
+
+**Quản trị hệ thống xem toàn bộ khách hàng và hồ sơ CSBH** (23/11) — đảo chốt 27/08 (*"Quản trị không có mục Hồ sơ
+CSBH"*) và câu *"không có phạm vi hồ sơ nào"* của mục 2.1 · lý do: chức năng **xoá vĩnh viễn dữ liệu thử** giao cho
+Quản trị (kế hoạch `agents/KE-HOACH-XOA-VINH-VIEN.md`), và họ phải nhìn được hồ sơ để biết mình xoá đúng cái gì ·
+**chỉ xem**: không thao tác luồng duyệt, không bình luận, không xuất Excel, không tải tệp lên; **xem được tệp đính
+kèm**; không là người duyệt, không nhận thư/thông báo.

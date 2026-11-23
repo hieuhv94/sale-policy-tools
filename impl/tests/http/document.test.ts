@@ -1973,3 +1973,18 @@ describe('`0149` lượt chép sang bản mới đọc bảng CON TRỎ', () => 
     expect(moi.filter((t) => t.kind === 'HO_SO').map((t) => t.fileName)).toEqual(['giay-that.pdf']);
   }, 240_000);
 });
+
+/** `0313` — Quản trị MỞ XEM được tệp của mọi hồ sơ (Q14), không tải lên / gỡ. */
+describe('`0313` Quản trị xem được tệp của hồ sơ, không ghi', () => {
+  it('đọc meta + liên kết của bản scan hồ sơ bất kỳ: 200; tải lên tệp hồ sơ: 403', async () => {
+    const d = await draft(1);
+    await act(d.id, 'SUBMIT', 'tdv01');
+    await act(d.id, 'TBP_SIGN', 'tbp01');
+    await act(d.id, 'KT_RECEIVE_L1', 'kt01');
+    const up = await upload('sa01', { ownerKind: 'POLICY', ownerId: d.id, purpose: 'SCAN' }, PDF, 'ban-cung.pdf');
+    expect(up.status).toBe(201);
+    expect((await dget(`/files/${up.body.id}`, 'admin01')).status).toBe(200);
+    expect((await dget(`/files/${up.body.id}/link`, 'admin01')).status).toBe(200);
+    expect((await upload('admin01', { ownerKind: 'POLICY', ownerId: d.id, purpose: 'SCAN' }, PDF, 'x.pdf')).status).toBe(403);
+  }, 60_000);
+});

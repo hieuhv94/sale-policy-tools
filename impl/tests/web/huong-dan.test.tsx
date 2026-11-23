@@ -73,12 +73,12 @@ describe('`0273` bảng nội dung phủ đủ sáu vai trò', () => {
     }
   });
 
-  it('Quản trị không có hướng dẫn nào về hồ sơ — họ không vào được trang hồ sơ', () => {
-    // `0133`: Quản trị đứng ngoài luồng duyệt. Một bước "mở hồ sơ" trong hướng dẫn
-    // của họ là chỉ đường tới một trang 403.
-    expect(xem('QUAN_TRI', 'hoSo')).toBe(false);
-    const duong = HUONG_DAN_THEO_VAI_TRO.QUAN_TRI.trang.map((t) => t.duong);
-    expect(duong).not.toContain('/ho-so');
+  it('`0313` Quản trị CÓ trang hướng dẫn về hồ sơ — chỉ xem, đúng như quyền mới', () => {
+    // Đảo `0133`: từ `0313` Quản trị vào được trang hồ sơ, và một vai trò có màn hình mà không có hướng dẫn cho nó
+    // là chỗ trống. Trang phải nói rõ "chỉ xem" — bước nào chỉ thao tác luồng là chỉ đường tới một nút không có.
+    expect(xem('QUAN_TRI', 'hoSo')).toBe(true);
+    const trang = HUONG_DAN_THEO_VAI_TRO.QUAN_TRI.trang.find((t) => t.duong === '/ho-so');
+    expect(trang?.ten).toContain('chỉ xem');
   });
 });
 

@@ -232,3 +232,35 @@ describe('`0310` hộp Xoá khách hàng — hồ sơ bấm được, nói bằn
     expect(screen.getByRole('button', { name: 'Xoá' })).toBeDefined();
   });
 });
+
+/** `0313` — Quản trị xem danh sách hồ sơ nhưng không có nút xuất Excel hay lập hồ sơ (Q10). */
+describe('`0313` danh sách hồ sơ của Quản trị', () => {
+  it('có danh sách, KHÔNG nút Xuất Excel, KHÔNG nút Lập hồ sơ; Ban lãnh đạo vẫn có Xuất Excel', async () => {
+    mayChu(null);
+    dangNhap('QUAN_TRI');
+    render(
+      <BaoLoiProvider>
+        <PhienProvider>
+          <DanhSachHoSo />
+        </PhienProvider>
+      </BaoLoiProvider>,
+    );
+    await screen.findByText(/hồ sơ khớp điều kiện/);
+    expect(screen.queryByRole('button', { name: /Xuất Excel/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lập hồ sơ/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Lập hồ sơ/ })).toBeNull();
+    cleanup();
+
+    mayChu(null);
+    dangNhap('BAN_LANH_DAO');
+    render(
+      <BaoLoiProvider>
+        <PhienProvider>
+          <DanhSachHoSo />
+        </PhienProvider>
+      </BaoLoiProvider>,
+    );
+    await screen.findByText(/hồ sơ khớp điều kiện/);
+    expect(screen.getByRole('button', { name: /Xuất Excel/ })).toBeDefined();
+  });
+});

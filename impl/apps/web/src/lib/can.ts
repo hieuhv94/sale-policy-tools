@@ -138,7 +138,13 @@ export const QUYEN_XEM = {
    * KHÔNG đụng tới máy chủ: nó vốn đã chặn đúng. Đây là bảng "đừng bày ra nút
    * bấm vào chỉ nhận 403", và lượt này là một dòng đáng lẽ có từ đầu.
    */
-  hoSo: ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO'],
+  /*
+   * ĐẢO ở `0313` (chốt 23/11/2026): Quản trị XEM toàn bộ hồ sơ — chỉ xem và xoá vĩnh viễn dữ liệu thử. Máy chủ mở theo
+   * (`idn.scope_user_ids` trả mọi người dùng cho Quản trị, migration `0142`); mọi đường thao tác vẫn đóng vì Quản trị
+   * không có trong `@Roles` của chúng. Lập luận `0133` trên đây giữ nguyên văn: nó đúng tới khi Quản trị có việc với
+   * hồ sơ, và việc ấy (dọn dữ liệu thử) là thứ vừa đổi.
+   */
+  hoSo: ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO', 'QUAN_TRI'],
   /**
    * Khách hàng — VẪN CÒN Quản trị, và đây là chỗ khác `hoSo` (`0133`).
    *
@@ -216,6 +222,16 @@ export const XEM_BAN_MEM: readonly VaiTro[] = ['SALE_ADMIN'];
 
 export const xemBanMemDuoc = (vaiTro: string | undefined): boolean =>
   vaiTro !== undefined && (XEM_BAN_MEM as readonly string[]).includes(vaiTro);
+
+/**
+ * XUẤT EXCEL danh sách hồ sơ (`0313`) — mọi vai trò XEM được danh sách, TRỪ Quản trị hệ thống: từ `0313` họ xem toàn
+ * bộ hồ sơ nhưng chỉ để xem và xoá vĩnh viễn (Q10). Máy chủ chặn cùng tập ở bốn đường `/reports/exports…`. Hằng riêng
+ * như `XEM_BAN_MEM` — không phải một khoá `QUYEN_XEM` (bảng ấy khớp một-một với menu).
+ */
+export const XUAT_EXCEL: readonly VaiTro[] = ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'BAN_LANH_DAO'];
+
+export const xuatExcelDuoc = (vaiTro: string | undefined): boolean =>
+  vaiTro !== undefined && (XUAT_EXCEL as readonly string[]).includes(vaiTro);
 
 /** Các mục điều hướng, lọc theo vai trò. */
 export type MucDieuHuong = { duong: string; nhan: string; muc: MucXem };

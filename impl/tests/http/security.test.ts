@@ -1325,8 +1325,14 @@ describe('SEC-13 Ban lãnh đạo và mọi đường ghi', () => {
   });
 
   it('KHÔNG đường ghi nào cho Ban lãnh đạo vào, kể cả gián tiếp — trừ miễn trừ bình luận', () => {
+    /*
+     * Trừ cả `KHONG_PHAI_GHI_NGHIEP_VU` (`0313`): những đường ấy đã được khai là ĐỌC dù đi bằng POST — `POST
+     * /reports/exports` xuất Excel danh sách. Trước `0313` nó khai `@Roles(...VIEWERS)` nên phép quét không đọc ra vai
+     * trò nào và lọt qua ca này tình cờ; `0313` viết vai trò BẰNG CHỮ (để gỡ Quản trị) và ca này mới thấy nó.
+     */
     const hong = quetDuongGhi()
       .filter((d) => d.vaiTro?.includes('BAN_LANH_DAO'))
+      .filter((d) => KHONG_PHAI_GHI_NGHIEP_VU[`${d.method} ${d.path}`] === undefined)
       .filter((d) => MIEN_BAN_LANH_DAO[`${d.method} ${d.path}`] === undefined);
     expect(hong.map((d) => `${d.method} ${d.path}`)).toEqual([]);
   });
@@ -1336,6 +1342,7 @@ describe('SEC-13 Ban lãnh đạo và mọi đường ghi', () => {
     // dòng thừa ở đây là một lối đi đã khoá mà tờ danh sách vẫn nói là mở.
     const mo = quetDuongGhi()
       .filter((d) => d.vaiTro?.includes('BAN_LANH_DAO'))
+      .filter((d) => KHONG_PHAI_GHI_NGHIEP_VU[`${d.method} ${d.path}`] === undefined)
       .map((d) => `${d.method} ${d.path}`)
       .sort();
     expect(mo).toEqual(Object.keys(MIEN_BAN_LANH_DAO).sort());

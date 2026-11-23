@@ -28,7 +28,7 @@ import { MOI_TRANG, soTrangCua } from '../lib/phan-trang.js';
 import { MOI_TRANG_THAI } from '../lib/tong-quan.js';
 import { TINH_THANH } from '../lib/danh-muc.js';
 import { usePhien } from '../lib/auth.js';
-import { can } from '../lib/can.js';
+import { can, xuatExcelDuoc } from '../lib/can.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
 import { la404 } from '../lib/loi.js';
 import { KanbanHoSo } from '../components/KanbanHoSo.js';
@@ -579,7 +579,8 @@ export function DanhSachHoSo() {
             lọc rỗng và xuất cả phạm vi — một việc khác hẳn, đứng ở một chỗ
             không có gì để xuất theo.
           */}
-          <NutXuatExcel boLoc={boLoc} />
+          {/* `0313` — Quản trị xem nhưng không xuất (máy chủ chặn cùng tập). */}
+          {xuatExcelDuoc(nguoiDung?.role) && <NutXuatExcel boLoc={boLoc} />}
         </div>
       </div>
 
