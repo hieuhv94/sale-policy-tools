@@ -663,6 +663,8 @@ export const BANG_LOI: Record<string, Muc> = {
   CUSTOMER_ALREADY_RETIRED: { dang: 'hop-thoai', tuMayChu: true },
   // `0311` — khôi phục một khách đang hợp tác (hai lượt bấm song song, hoặc trang đã cũ).
   CUSTOMER_NOT_RETIRED: { dang: 'hop-thoai', tuMayChu: true },
+  // `0314` — xoá vĩnh viễn một hồ sơ còn phiên bản mới hơn dựa trên nó; câu của máy chủ nêu mã bản ấy.
+  POLICY_HAS_NEWER_VERSION: { dang: 'hop-thoai', tuMayChu: true },
   CUSTOMER_HAS_POLICY: { dang: 'hop-thoai', tuMayChu: true },
   CUSTOMER_HAS_PENDING_POLICY: { dang: 'hop-thoai', tuMayChu: true },
   REASSIGN_FORBIDDEN: { dang: 'hop-thoai', tuMayChu: true },

@@ -28,6 +28,7 @@ import {
   accessTokenFor,
   bootCatalogListening,
   bootCustomerListening,
+  bootDocumentListening,
   bootIdentityListening,
   clearAccountCache,
   clearScopeCache,
@@ -46,6 +47,7 @@ const P = 'ZZPOL';
 let identity: INestApplication;
 let catalog: INestApplication;
 let customer: INestApplication;
+let documentApp: INestApplication;
 let app: INestApplication;
 const restores: (() => void)[] = [];
 const tok: Record<string, string> = {};
@@ -204,6 +206,10 @@ beforeAll(async () => {
   const cus = await bootCustomerListening();
   customer = cus.app;
   restores.push(cus.restore);
+  // `0314` — xoá vĩnh viễn hồ sơ gọi `document` dọn tệp TRƯỚC khi xoá dòng (fail closed).
+  const docApp = await bootDocumentListening();
+  documentApp = docApp.app;
+  restores.push(docApp.restore);
 
   await clearAccountCache();
   await clearScopeCache();
@@ -239,6 +245,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
+  await documentApp?.close();
   await customer?.close();
   await catalog?.close();
   await identity?.close();
@@ -9099,5 +9106,264 @@ describe('`0313` Quản trị xem toàn bộ hồ sơ, chỉ xem', () => {
     const d = await draft();
     expect((await get(`/policies/${d.id}/binh-luan`, 'admin01')).status).toBe(200);
     expect((await post(`/policies/${d.id}/binh-luan`, { noiDung: 'Quản trị thử' }, 'admin01')).status).toBe(403);
+  });
+});
+
+/**
+ * `0314` — QUẢN TRỊ XOÁ VĨNH VIỄN MỘT HỒ SƠ (`KE-HOACH-XOA-VINH-VIEN.md` Q1–Q15). Mỗi ca dựng ít nhất một hồ sơ HÀNG
+ * XÓM và khẳng định nó còn nguyên từng byte (bảng kê: số dòng + md5 nội dung của mọi bảng `pol.*`, trừ dòng của hồ sơ
+ * bị xoá) — chống xoá lan là yêu cầu Q2 của khách hàng.
+ */
+describe('`0314` Quản trị xoá vĩnh viễn một hồ sơ', () => {
+  const BANG_KE: [string, string][] = [
+    ['pol.policy', 'id'],
+    ['pol.policy_line', 'policy_id'],
+    ['pol.policy_event', 'policy_id'],
+    ['pol.policy_attachment', 'policy_id'],
+    ['pol.policy_impact', 'policy_id'],
+    ['pol.sla_reminder', 'policy_id'],
+    ['pol.binh_luan', 'policy_id'],
+  ];
+  /** Bảng kê mọi dòng KHÔNG thuộc `tru` — trước và sau lượt xoá phải bằng nhau. */
+  const bangKe = (tru: string[]) =>
+    withAdminDb(async (c) => {
+      const m = new Map<string, string>();
+      for (const [bang, khoa] of BANG_KE) {
+        const r = await c.query<{ k: string }>(
+          `SELECT count(*)::text || '|' || coalesce(md5(string_agg(t::text, '|' ORDER BY t::text)), '') AS k
+             FROM ${bang} t WHERE NOT (t.${khoa} = ANY($1::uuid[]))`,
+          [tru],
+        );
+        m.set(bang, r.rows[0]!.k);
+      }
+      return m;
+    });
+  const conLai = (id: string) =>
+    withAdminDb(async (c) => {
+      const out: Record<string, number> = {};
+      for (const [bang, khoa] of BANG_KE) {
+        const r = await c.query<{ n: string }>(`SELECT count(*) AS n FROM ${bang} WHERE ${khoa} = $1`, [id]);
+        out[bang] = Number(r.rows[0]!.n);
+      }
+      return out;
+    });
+  const xem = (id: string, who = 'admin01') => get(`/policies/${id}/xoa-vinh-vien`, who);
+  const xoa = (id: string, ma: string, who = 'admin01') => post(`/policies/${id}/xoa-vinh-vien`, { ma }, who);
+  const maCua = async (id: string) => (await get(`/policies/${id}`)).body.code as string;
+  const binhLuan = async (id: string, noiDung: string) => {
+    const r = await post(`/policies/${id}/binh-luan`, { maGui: crypto.randomUUID(), noiDung }, 'tdv01');
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+  };
+
+  it('xoá được ở MỌI trạng thái — mọi bảng về 0 dòng, hồ sơ hàng xóm còn nguyên từng byte', async () => {
+    const hangXom = await draft();
+    await binhLuan(hangXom.id, 'bình luận hàng xóm');
+    for (const tt of STATUSES) {
+      const d = await draft();
+      await binhLuan(d.id, 'bình luận sẽ mất');
+      if (tt !== 'NHAP') await datTrangThai(d.id, tt, tt === 'QUA_HAN_DUYET' ? 'B4_TBP_DUYET' : null);
+      const ma = await maCua(d.id);
+      const truoc = await bangKe([d.id]);
+      const r = await xoa(d.id, ma);
+      expect(r.status, `${tt}: ${JSON.stringify(r.body)}`).toBe(200);
+      expect(r.body).toMatchObject({ ok: true, id: d.id, code: ma });
+      expect(Object.values(await conLai(d.id)).every((n) => n === 0), `${tt}: còn dòng`).toBe(true);
+      expect(await bangKe([d.id]), `${tt}: xoá lan sang hồ sơ khác`).toEqual(truoc);
+    }
+    expect((await get(`/policies/${hangXom.id}`)).status).toBe(200);
+  }, 180_000);
+
+  it('xem trước bày khách, phiên bản, số dòng/tệp/bình luận và danh sách phiên bản mới hơn (rỗng)', async () => {
+    const d = await draft();
+    await binhLuan(d.id, 'một');
+    const r = await xem(d.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ id: d.id, status: 'NHAP', versionNo: 1, soDong: 1, soBinhLuan: 1, moiHon: [] });
+    expect(r.body.khachHang.id).toBe(d.customerId);
+    expect(typeof r.body.khachHang.code).toBe('string');
+    expect(r.body.thayThe).toBeNull();
+  });
+
+  it('Q6 — bản GIỮA bị chặn khi còn phiên bản mới hơn; xoá bản mới nhất xong thì bản giữa xoá được', async () => {
+    const v1 = await draft();
+    await runToActive(v1);
+    const v2 = await post('/policies', { customerId: v1.customerId, mode: 'NEW_VERSION', lines: [] });
+    expect(v2.status, JSON.stringify(v2.body)).toBe(201);
+    const ma1 = await maCua(v1.id);
+
+    const xt = await xem(v1.id);
+    expect(xt.body.moiHon).toEqual([
+      expect.objectContaining({ id: v2.body.id, code: v2.body.code, versionNo: 2, status: 'NHAP' }),
+    ]);
+    const chan = await xoa(v1.id, ma1);
+    expect(chan.status).toBe(409);
+    expect(chan.body.code).toBe('POLICY_HAS_NEWER_VERSION');
+    expect(chan.body.moiHon[0].code).toBe(v2.body.code);
+    expect((await get(`/policies/${v1.id}`)).status).toBe(200);
+
+    expect((await xoa(v2.body.id, v2.body.code)).status).toBe(200);
+    expect((await xoa(v1.id, ma1)).status).toBe(200);
+  }, 120_000);
+
+  it('Q5 — xoá bản đã THAY THẾ: CSBH cũ vẫn Hết hiệu lực, con trỏ ngược được gỡ, không lỗi khoá ngoại', async () => {
+    const v1 = await draft();
+    await runToActive(v1);
+    const v2 = await post('/policies', { customerId: v1.customerId, mode: 'NEW_VERSION', lines: [] });
+    await runToActive({ id: v2.body.id as string });
+    const cu = await withAdminDb(async (c) =>
+      (await c.query(`SELECT status::text, superseded_by_id FROM pol.policy WHERE id = $1`, [v1.id])).rows[0],
+    );
+    expect(cu).toMatchObject({ status: 'HET_HIEU_LUC', superseded_by_id: v2.body.id });
+    expect((await xem(v2.body.id)).body.thayThe).toMatchObject({ id: v1.id });
+
+    const r = await xoa(v2.body.id, v2.body.code);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const sau = await withAdminDb(async (c) =>
+      (await c.query(`SELECT status::text, superseded_by_id FROM pol.policy WHERE id = $1`, [v1.id])).rows[0],
+    );
+    expect(sau).toEqual({ status: 'HET_HIEU_LUC', superseded_by_id: null });
+  }, 180_000);
+
+  it('Q15 — gõ lại mã: khác hoa thường, mã khác, rỗng đều 400 và KHÔNG xoá; thừa khoảng trắng hai đầu thì qua', async () => {
+    const d = await draft();
+    const ma = await maCua(d.id);
+    const khac = await draft();
+    for (const sai of [ma.toLowerCase(), await maCua(khac.id), ' ']) {
+      const r = await xoa(d.id, sai);
+      expect(r.status, sai).toBe(400);
+      expect(r.body.code).toBe('CONFIRM_MISMATCH');
+      expect(r.body.field).toBe('ma');
+    }
+    expect((await get(`/policies/${d.id}`)).status).toBe(200);
+    expect((await xoa(d.id, `  ${ma}  `)).status).toBe(200);
+  });
+
+  it('chỉ Quản trị: năm vai trò kia 403 ở cả xem trước lẫn xoá', async () => {
+    const d = await draft();
+    const ma = await maCua(d.id);
+    for (const who of ['tdv01', 'tbp01', 'kt01', 'sa01', 'bld01']) {
+      expect((await xem(d.id, who)).status, who).toBe(403);
+      expect((await xoa(d.id, ma, who)).status, who).toBe(403);
+    }
+    expect((await get(`/policies/${d.id}`)).status).toBe(200);
+  });
+
+  it('hồ sơ không có → 404', async () => {
+    const id = '00000000-0000-4000-8000-000000000000';
+    expect((await xem(id)).status).toBe(404);
+    expect((await xoa(id, 'X')).status).toBe(404);
+  });
+
+  it('phát ĐÚNG MỘT `policy.purged` mang mã, KHÔNG nội dung; outbox chưa gửi của hồ sơ bị dọn', async () => {
+    const d = await draft();
+    const ma = await maCua(d.id);
+    // Sự kiện của lượt lập còn nằm chưa gửi — lượt xoá phải dọn để nó không dựng lại read-model sau này.
+    expect((await outboxFor(d.id)).length).toBeGreaterThan(0);
+    await xoa(d.id, ma);
+    const ev = await outboxFor(d.id);
+    expect(ev.map((e) => e.routing_key)).toEqual(['policy.purged']);
+    const p = ev[0]!.payload;
+    expect(p).toMatchObject({ entity: 'policy', id: d.id, policyId: d.id, customerId: d.customerId, policyCode: ma, action: 'PURGED' });
+    expect(typeof p['customerCode']).toBe('string');
+    expect(p['before']).toBeUndefined();
+    expect(p['after']).toBeUndefined();
+  });
+
+  it('khoá `forbid_delete_rejected` VẪN chặn mọi đường khác: DELETE thẳng một hồ sơ Đã xoá bằng role service', async () => {
+    const d = await draft();
+    await datTrangThai(d.id, 'DA_XOA');
+    const loi = await withAdminDb(async (c) => {
+      try {
+        await c.query(`SET ROLE csbh_pol`);
+        await c.query(`DELETE FROM pol.policy WHERE id = $1`, [d.id]);
+        return null;
+      } catch (e) {
+        return (e as { code?: string }).code ?? 'loi';
+      } finally {
+        await c.query(`RESET ROLE`);
+      }
+    });
+    expect(loi).toBe('23001');
+  });
+
+  it('đúng lúc người khác thao tác: lượt xoá giữ khoá dòng, lượt thao tác sau nhận 404 chứ không 500', async () => {
+    const d = await draft();
+    const ma = await maCua(d.id);
+    expect((await xoa(d.id, ma)).status).toBe(200);
+    expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(404);
+    expect((await get(`/policies/${d.id}`)).status).toBe(404);
+  });
+});
+
+describe('`0314` xoá vĩnh viễn kéo theo tệp ở `document`', () => {
+  it('tệp của hồ sơ (giấy tờ, scan) biến khỏi `doc.stored_file` cùng lượt; xoá tệp hỏng thì hồ sơ còn nguyên', async () => {
+    const d = await draft();
+    const ma = (await get(`/policies/${d.id}`)).body.code as string;
+    await withAdminDb((c) =>
+      c.query(
+        `INSERT INTO doc.stored_file (owner_kind, owner_id, purpose, object_key, file_name, content_type, size_bytes, sha256, uploaded_by)
+         SELECT 'POLICY', $1, 'HO_SO', $2, 'a.pdf', 'application/pdf', 1, repeat('0', 64), id
+           FROM idn.app_user WHERE username = 'tdv01'`,
+        [d.id, `thu/${d.id}.pdf`],
+      ),
+    );
+    // `document` không trả lời → lượt xoá dừng TRƯỚC khi đụng hồ sơ (fail closed).
+    const cu = process.env.DOCUMENT_URL;
+    process.env.DOCUMENT_URL = 'http://127.0.0.1:1';
+    try {
+      expect((await post(`/policies/${d.id}/xoa-vinh-vien`, { ma }, 'admin01')).status).toBe(500);
+    } finally {
+      process.env.DOCUMENT_URL = cu;
+    }
+    expect((await get(`/policies/${d.id}`)).status).toBe(200);
+
+    expect((await post(`/policies/${d.id}/xoa-vinh-vien`, { ma }, 'admin01')).status).toBe(200);
+    const con = await withAdminDb(async (c) =>
+      Number((await c.query<{ n: string }>(`SELECT count(*) AS n FROM doc.stored_file WHERE owner_id = $1`, [d.id])).rows[0]!.n),
+    );
+    expect(con).toBe(0);
+  });
+});
+
+/**
+ * `0314` — CA QUÉT LƯỢC ĐỒ: mọi cột mang khoá của hồ sơ / khách hàng trong các lược đồ nghiệp vụ phải nằm trong danh sách
+ * đã có chỗ xoá vĩnh viễn. Bảng mới thêm sau này mà quên thì đỏ — để nó không lặng lẽ thành chỗ sót dữ liệu thử.
+ * `aud.*` đứng NGOÀI có chủ ý: nhật ký giữ nguyên (Q12).
+ */
+describe('`0314` mọi cột khoá hồ sơ/khách đều có chỗ xoá vĩnh viễn', () => {
+  it('danh sách cột trong CSDL khớp ĐÚNG danh sách đã xử lý', async () => {
+    const { BANG_XOA_HO_SO } = await import('@csbh/policy/testing');
+    const daXuLy = new Set<string>([
+      // `policy` — `BANG_XOA_HO_SO`, xoá dây chuyền theo `pol.policy`.
+      ...BANG_XOA_HO_SO.filter((b) => b.khoa !== 'id').map((b) => `${b.bang}.${b.khoa}`),
+      'pol.policy.customer_id', // xoá theo khách: `0315`
+      // `customer` — xoá dây chuyền theo `cus.customer` (`0315`).
+      'cus.customer_access.customer_id',
+      'cus.customer_address.customer_id',
+      'cus.customer_document.customer_id',
+      'cus.giao_hang.customer_id',
+      // `document` — `xoaVinhVienTheoChu`.
+      'doc.stored_file.owner_id',
+      // `notification` — `donXoaVinhVien`.
+      'ntf.thong_bao.policy_id',
+      'ntf.thong_bao.customer_id',
+      'ntf.sent_mail.policy_id',
+      'ntf.sent_mail.customer_id',
+      // `reporting` — `sync.handle` (`policy.purged` / sự kiện muộn → `refreshPolicy` → không còn → xoá).
+      'rpt.policy_row.policy_id',
+      'rpt.policy_row.customer_id',
+      'rpt.policy_line.policy_id',
+    ]);
+    const coThat = await withAdminDb(async (c) =>
+      (
+        await c.query<{ k: string }>(
+          `SELECT table_schema || '.' || table_name || '.' || column_name AS k
+             FROM information_schema.columns
+            WHERE column_name IN ('policy_id', 'customer_id', 'owner_id')
+              AND table_schema IN ('pol', 'cus', 'doc', 'ntf', 'rpt')`,
+        )
+      ).rows.map((r) => r.k),
+    );
+    expect(new Set(coThat)).toEqual(daXuLy);
   });
 });

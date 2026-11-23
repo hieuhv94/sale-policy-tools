@@ -264,6 +264,21 @@ export class Clients {
    *
    * Ghi log để lượt dọn về sau còn có dấu vết mà lần theo.
    */
+  /**
+   * `0314` — xoá vĩnh viễn mọi tệp của một hồ sơ ở `document`. FAIL CLOSED, khác hẳn `goBoTep` ngay dưới: lỗi thì ném,
+   * và lượt xoá hồ sơ dừng TRƯỚC khi đụng dòng của nó — Quản trị bấm lại được. Nuốt lỗi ở đây là xoá dòng hồ sơ mà tệp
+   * còn sót trên kho, không ai còn đường nào để dọn.
+   */
+  async xoaTepVinhVien(ownerKind: 'POLICY' | 'CUSTOMER', ownerId: string): Promise<number> {
+    const res = await fetch(`${documentUrl()}/internal/files/xoa-vinh-vien`, {
+      method: 'POST',
+      headers: { ...svc(), 'content-type': 'application/json' },
+      body: JSON.stringify({ ownerKind, ownerId }),
+    });
+    if (!res.ok) throw new Error(`document trả ${res.status} khi xoá vĩnh viễn tệp của ${ownerKind} ${ownerId}`);
+    return ((await res.json()) as { soTep: number }).soTep;
+  }
+
   async goBoTep(objectKey: string, lyDo: string): Promise<void> {
     try {
       const res = await fetch(`${documentUrl()}/internal/files/go-bo`, {

@@ -122,6 +122,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       '0141_mst_duy_nhat_ca_khach_da_xoa.sql',
       // `0313` — phạm vi đọc của Quản trị: chỉ thay một HÀM, không đổi dòng dữ liệu nào.
       '0142_quan_tri_xem_toan_bo.sql',
+      // `0314` — khoá `forbid_delete_rejected` thêm lối có kiểm soát: chỉ thay một HÀM.
+      '0143_xoa_vinh_vien.sql',
     ]);
   });
 
@@ -131,7 +133,7 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       'cus.customer_address', // xoá hết NHAN_HANG
       'pol.policy', // hai cột ảnh chụp mới (NULL)
       'doc.contract_template', // vô hiệu hoá hai mẫu CSBH mặc định cũ
-      'sys.schema_migration', // sáu dòng ghi nhận (bốn của giao hàng + `0141` + `0142`)
+      'sys.schema_migration', // bảy dòng ghi nhận (bốn của giao hàng + `0141`–`0143`)
       'rpt.policy_row', // `0137` thêm cột tỉnh (read-model, dựng lại được)
     ]);
     const MOI = new Set(['cus.giao_hang', 'cus.giao_hang_yeu_cau']);

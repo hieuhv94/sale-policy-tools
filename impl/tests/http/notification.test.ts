@@ -1907,3 +1907,60 @@ describe('`0105` transport SMTP dựng từ cấu hình', () => {
     }
   });
 });
+
+/** `0314`/`0315` — xoá vĩnh viễn: `notification` dọn thông báo, vết thư đã gửi và thư hỏng của đúng đối tượng ấy. */
+describe('`0314` dọn phần notification khi xoá vĩnh viễn', () => {
+  const nguoi = async () =>
+    withAdminDb(async (c) => (await c.query<{ id: string }>(`SELECT id FROM idn.app_user WHERE username = 'tdv01'`)).rows[0]!.id);
+  const gieo = async (policyId: string, customerId: string) => {
+    const u = await nguoi();
+    await withAdminDb(async (c) => {
+      await c.query(
+        `INSERT INTO ntf.thong_bao (user_id, event_id, kind, tieu_de, duong_dan, policy_id, customer_id, xay_ra_luc)
+         VALUES ($1, gen_random_uuid(), 'CHINH', 'thử', '/ho-so/x', $2, $3, now())`,
+        [u, policyId, customerId],
+      );
+      await c.query(
+        `INSERT INTO ntf.sent_mail (event_id, routing_key, policy_id, customer_id, message_id, to_addresses, subject)
+         VALUES (gen_random_uuid(), 'policy.submit', $1, $2, 'm@x', ARRAY['t@x'], 'thử')`,
+        [policyId, customerId],
+      );
+      await c.query(
+        `INSERT INTO ntf.dead_letter (event_id, routing_key, payload, attempts)
+         VALUES (gen_random_uuid(), 'policy.submit', $1::jsonb, 3)`,
+        [JSON.stringify({ policyId })],
+      );
+    });
+  };
+  const dem = (khoa: string) =>
+    withAdminDb(async (c) => {
+      const q = async (sql: string) => Number((await c.query<{ n: string }>(sql, [khoa])).rows[0]!.n);
+      return {
+        thongBao: await q(`SELECT count(*) AS n FROM ntf.thong_bao WHERE policy_id::text = $1 OR customer_id::text = $1`),
+        thu: await q(`SELECT count(*) AS n FROM ntf.sent_mail WHERE policy_id::text = $1 OR customer_id::text = $1`),
+        thuHong: await q(`SELECT count(*) AS n FROM ntf.dead_letter WHERE payload->>'policyId' = $1`),
+      };
+    });
+
+  it('`policy.purged`: dọn đúng hồ sơ ấy, hồ sơ hàng xóm còn nguyên, không gửi thư nào', async () => {
+    const [a, b, kh] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    await gieo(a, kh);
+    await gieo(b, kh);
+    const kq = await notify.handle({ eventId: crypto.randomUUID(), routingKey: 'policy.purged', payload: { policyId: a, customerId: kh } });
+    expect(kq).toBe('purged');
+    expect(await dem(a)).toEqual({ thongBao: 0, thu: 0, thuHong: 0 });
+    expect(await dem(b)).toEqual({ thongBao: 1, thu: 1, thuHong: 1 });
+    // Làm lại được: lượt thứ hai không lỗi.
+    expect(await notify.handle({ eventId: crypto.randomUUID(), routingKey: 'policy.purged', payload: { policyId: a } })).toBe('purged');
+  });
+
+  it('`customer.purged`: dọn theo khách (thông báo giao hàng) và theo mọi hồ sơ của khách', async () => {
+    const [a, kh, khKhac] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    await gieo(a, kh);
+    await gieo(crypto.randomUUID(), khKhac);
+    await notify.handle({ eventId: crypto.randomUUID(), routingKey: 'customer.purged', payload: { customerId: kh, policyIds: [a] } });
+    expect((await dem(kh)).thongBao).toBe(0);
+    expect((await dem(a)).thuHong).toBe(0);
+    expect((await dem(khKhac)).thongBao).toBe(1);
+  });
+});

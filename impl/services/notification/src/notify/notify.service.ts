@@ -56,7 +56,7 @@ export type Incoming = {
   payload: Record<string, unknown>;
 };
 
-export type Outcome = 'sent' | 'duplicate' | 'ignored' | 'dead';
+export type Outcome = 'sent' | 'duplicate' | 'ignored' | 'dead' | 'purged';
 
 const s = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
@@ -80,6 +80,34 @@ export class NotifyService {
     private readonly recipients: RecipientsClient,
   ) {}
 
+  /**
+   * Dọn phần của `notification` khi một hồ sơ / khách bị xoá vĩnh viễn (`0314`, `0315`). Làm lại được: xoá theo khoá,
+   * không còn gì thì thôi. `ntf.dead_letter` không có cột khoá nên tìm trong `payload`.
+   */
+  private async donXoaVinhVien(ev: Incoming): Promise<Outcome> {
+    const p = ev.payload;
+    const policyIds = [s(p['policyId']), ...(Array.isArray(p['policyIds']) ? (p['policyIds'] as unknown[]) : [])].filter(
+      (x): x is string => typeof x === 'string' && x !== '',
+    );
+    const customerId = ev.routingKey === 'customer.purged' ? s(p['customerId']) : undefined;
+    await this.db.q(
+      `DELETE FROM ntf.thong_bao WHERE policy_id = ANY($1::uuid[]) OR ($2::uuid IS NOT NULL AND customer_id = $2)`,
+      [policyIds, customerId ?? null],
+    );
+    await this.db.q(
+      `DELETE FROM ntf.sent_mail WHERE policy_id = ANY($1::uuid[]) OR ($2::uuid IS NOT NULL AND customer_id = $2)`,
+      [policyIds, customerId ?? null],
+    );
+    const khoa = [...policyIds, ...(customerId ? [customerId] : [])];
+    await this.db.q(
+      `DELETE FROM ntf.dead_letter
+        WHERE payload->>'policyId' = ANY($1::text[]) OR payload->>'customerId' = ANY($1::text[])
+           OR payload->>'id' = ANY($1::text[])`,
+      [khoa],
+    );
+    return 'purged';
+  }
+
   async handle(ev: Incoming): Promise<Outcome> {
     const p = ev.payload;
     // Bàn giao khách hàng rẽ NGAY ở đây (`0085`): nó là sự kiện duy nhất không
@@ -91,6 +119,9 @@ export class NotifyService {
     if (ev.routingKey === 'binh_luan.tao' || ev.routingKey === 'binh_luan.sua') return this.binhLuan(ev);
     // `0299` — thông tin giao hàng: người nhận và bậc đã tính sẵn ở `customer` (hai tập id).
     if (ev.routingKey.startsWith('giao_hang.')) return this.giaoHang(ev);
+    // `0314`/`0315` — Quản trị XOÁ VĨNH VIỄN dữ liệu thử: dọn mọi thông báo, vết thư đã gửi và thư hỏng của nó. KHÔNG
+    // gửi gì (sự kiện không có người nhận), và chạy TRƯỚC nhánh dựng thư.
+    if (ev.routingKey === 'policy.purged' || ev.routingKey === 'customer.purged') return this.donXoaVinhVien(ev);
 
     const roles = Array.isArray(p['recipients']) ? (p['recipients'] as string[]) : [];
     const tdvUserId = s(p['tdvUserId']);

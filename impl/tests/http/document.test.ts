@@ -1988,3 +1988,32 @@ describe('`0313` Quản trị xem được tệp của hồ sơ, không ghi', ()
     expect((await upload('admin01', { ownerKind: 'POLICY', ownerId: d.id, purpose: 'SCAN' }, PDF, 'x.pdf')).status).toBe(403);
   }, 60_000);
 });
+
+/** `0314`/`0315` — xoá vĩnh viễn: `document` xoá HẲN dòng tệp và object của đúng chủ ấy (kể cả tệp đã gỡ mềm). */
+describe('`0314` xoá vĩnh viễn tệp theo chủ', () => {
+  it('xoá mọi tệp của hồ sơ — object mất, dòng mất, kể cả tệp đã gỡ trước; tệp hồ sơ khác còn nguyên; làm lại được', async () => {
+    const a = await draft(1);
+    const b = await draft(1);
+    const tepA = await upload('tdv01', { ownerKind: 'POLICY', ownerId: a.id, purpose: 'HO_SO' }, PDF, 'a1.pdf');
+    const tepA2 = await upload('tdv01', { ownerKind: 'POLICY', ownerId: a.id, purpose: 'HO_SO' }, PDF, 'a2.pdf');
+    const tepB = await upload('tdv01', { ownerKind: 'POLICY', ownerId: b.id, purpose: 'HO_SO' }, PDF, 'b.pdf');
+    for (const t of [tepA, tepA2, tepB]) expect(t.status, JSON.stringify(t.body)).toBe(201);
+    // Một tệp ĐÃ gỡ mềm (`deleted_at`) cũng phải mất hẳn.
+    await doc.get(FilesService).discard(tepA2.body.id as string, 'thử');
+
+    const files = doc.get(FilesService);
+    expect(await files.xoaVinhVienTheoChu('POLICY', a.id)).toEqual({ soTep: 2 });
+    expect(await storage.exists(tepA.body.objectKey)).toBe(false);
+    const con = await withAdminDb(async (c) =>
+      (await c.query(`SELECT owner_id FROM doc.stored_file WHERE owner_id = ANY($1::uuid[])`, [[a.id, b.id]])).rows,
+    );
+    expect(con.map((r) => r.owner_id)).toEqual([b.id]);
+    expect(await storage.exists(tepB.body.objectKey)).toBe(true);
+    expect(await files.xoaVinhVienTheoChu('POLICY', a.id)).toEqual({ soTep: 0 });
+  }, 60_000);
+
+  it('chủ là KHÁCH HÀNG không có tệp nào → 0, không lỗi', async () => {
+    const files = doc.get(FilesService);
+    expect(await files.xoaVinhVienTheoChu('CUSTOMER', crypto.randomUUID())).toEqual({ soTep: 0 });
+  });
+});

@@ -13,6 +13,8 @@ import { BanGiaoController } from './ban-giao.controller.js';
 import { NgungHopTacController } from './ngung-hop-tac.controller.js';
 import { SlaConfigService } from './policies/sla-config.service.js';
 import { SlaConfigController } from './policies/sla-config.controller.js';
+import { XoaVinhVienController } from './policies/xoa-vinh-vien.controller.js';
+import { XoaVinhVienService } from './policies/xoa-vinh-vien.service.js';
 import { CatalogImpactConsumer } from './consumers/catalog-impact.consumer.js';
 import { BinhLuanController } from './binh-luan/binh-luan.controller.js';
 import { BinhLuanNoiBoController } from './binh-luan/binh-luan-noi-bo.controller.js';
@@ -49,6 +51,7 @@ class HealthController {
     HealthController,
     PoliciesController,
     SlaConfigController,
+    XoaVinhVienController,
     PolicyInternalController,
     BanGiaoController,
     NgungHopTacController,
@@ -62,6 +65,7 @@ class HealthController {
     PoliciesService,
     WorkflowService,
     SlaConfigService,
+    XoaVinhVienService,
     PolicyOutbox,
     CatalogImpactConsumer,
     BinhLuanService,

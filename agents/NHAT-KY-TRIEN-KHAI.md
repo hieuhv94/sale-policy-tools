@@ -23500,3 +23500,46 @@ với Ban lãnh đạo · xuất 403, Ban lãnh đạo vẫn 200), document (đ�
 Chạy lại bảy tệp sau khi sửa: 212/212. Các tệp còn lại không đổi từ lượt đầy đủ (4200 xanh).
 
 **4207/4207 xanh.**
+
+## P362 — `0314`: Quản trị xoá vĩnh viễn một hồ sơ CSBH (máy chủ)
+
+`POST /policies/:id/xoa-vinh-vien` (+ `GET` xem trước), `@Roles('QUAN_TRI')`, `XoaVinhVienService`. Đo trước khi viết:
+**mọi bảng `pol.*` con đều `ON DELETE CASCADE`** theo `pol.policy` (hỏi `pg_constraint`), nên lượt xoá là MỘT câu
+`DELETE` — trừ hai thứ: con trỏ ngược `superseded_by_id` của bản trước (khoá ngoại KHÔNG dây chuyền — thiếu bước gỡ
+thì lượt xoá bản thay thế chết 500; bản trước GIỮ `HET_HIEU_LUC`, Q5) và các dòng `pol.outbox` CHƯA GỬI (để lại là
+relay gửi chúng SAU lượt xoá). Khoá `pol.forbid_delete_rejected` (cấm xoá hồ sơ `DA_XOA`) mở bằng cờ phiên
+`csbh.xoa_vinh_vien`, đặt bằng `set_config(…, true)` (có tham số, không ghép chuỗi vào `SET LOCAL`) — migration
+`0143`, lối DUY NHẤT; ca kiểm chứng minh `DELETE` thẳng bằng `csbh_pol` vẫn `restrict_violation`.
+
+**Gõ lại mã dùng lại `xacNhanGoLai` có sẵn** (`http-kit`, `0032`/`0036`) thay vì viết hàm thứ hai như kế hoạch: thêm
+tuỳ chọn `phanBietHoaThuong` + hàm thuần `khopGoLai` (giao diện sẽ chép, có ca đối chiếu). Mã lỗi giữ
+`CONFIRM_MISMATCH`, `field: 'ma'`. Q6 (chỉ phiên bản mới nhất) → `409 POLICY_HAS_NEWER_VERSION` kèm `moiHon`.
+Kiểm mã + Q6 TRƯỚC khi đụng tệp, kiểm lại Q6 trong transaction có `FOR UPDATE`.
+
+**Tệp KHÔNG đi qua sự kiện — đổi so với kế hoạch**: `document` có khai hàng đợi nhưng CHƯA có consumer nào. Thay vì
+dựng consumer mới, `policy` gọi `POST /internal/files/xoa-vinh-vien` (`FilesService.xoaVinhVienTheoChu`) TRƯỚC khi
+xoá dòng, FAIL CLOSED: `document` lỗi thì lượt xoá dừng hẳn, Quản trị bấm lại được. Đi qua sự kiện thì dòng hồ sơ đã
+mất trong khi tệp còn sót — và không còn nút nào để bấm lại. `xoaVinhVienTheoChu` xoá HẲN (khác `discard` chỉ đánh
+`deleted_at`), kể cả tệp đã gỡ mềm và tệp bình luận; object trước, dòng sau.
+
+**`policy.purged`** (payload chỉ mã — không `before`/`after`, Q3): `notification.donXoaVinhVien` xoá `ntf.thong_bao`,
+`ntf.sent_mail`, `ntf.dead_letter` (theo `payload`) — chạy TRƯỚC nhánh dựng thư. **`reporting` không đổi một dòng**:
+mọi sự kiện của hồ sơ đã mất (kể cả sự kiện đến muộn) đi `refreshPolicy` → không còn nguồn → xoá dòng (`rpt.policy_line`
+dây chuyền) — ca kiểm ghim hành vi ấy. `ntf.reminder` trong bản thiết kế **không còn tồn tại**.
+
+**Ca quét lược đồ**: mọi cột `policy_id`/`customer_id`/`owner_id` trong `pol`/`cus`/`doc`/`ntf`/`rpt` phải khớp
+ĐÚNG danh sách đã có chỗ xoá; `aud.*` đứng ngoài có chủ ý (Q12).
+
+**Ba ca tự sai lúc viết**: bình luận thiếu `maGui` nên không có bình luận nào thật (bảng kê `pol.binh_luan` lúc ấy không
+kiểm gì — chữa bằng hàm `binhLuan` khẳng định 201) · `ntf.sent_mail.to_addresses` là mảng · một `$1` vừa uuid vừa ghép
+chuỗi. Và `oneOf` của `http-kit` là hàm VARIADIC — `oneOf(['A','B'])` làm mọi lượt gọi 400.
+
+**Phá lại 11 lượt, 10 đỏ**: bỏ cờ phiên · bỏ gỡ `superseded_by_id` · bỏ Q6 · so mã không phân biệt hoa thường · payload
+mang `before` · không dọn outbox · bỏ nhánh `notification` · `document` không xoá object · `policy` không gọi
+`document` · thêm bảng `pol.thu_quet(policy_id)` (ca quét đỏ). **Bỏ `FOR UPDATE` XANH**: ca *"người khác thao tác"*
+không chạy song song thật; `DELETE` tự khoá dòng, `FOR UPDATE` chỉ đóng khe giữa kiểm Q6 và `DELETE` (bản mới chen
+vào → khoá ngoại 500) — khe hẹp, chấp nhận.
+
+`make test` đầy đủ: **4224/4224 xanh.**
+
+**4224/4224 xanh.**

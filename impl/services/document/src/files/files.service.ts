@@ -721,6 +721,24 @@ export class FilesService {
     return { daXoa, loi, tiep: rows.length > lo ? { moc: cuoi.moc, id: cuoi.id } : null };
   }
 
+  /**
+   * XOÁ VĨNH VIỄN mọi tệp của một hồ sơ hoặc một khách (`0314`, `0315`) — kể cả tệp đã gỡ mềm trước đó (`deleted_at`),
+   * kể cả tệp bình luận (cùng `owner_kind = POLICY`). Xoá OBJECT trước, DÒNG sau: MinIO lỗi thì ném, dòng còn nguyên,
+   * lượt sau làm lại được; S3 coi xoá một khoá đã mất là thành công nên lượt lặp không vấp. Bản chụp kho tệp trong sao
+   * lưu (liên kết cứng, `0250`) không đụng tới (Q11).
+   */
+  async xoaVinhVienTheoChu(ownerKind: 'POLICY' | 'CUSTOMER', ownerId: string): Promise<{ soTep: number }> {
+    const rows = await this.db.q<FileRow>(
+      `SELECT * FROM doc.stored_file WHERE owner_kind = $1::doc.owner_kind AND owner_id = $2`,
+      [ownerKind, ownerId],
+    );
+    for (const r of rows) await this.storage.remove(r.object_key);
+    if (rows.length > 0) {
+      await this.db.q(`DELETE FROM doc.stored_file WHERE id = ANY($1::uuid[])`, [rows.map((r) => r.id)]);
+    }
+    return { soTep: rows.length };
+  }
+
   async discard(id: string, reason: string): Promise<void> {
     const row = await this.db.one<FileRow>(`SELECT * FROM doc.stored_file WHERE id = $1`, [id]);
     if (!row || row.deleted_at) return;

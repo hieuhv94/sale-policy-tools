@@ -183,6 +183,13 @@ Một người. Toàn quyền đọc **dữ liệu nghiệp vụ** `sửa 21/08`
   máy chủ, và **không có phục hồi** — phục hồi là việc của người vận hành máy chủ. Xem mục 10.
 - Giai đoạn 2: nhập dữ liệu CSBH cũ từ Excel — chỉ vai trò này được thực hiện.
 - Không tham gia luồng duyệt. Mọi thay đổi danh mục vào nhật ký kèm giá trị trước và sau.
+- **Xoá vĩnh viễn dữ liệu thử** `mới 23/11` — nút **Xoá vĩnh viễn** trên trang hồ sơ và trang khách hàng, chỉ vai
+  trò này. Xoá HẲN khỏi CSDL nghiệp vụ và kho tệp: hồ sơ cùng dòng sản phẩm, tệp, bình luận, thông báo, dòng báo cáo;
+  khách hàng thì kéo theo **mọi** hồ sơ của khách. Luật: **gõ lại đúng mã** (phân biệt chữ hoa, chữ thường) mới xoá
+  được · hồ sơ ở **mọi trạng thái** · chỉ xoá được **phiên bản mới nhất** của khách (bản cũ hơn đợi xoá hết bản mới
+  hơn) · CSBH cũ bị bản thử thay thế **vẫn Hết hiệu lực** · **Nhật ký giữ nguyên** (thêm một dòng cho lượt xoá: mã,
+  người, lúc) · **bản sao lưu không đụng** — đó là đường duy nhất để lấy lại khi xoá nhầm. Kế hoạch:
+  `agents/KE-HOACH-XOA-VINH-VIEN.md`.
 - **Xem toàn bộ hồ sơ CSBH** `mới 23/11` — mục *Hồ sơ CSBH* trở lại menu của vai trò này, cùng khối CSBH trên
   trang khách hàng. **Chỉ xem**: không lập, sửa, ký, trả lại, không bình luận, không xuất Excel, không tải tệp lên
   (mở xem tệp đính kèm thì được); không có tên trong danh sách chọn người duyệt; không nhận thư hay thông báo của
@@ -1520,6 +1527,9 @@ dữ liệu và quyền:
 
 - Lưu người tạo, sửa, ký số, tiếp nhận, trả lại, xuất hợp đồng, in và tải scan.
 - **KHÔNG lưu việc XEM file** `sửa 19/08`. Bỏ hẳn khỏi yêu cầu, không phải hoãn.
+- **Xoá vĩnh viễn KHÔNG xoá nhật ký** `mới 23/11` — khi Quản trị xoá vĩnh viễn dữ liệu thử (mục 2.7), mọi dòng nhật
+  ký cũ của hồ sơ/khách ấy **giữ nguyên** (kể cả phần trước/sau của mỗi lần sửa), và lượt xoá thêm **một** dòng chỉ
+  mang mã, người làm, thời điểm. Nhật ký vẫn không ai sửa hay xoá được.
   > Xem là mở tệp trong phần mềm rồi đóng; tải là đưa một bản sao ra khỏi hệ thống. Chỉ việc thứ hai
   > đáng ghi. Ghi cả hai thì mỗi lần liếc màn hình thành một dòng, và những dòng nói về bước duyệt
   > bị dìm mất — lịch sử hồ sơ sinh ra để kể chuyện hồ sơ đã đi qua tay ai, không phải để đếm lượt
@@ -4156,3 +4166,10 @@ CSBH"*) và câu *"không có phạm vi hồ sơ nào"* của mục 2.1 · lý d
 Quản trị (kế hoạch `agents/KE-HOACH-XOA-VINH-VIEN.md`), và họ phải nhìn được hồ sơ để biết mình xoá đúng cái gì ·
 **chỉ xem**: không thao tác luồng duyệt, không bình luận, không xuất Excel, không tải tệp lên; **xem được tệp đính
 kèm**; không là người duyệt, không nhận thư/thông báo.
+
+**Quản trị xoá vĩnh viễn hồ sơ CSBH và khách hàng — dọn dữ liệu thử** (23/11) — người dùng tập làm trên hệ thật nên
+dữ liệu thử lẫn dữ liệu thật · Quản trị **tự nhận ra** bằng mã hồ sơ / mã khách, xoá **từng cái một** · xoá sạch dữ
+liệu nghiệp vụ và tệp; **nhật ký giữ nguyên** (*"nhật ký là audit hệ thống nên cần giữ nguyên"*), thêm một dòng cho
+lượt xoá · **gõ lại mã, phân biệt hoa thường** · xoá hồ sơ ở **mọi trạng thái**, chỉ **phiên bản mới nhất**; CSBH cũ
+bị bản thử thay thế **vẫn Hết hiệu lực** · xoá khách **kéo theo mọi hồ sơ**, hộp xác nhận liệt kê · **không đụng bản
+sao lưu** (đường duy nhất để lấy lại) · nút **Xoá vĩnh viễn** trên trang hồ sơ và trang khách hàng.

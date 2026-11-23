@@ -5,7 +5,7 @@
  * Trình dược viên lập phiên bản CSBH mới.
  */
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { danhSach, ServiceOnly, uuid, validate } from '@csbh/http-kit';
+import { danhSach, oneOf, ServiceOnly, uuid, validate } from '@csbh/http-kit';
 import { FilesService } from './files.service.js';
 
 @ServiceOnly()
@@ -64,6 +64,18 @@ export class FilesInternalController {
     if (!khoa) return { removed: false };
     const lyDo = typeof body?.lyDo === 'string' && body.lyDo ? body.lyDo : 'gỡ khỏi hồ sơ';
     return { removed: await this.files.goBoTheoKhoa(khoa, lyDo) };
+  }
+
+  /**
+   * `0314`/`0315` — xoá vĩnh viễn mọi tệp của một hồ sơ / một khách. `policy` và `customer` gọi TRƯỚC khi xoá dòng của
+   * chúng: lỗi ở đây thì lượt xoá dừng hẳn và Quản trị bấm lại được — đi qua sự kiện thì dòng đã mất, tệp còn sót, và
+   * không còn nút nào để bấm lại.
+   */
+  @Post('xoa-vinh-vien')
+  @HttpCode(200)
+  xoaVinhVien(@Body() body: unknown) {
+    const b = validate(body, { ownerKind: oneOf('POLICY', 'CUSTOMER'), ownerId: uuid() });
+    return this.files.xoaVinhVienTheoChu(b.ownerKind, b.ownerId.toLowerCase());
   }
 
   /** `0263` — `policy` hỏi một lô tệp là gì trước khi gắn vào bình luận. */

@@ -17,21 +17,33 @@
  */
 import { BadRequestException } from '@nestjs/common';
 
-const chuan = (x: string) => x.trim().toLocaleLowerCase('vi');
+/**
+ * Phép so DUY NHẤT của mọi lượt "gõ lại để xác nhận" — hàm thuần, để giao diện có bản chép đối chiếu được.
+ *
+ * `phanBietHoaThuong` (`0314`, chốt 23/11/2026 — Q15): XOÁ VĨNH VIỄN đòi khớp ĐÚNG TỪNG KÝ TỰ, kể cả hoa thường,
+ * vì việc ấy không lùi được trong phần mềm; luật thường ở trên (không phân biệt) vẫn là mặc định cho mọi chỗ khác.
+ * Khoảng trắng hai đầu chỗ gõ thì bỏ ở cả hai luật — dán từ chỗ khác hay kèm dấu cách thừa.
+ */
+export function khopGoLai(nhap: string | undefined, dung: string, phanBietHoaThuong = false): boolean {
+  const go = (nhap ?? '').trim();
+  return phanBietHoaThuong ? go === dung : go.toLocaleLowerCase('vi') === dung.trim().toLocaleLowerCase('vi');
+}
 
 export function xacNhanGoLai(
   nhap: string | undefined,
   dung: string,
-  opts: { field?: string; viec: string },
+  opts: { field?: string; viec: string; phanBietHoaThuong?: boolean },
 ): void {
-  if (chuan(nhap ?? '') === chuan(dung)) return;
+  if (khopGoLai(nhap, dung, opts.phanBietHoaThuong === true)) return;
   throw new BadRequestException({
     code: 'CONFIRM_MISMATCH',
     field: opts.field ?? 'confirm',
     // Thông điệp nêu ĐÚNG chuỗi phải gõ. Giấu nó đi không thêm được chút an
     // toàn nào — người gọi đang nhìn thẳng vào bản ghi đó — mà lại biến một
     // chốt chặn chống bấm nhầm thành một câu đố.
-    message: `Gõ đúng "${dung}" để xác nhận ${opts.viec}.`,
+    message: opts.phanBietHoaThuong
+      ? `Gõ đúng "${dung}" — đúng từng ký tự, kể cả chữ hoa và chữ thường — để xác nhận ${opts.viec}.`
+      : `Gõ đúng "${dung}" để xác nhận ${opts.viec}.`,
     expected: dung,
   });
 }

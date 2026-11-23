@@ -2715,3 +2715,27 @@ describe('`0313` Quản trị xem toàn bộ danh sách hồ sơ, không xuất 
     expect((await rget(`/reports/exports/preview?customerName=${chu}`, 'bld01')).status).toBe(200);
   });
 });
+
+/** `0314` — xoá vĩnh viễn: read-model mất dòng của hồ sơ, và sự kiện ĐẾN MUỘN không dựng lại nó. */
+describe('`0314` read-model khi hồ sơ bị xoá vĩnh viễn', () => {
+  it('`policy.purged` xoá dòng (cả dòng sản phẩm); một sự kiện cũ đến sau cũng không dựng lại', async () => {
+    const d = await draft({ name: 'Nhà thuốc Xoá Vĩnh Viễn' });
+    await sync.refreshPolicy(d.id);
+    expect(await rptRow(d.id)).toBeDefined();
+    // Giả lập lượt xoá của `policy` (cùng cờ phiên mở khoá `forbid_delete_rejected`, `0143`).
+    await withAdminDb(async (c) => {
+      await c.query('BEGIN');
+      await c.query(`SELECT set_config('csbh.xoa_vinh_vien', $1, true)`, [d.id]);
+      await c.query(`DELETE FROM pol.policy WHERE id = $1`, [d.id]);
+      await c.query('COMMIT');
+    });
+    await sync.handle({ routingKey: 'policy.purged', payload: { policyId: d.id } });
+    expect(await rptRow(d.id)).toBeUndefined();
+    const dong = await withAdminDb(async (c) =>
+      Number((await c.query<{ n: string }>(`SELECT count(*) AS n FROM rpt.policy_line WHERE policy_id = $1`, [d.id])).rows[0]!.n),
+    );
+    expect(dong).toBe(0);
+    await sync.handle({ routingKey: 'policy.tbp_sign', payload: { policyId: d.id } });
+    expect(await rptRow(d.id)).toBeUndefined();
+  });
+});

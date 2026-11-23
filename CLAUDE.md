@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 93 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 94 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -119,6 +119,10 @@ Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi
 https://claude.ai/artifact/R2st6HCNV5jXTjSQimfGkM. **P361 XONG** (`0313`, migration `0142`): Quản trị đọc TOÀN BỘ như
 Ban lãnh đạo (`idn.scope_user_ids`), chỉ xem — `/reports/exports…` khai năm vai trò không có Quản trị; đảo `0133`.
 **4207/4207 xanh.**
+**P362 XONG** (`0314`, migration `0143`): `POST /policies/:id/xoa-vinh-vien` — gõ lại mã phân biệt hoa thường
+(`xacNhanGoLai` + `phanBietHoaThuong`), chỉ phiên bản mới nhất, khoá `forbid_delete_rejected` mở bằng cờ phiên
+`csbh.xoa_vinh_vien`; tệp xoá qua `POST /internal/files/xoa-vinh-vien` TRƯỚC dòng (fail closed); `policy.purged` →
+`notification` dọn, `reporting` tự dọn. **4224/4224 xanh.**
 
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay
