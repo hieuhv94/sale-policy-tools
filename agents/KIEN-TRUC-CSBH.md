@@ -646,6 +646,7 @@ B8** (`pending_step`), và cả hai là hằng `BAN_SALE_ADMIN`.
 | catalog.price_changed | catalog | policy, notification, audit | Xem Hình 3 |
 | customer.updated | customer | reporting, audit | Cập nhật trường lọc trong read-model |
 | policy.purged `0314` | policy | notification, reporting, audit | Quản trị **xoá vĩnh viễn** một hồ sơ (dữ liệu thử). `notification` xoá thông báo, vết thư, thư hỏng của hồ sơ; `reporting` mất dòng (sự kiện của hồ sơ không còn → `refreshPolicy` dọn); `audit` ghi ĐÚNG MỘT dòng `PURGED` (payload chỉ mã, không `before`/`after`). Tệp ở `document` KHÔNG đi qua sự kiện: `policy` gọi `POST /internal/files/xoa-vinh-vien` TRƯỚC khi xoá dòng (fail closed — sự kiện thì dòng đã mất mà tệp còn sót, không còn nút để bấm lại) |
+| customer.purged `0315` | customer | notification, reporting, audit | Quản trị **xoá vĩnh viễn** một khách cùng MỌI hồ sơ. Trước đó `customer` gọi `policy` (`POST /internal/khach-hang/:id/xoa-vinh-vien` — mỗi hồ sơ một `policy.purged`, mới nhất trước) rồi `document` (tệp pháp lý), cả hai fail closed; sự kiện này dọn thông báo theo `customer_id` (giao hàng) và ghi một dòng `PURGED` |
 
 ### Mẫu outbox — không mất và không trùng sự kiện
 

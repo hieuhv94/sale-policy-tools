@@ -31,6 +31,19 @@ export class DocumentClient {
    * dùng yêu cầu đã xong và đã commit, còn đường lùi khi hỏng đúng bằng hành vi
    * trước `0149` — tệp nằm lại kho, không mất dữ liệu, chỉ tốn chỗ chứa.
    */
+  /**
+   * `0315` — xoá vĩnh viễn mọi tệp hồ sơ pháp lý của một khách. FAIL CLOSED, ngược với `goBoTep` dưới đây: lỗi thì
+   * ném, và dòng khách KHÔNG bị xoá — còn dòng thì Quản trị còn nút để bấm lại.
+   */
+  async xoaTepVinhVien(customerId: string): Promise<void> {
+    const res = await fetch(`${documentUrl()}/internal/files/xoa-vinh-vien`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Service-Token': mintServiceToken('customer') },
+      body: JSON.stringify({ ownerKind: 'CUSTOMER', ownerId: customerId }),
+    });
+    if (!res.ok) throw new Error(`document trả ${res.status} khi xoá vĩnh viễn tệp của khách ${customerId}`);
+  }
+
   async goBoTep(objectKey: string, lyDo: string): Promise<void> {
     try {
       const res = await fetch(`${documentUrl()}/internal/files/go-bo`, {

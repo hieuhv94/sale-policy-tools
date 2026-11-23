@@ -23543,3 +23543,30 @@ vào → khoá ngoại 500) — khe hẹp, chấp nhận.
 `make test` đầy đủ: **4224/4224 xanh.**
 
 **4224/4224 xanh.**
+
+## P363 — `0315`: Quản trị xoá vĩnh viễn một khách hàng cùng mọi hồ sơ (máy chủ)
+
+`POST /customers/:id/xoa-vinh-vien` (+ `GET` xem trước), `@Roles('QUAN_TRI')`, `XoaVinhVienKhachService` ở `customer`.
+**Thứ tự là cả thiết kế**, mỗi bước fail closed và làm lại được: (1) gõ lại mã khách — `xacNhanGoLai`
+`phanBietHoaThuong` như `0314`; (2) `policy` xoá MỌI hồ sơ của khách (`POST /internal/khach-hang/:id/xoa-vinh-vien` →
+`XoaVinhVienService.xoaTheoKhach`: tệp từng hồ sơ trước, rồi MỘT transaction xoá theo `version_no` GIẢM DẦN — bản mới
+trỏ `supersedes_id` vào bản cũ, xoá bản cũ trước là vấp khoá ngoại; không áp Q6 vì cả chuỗi đi cùng lúc); (3)
+`document` xoá tệp pháp lý (`ownerKind: CUSTOMER`); (4) một transaction ở `customer`: dọn `cus.outbox` chưa gửi,
+`DELETE cus.customer` (mọi bảng `cus.*` con dây chuyền — đo bằng `pg_constraint`: access, address, document, giao
+hàng + yêu cầu), phát `customer.purged` (chỉ mã + `policyIds`). Khoá ngoại `pol.policy.customer_id → cus.customer`
+BUỘC bước 2 đi trước bước 4. Hỏng ở bước 4 thì khách còn với 0 hồ sơ — có ca kiểm: 500, rồi bấm lại 200 `soHoSo: 0`.
+
+Xem trước (`hoSoDayDu` — mọi hồ sơ, mới nhất trước) cộng số tệp pháp lý (`cus.customer_document`) và số thông tin giao
+hàng. Mã khách và mã số thuế được TRẢ LẠI — dòng biến mất (ca kiểm lập lại cùng mã + MST: 201). Khách đã *Đã xoá*
+(`NGUNG_HOP_TAC`) xoá vĩnh viễn được.
+
+**Một lỗ trong ca kiểm, tìm ra TRƯỚC lượt phá**: dữ liệu dựng chưa có tệp của khách ở `document`, nên bỏ lời gọi dọn tệp
+pháp lý sẽ xanh — thêm tệp `PHAP_LY` vào dữ liệu và khẳng định nó mất (hàng xóm còn). Ca kiểm viết TRƯỚC mã, nhưng tệp
+kiểm không dịch được khi service chưa có (thiếu export) — bước *"thấy đỏ"* thay bằng mốc đối chứng + năm lượt phá.
+
+**Phá lại 5 lượt, 5 đỏ** (mốc đối chứng 8/8 xanh): không dọn tệp pháp lý (1) · so mã không phân biệt hoa thường (1) ·
+xoá hồ sơ theo `version_no` TĂNG dần (5 — khoá ngoại) · không gọi `policy` (4 — khoá ngoại) · payload mang `before` (1).
+
+`make test` đầy đủ: **4232/4232 xanh.**
+
+**4232/4232 xanh.**

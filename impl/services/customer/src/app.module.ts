@@ -10,6 +10,7 @@ import { CustomersService } from './customers/customers.service.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { CustomerInternalController } from './internal.controller.js';
 import { IdentityClient } from './infra/identity.client.js';
+import { XoaVinhVienKhachService } from './customers/xoa-vinh-vien.service.js';
 import { GiaoHangService } from './giao-hang/giao-hang.service.js';
 import { GiaoHangController } from './giao-hang/giao-hang.controller.js';
 
@@ -51,6 +52,7 @@ class HealthController {
     DocumentClient,
     CustomersService,
     IdentityClient,
+    XoaVinhVienKhachService,
     GiaoHangService,
     { provide: ACCOUNT_SOURCE, useClass: RemoteAccountSource },
     { provide: APP_GUARD, useClass: AuthGuard },

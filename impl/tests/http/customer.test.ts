@@ -13,7 +13,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import { createTestApp as createCustomerApp, CustomersService, UQ_MA_KHACH } from '@csbh/customer/testing';
+import { createTestApp as createCustomerApp, CustomersService, UQ_MA_KHACH, XoaVinhVienKhachService } from '@csbh/customer/testing';
 import {
   accessTokenFor,
   bootIdentityListening,
@@ -23,6 +23,7 @@ import {
   mstDuyNhat,
   withAdminDb,
   bootPolicyListening,
+  bootDocumentListening,
 } from './app.js';
 
 const SEED_PW = 'Test@1234';
@@ -32,6 +33,8 @@ let identity: INestApplication;
 let app: INestApplication;
 let policyApp: INestApplication;
 let restorePolicy: (() => void) | undefined;
+let documentApp: INestApplication | undefined;
+let restoreDocument: (() => void) | undefined;
 let restoreIdentity: () => void;
 const tok: Record<string, string> = {};
 
@@ -92,6 +95,10 @@ beforeAll(async () => {
   const po = await bootPolicyListening();
   policyApp = po.app;
   restorePolicy = po.restore;
+  // `0315` — xoá vĩnh viễn khách gọi `document` dọn tệp (của khách và của từng hồ sơ) TRƯỚC khi xoá dòng.
+  const dc = await bootDocumentListening();
+  documentApp = dc.app;
+  restoreDocument = dc.restore;
 
   for (const u of ['tdv01', 'tdv02', 'kt01', 'sa01', 'admin01', 'bld01']) {
     tok[u] = await accessTokenFor(identity, u, SEED_PW);
@@ -99,6 +106,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await documentApp?.close();
+  restoreDocument?.();
   await policyApp?.close();
   restorePolicy?.();
   await app?.close();
@@ -1741,5 +1750,154 @@ describe('`0223` số điện thoại đúng 10 chữ số', () => {
       db.query<{ phone: string }>(`SELECT phone FROM cus.customer WHERE id = $1`, [c.body.id]),
     );
     expect(r.rows[0]!.phone).toBe('0987654321');
+  });
+});
+
+/**
+ * `0315` — QUẢN TRỊ XOÁ VĨNH VIỄN MỘT KHÁCH HÀNG cùng MỌI hồ sơ của khách (`KE-HOACH-XOA-VINH-VIEN.md` Q7). Khách
+ * hàng xóm (cùng TDV, trùng tên) phải còn nguyên.
+ */
+describe('`0315` Quản trị xoá vĩnh viễn một khách hàng', () => {
+  /** Khách có chuỗi ba phiên bản (Hết hiệu lực → Đang có hiệu lực → Nháp), một hồ sơ pháp lý, một thông tin giao hàng. */
+  const khachThu = async (ten = 'Nha thuoc Thu Xoa') => {
+    const c = await post('/customers', base({ name: ten }));
+    expect(c.status, JSON.stringify(c.body)).toBe(201);
+    const kh = c.body as { id: string; code: string; idNumber: string };
+    const ids = await withAdminDb(async (db) => {
+      const tdv = (await db.query<{ id: string }>(`SELECT id FROM idn.app_user WHERE username='tdv01'`)).rows[0]!.id;
+      const them = async (v: number, st: string, truoc: string | null) =>
+        (
+          await db.query<{ id: string }>(
+            `INSERT INTO pol.policy (code, customer_id, status, tdv_user_id, version_no, supersedes_id)
+             VALUES ($1, $2, $3::pol.policy_status, $4, $5, $6) RETURNING id`,
+            [`${P}-XVV-${Math.random().toString(36).slice(2, 10)}`, kh.id, st, tdv, v, truoc],
+          )
+        ).rows[0]!.id;
+      const v1 = await them(1, 'HET_HIEU_LUC', null);
+      const v2 = await them(2, 'DANG_CO_HIEU_LUC', v1);
+      await db.query(`UPDATE pol.policy SET superseded_by_id = $1 WHERE id = $2`, [v2, v1]);
+      const v3 = await them(3, 'NHAP', v2);
+      await db.query(
+        `INSERT INTO cus.customer_document (customer_id, kind, file_name, object_key, size_bytes, uploaded_by)
+         VALUES ($1, 'GPKD', 'gpkd.pdf', $2, 1, $3)`,
+        [kh.id, `phap_ly/${kh.id}.pdf`, tdv],
+      );
+      await db.query(
+        `INSERT INTO cus.giao_hang (customer_id, dia_chi, ten_nguoi_nhan, sdt_nguoi_nhan, trang_thai)
+         VALUES ($1, '1 Lang Ha', 'Nguoi nhan', '0900000000', 'DA_DUYET')`,
+        [kh.id],
+      );
+      // Tệp hồ sơ pháp lý của khách ở `document` — lượt xoá vĩnh viễn phải dọn cả nó.
+      await db.query(
+        `INSERT INTO doc.stored_file (owner_kind, owner_id, purpose, object_key, file_name, content_type, size_bytes, sha256, uploaded_by)
+         VALUES ('CUSTOMER', $1, 'PHAP_LY', $2, 'gpkd.pdf', 'application/pdf', 1, repeat('0', 64), $3)`,
+        [kh.id, `phap_ly/${kh.id}.pdf`, tdv],
+      );
+      return [v3, v2, v1];
+    });
+    return { kh, ids };
+  };
+  const xem = (id: string, who = 'admin01') => get(`/customers/${id}/xoa-vinh-vien`, who);
+  const xoa = (id: string, ma: string, who = 'admin01') => post(`/customers/${id}/xoa-vinh-vien`, { ma }, who);
+  const dem = (sql: string, p: unknown[]) =>
+    withAdminDb(async (db) => Number((await db.query<{ n: string }>(sql, p)).rows[0]!.n));
+
+  it('xem trước liệt kê MỌI hồ sơ (mới nhất trước), số tệp pháp lý và thông tin giao hàng', async () => {
+    const { kh, ids } = await khachThu();
+    const r = await xem(kh.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ id: kh.id, code: kh.code, soTepPhapLy: 1, soGiaoHang: 1 });
+    expect((r.body.hoSo as { id: string }[]).map((x) => x.id)).toEqual(ids);
+    expect(r.body.hoSo[0]).toMatchObject({ status: 'NHAP', versionNo: 3 });
+  });
+
+  it('xoá khách + mọi hồ sơ + mọi bảng con; khách hàng xóm (cùng TDV, trùng tên) còn nguyên; sự kiện chỉ mang mã', async () => {
+    const hangXom = await khachThu('Nha thuoc Trung Ten');
+    const { kh, ids } = await khachThu('Nha thuoc Trung Ten');
+    await withAdminDb((db) => db.query(`DELETE FROM cus.outbox`));
+    const r = await xoa(kh.id, kh.code);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ ok: true, id: kh.id, code: kh.code, soHoSo: 3 });
+
+    expect(await dem(`SELECT count(*) AS n FROM cus.customer WHERE id = $1`, [kh.id])).toBe(0);
+    expect(await dem(`SELECT count(*) AS n FROM pol.policy WHERE id = ANY($1::uuid[])`, [ids])).toBe(0);
+    for (const bang of ['cus.customer_document', 'cus.giao_hang', 'cus.customer_access', 'cus.customer_address']) {
+      expect(await dem(`SELECT count(*) AS n FROM ${bang} WHERE customer_id = $1`, [kh.id]), bang).toBe(0);
+    }
+    expect(await dem(`SELECT count(*) AS n FROM doc.stored_file WHERE owner_id = $1`, [kh.id]), 'tệp pháp lý').toBe(0);
+    expect(await dem(`SELECT count(*) AS n FROM doc.stored_file WHERE owner_id = $1`, [hangXom.kh.id])).toBe(1);
+    // Hàng xóm: khách, ba hồ sơ, hồ sơ pháp lý, giao hàng còn đủ.
+    expect(await dem(`SELECT count(*) AS n FROM pol.policy WHERE id = ANY($1::uuid[])`, [hangXom.ids])).toBe(3);
+    expect(await dem(`SELECT count(*) AS n FROM cus.customer_document WHERE customer_id = $1`, [hangXom.kh.id])).toBe(1);
+    expect((await get(`/customers/${hangXom.kh.id}`)).status).toBe(200);
+
+    const ev = await withAdminDb(async (db) =>
+      (await db.query<{ routing_key: string; payload: Record<string, unknown> }>(
+        `SELECT routing_key, payload FROM cus.outbox WHERE payload->>'customerId' = $1`, [kh.id],
+      )).rows,
+    );
+    expect(ev.map((e) => e.routing_key)).toEqual(['customer.purged']);
+    expect(ev[0]!.payload).toMatchObject({ entity: 'customer', id: kh.id, customerCode: kh.code, action: 'PURGED' });
+    expect(new Set(ev[0]!.payload['policyIds'] as string[])).toEqual(new Set(ids));
+    expect(ev[0]!.payload['before']).toBeUndefined();
+    const polEv = await dem(
+      `SELECT count(*) AS n FROM pol.outbox WHERE routing_key = 'policy.purged' AND payload->>'customerId' = $1`, [kh.id],
+    );
+    expect(polEv).toBe(3);
+  }, 60_000);
+
+  it('mã khách hàng và mã số thuế được TRẢ LẠI — lập lại được ngay', async () => {
+    const { kh } = await khachThu();
+    expect((await xoa(kh.id, kh.code)).status).toBe(200);
+    const lai = await post('/customers', base({ code: kh.code, idNumber: kh.idNumber }));
+    expect(lai.status, JSON.stringify(lai.body)).toBe(201);
+  });
+
+  it('gõ lại mã khác hoa thường / mã khác → 400, không xoá gì', async () => {
+    const { kh, ids } = await khachThu();
+    for (const sai of [kh.code.toLowerCase(), 'KH-KHAC']) {
+      const r = await xoa(kh.id, sai);
+      expect(r.status, sai).toBe(400);
+      expect(r.body.code).toBe('CONFIRM_MISMATCH');
+    }
+    expect(await dem(`SELECT count(*) AS n FROM pol.policy WHERE id = ANY($1::uuid[])`, [ids])).toBe(3);
+  });
+
+  it('khách ĐÃ XOÁ (ngừng hợp tác) cũng xoá vĩnh viễn được', async () => {
+    const { kh } = await khachThu();
+    await withAdminDb((db) => db.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC' WHERE id = $1`, [kh.id]));
+    expect((await xoa(kh.id, kh.code)).status).toBe(200);
+  });
+
+  it('chỉ Quản trị: năm vai trò kia 403 ở cả xem trước lẫn xoá', async () => {
+    const { kh } = await khachThu();
+    for (const who of ['tdv01', 'tbp01', 'kt01', 'sa01', 'bld01']) {
+      if (!tok[who]) tok[who] = await accessTokenFor(identity, who, SEED_PW);
+      expect((await xem(kh.id, who)).status, who).toBe(403);
+      expect((await xoa(kh.id, kh.code, who)).status, who).toBe(403);
+    }
+  });
+
+  it('LÀM LẠI ĐƯỢC: lượt xoá dòng khách hỏng sau khi hồ sơ đã mất → 500, khách còn 0 hồ sơ; bấm lại → 200', async () => {
+    const { kh, ids } = await khachThu();
+    const svc = app.get(XoaVinhVienKhachService);
+    const db = (svc as unknown as { db: { tx: (...a: unknown[]) => Promise<unknown> } }).db;
+    const spy = vi.spyOn(db, 'tx').mockRejectedValueOnce(new Error('giả lập hỏng giữa chừng'));
+    try {
+      expect((await xoa(kh.id, kh.code)).status).toBe(500);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await dem(`SELECT count(*) AS n FROM pol.policy WHERE id = ANY($1::uuid[])`, [ids])).toBe(0);
+    expect(await dem(`SELECT count(*) AS n FROM cus.customer WHERE id = $1`, [kh.id])).toBe(1);
+    const lai = await xoa(kh.id, kh.code);
+    expect(lai.status, JSON.stringify(lai.body)).toBe(200);
+    expect(lai.body.soHoSo).toBe(0);
+  });
+
+  it('khách không có → 404', async () => {
+    const id = '00000000-0000-4000-8000-000000000000';
+    expect((await xem(id)).status).toBe(404);
+    expect((await xoa(id, 'X')).status).toBe(404);
   });
 });

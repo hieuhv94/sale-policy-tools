@@ -14,6 +14,7 @@
 import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
 import { opt, ServiceOnly, str, validate } from '@csbh/http-kit';
 import { Db } from './infra/db.js';
+import { XoaVinhVienService } from './policies/xoa-vinh-vien.service.js';
 import { emit } from './infra/emit.js';
 import { vaiTroConLai, type BonNguoi } from './infra/nguoi-nhan.js';
 
@@ -45,7 +46,25 @@ type Hang = { id: string; code: string; status: string };
 @ServiceOnly()
 @Controller('internal/khach-hang')
 export class NgungHopTacController {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly xoaVinhVien: XoaVinhVienService,
+  ) {}
+
+  /** `0315` — MỌI hồ sơ của khách, mới nhất trước: phần xem trước của lượt xoá vĩnh viễn khách hàng. */
+  @Post(':customerId/ho-so-day-du')
+  @HttpCode(200)
+  async hoSoDayDu(@Param('customerId') customerId: string) {
+    return { hoSo: await this.xoaVinhVien.danhSachTheoKhach(customerId) };
+  }
+
+  /** `0315` — xoá vĩnh viễn MỌI hồ sơ của khách (xem `XoaVinhVienService.xoaTheoKhach`). */
+  @Post(':customerId/xoa-vinh-vien')
+  @HttpCode(200)
+  async xoaVinhVienTheoKhach(@Param('customerId') customerId: string, @Body() body: unknown) {
+    const b = validate(body ?? {}, { actorId: str(36, 36), customerCode: str(0, 200) });
+    return this.xoaVinhVien.xoaTheoKhach(customerId, b.actorId, b.customerCode);
+  }
 
   /** Khách này đang có hồ sơ nào — chia làm hai nhóm, vì hai nhóm xử lý khác nhau. */
   @Post(':customerId/ho-so')

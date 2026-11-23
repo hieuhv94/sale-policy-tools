@@ -123,6 +123,9 @@ Ban lãnh đạo (`idn.scope_user_ids`), chỉ xem — `/reports/exports…` kha
 (`xacNhanGoLai` + `phanBietHoaThuong`), chỉ phiên bản mới nhất, khoá `forbid_delete_rejected` mở bằng cờ phiên
 `csbh.xoa_vinh_vien`; tệp xoá qua `POST /internal/files/xoa-vinh-vien` TRƯỚC dòng (fail closed); `policy.purged` →
 `notification` dọn, `reporting` tự dọn. **4224/4224 xanh.**
+**P363 XONG** (`0315`): `POST /customers/:id/xoa-vinh-vien` — `policy` xoá mọi hồ sơ của khách (mới nhất trước) →
+`document` xoá tệp pháp lý → một transaction xoá khách + phát `customer.purged`; mỗi bước fail closed, làm lại được.
+**4232/4232 xanh.** Còn **P364** (giao diện theo mockup, hướng dẫn, QA).
 
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay

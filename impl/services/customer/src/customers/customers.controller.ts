@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentUser,
   int,
@@ -12,6 +12,7 @@ import {
   type AuthUser,
 } from '@csbh/http-kit';
 import { CustomersService } from './customers.service.js';
+import { XoaVinhVienKhachService } from './xoa-vinh-vien.service.js';
 import { taxId } from './tax-id.js';
 import { soDienThoai } from './so-dien-thoai.js';
 import { DIEU_KHOAN_NO } from './dieu-khoan.js';
@@ -19,9 +20,20 @@ import { DIEU_KHOAN_NO } from './dieu-khoan.js';
 /** Ban lãnh đạo chỉ đọc; mọi endpoint ghi ở đây đều loại vai trò đó ra (AUTH-13). */
 const WRITERS = ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'QUAN_TRI'];
 
+/** Id không phải uuid thì 404 — để nó tới Postgres là `22P02` thành 500 (`0315`). */
+const laIdKhach = (id: string): string => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
+  }
+  return id;
+};
+
 @Controller('customers')
 export class CustomersController {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly xoaVinhVien: XoaVinhVienKhachService,
+  ) {}
 
   @Get()
   search(
@@ -249,6 +261,24 @@ export class CustomersController {
   @Delete(':id')
   remove(@CurrentUser() me: AuthUser, @Param('id') id: string) {
     return this.customers.ngungHopTac(id, me);
+  }
+
+  /**
+   * `0315` — Quản trị XOÁ VĨNH VIỄN một khách cùng mọi hồ sơ (xem `XoaVinhVienKhachService`). Vai trò viết BẰNG CHỮ
+   * (SEC-13 đọc chuỗi).
+   */
+  @Roles('QUAN_TRI')
+  @Get(':id/xoa-vinh-vien')
+  xemTruocXoaVinhVien(@Param('id') id: string) {
+    return this.xoaVinhVien.xemTruoc(laIdKhach(id));
+  }
+
+  @Roles('QUAN_TRI')
+  @Post(':id/xoa-vinh-vien')
+  @HttpCode(200)
+  xoaVinhVienKhach(@CurrentUser() me: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    const b = validate(body ?? {}, { ma: str(0, 200) });
+    return this.xoaVinhVien.xoa(laIdKhach(id), b.ma, me);
   }
 
   /**

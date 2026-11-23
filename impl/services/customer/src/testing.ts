@@ -14,3 +14,4 @@ export { CustomersService, UQ_MA_KHACH } from './customers/customers.service.js'
 // `0298` — thông tin giao hàng: luật thuần cho ca kiểm thuần, tên chỉ mục cho ca hỏi `pg_indexes`.
 export { buocDuyet, duocDuyet, nguoiNhan, chuanDiaChi, DANG_CHO, LOAI_YC, TRANG_THAI_GH } from './giao-hang/luong.js';
 export { UQ_MOT_YEU_CAU_CHO } from './giao-hang/giao-hang.service.js';
+export { XoaVinhVienKhachService } from './customers/xoa-vinh-vien.service.js';

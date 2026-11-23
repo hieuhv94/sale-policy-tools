@@ -130,6 +130,31 @@ export class XoaVinhVienService {
     });
   }
 
+  /** Mọi hồ sơ của một khách, MỚI NHẤT trước — phần xem trước của lượt xoá vĩnh viễn khách hàng (`0315`). */
+  async danhSachTheoKhach(customerId: string): Promise<BanMoiHon[]> {
+    return this.db.q<BanMoiHon>(
+      `SELECT id, code, version_no AS "versionNo", status::text AS status
+         FROM pol.policy WHERE customer_id = $1 ORDER BY version_no DESC, created_at DESC`,
+      [customerId],
+    );
+  }
+
+  /**
+   * XOÁ VĨNH VIỄN MỌI hồ sơ của một khách (`0315`) — `customer` gọi TRƯỚC khi xoá dòng khách (khoá ngoại
+   * `pol.policy.customer_id → cus.customer`). Không áp Q6: cả chuỗi đi cùng lúc, nên không bản nào mất phần so sánh.
+   * Tệp của từng hồ sơ dọn TRƯỚC (fail closed), rồi MỘT transaction xoá các hồ sơ theo `version_no` GIẢM DẦN — bản
+   * mới trỏ `supersedes_id` vào bản cũ, xoá bản cũ trước là vấp khoá ngoại. Làm lại được: không còn hồ sơ nào thì
+   * trả danh sách rỗng.
+   */
+  async xoaTheoKhach(customerId: string, actorId: string, customerCode: string) {
+    const ds = await this.danhSachTheoKhach(customerId);
+    for (const h of ds) await this.clients.xoaTepVinhVien('POLICY', h.id);
+    await this.db.tx(async (c) => {
+      for (const h of ds) await this.xoaMotHoSo(c, h.id, actorId, customerCode);
+    });
+    return { hoSo: ds.map((h) => ({ id: h.id, code: h.code })) };
+  }
+
   /**
    * Xoá MỘT hồ sơ trong transaction truyền vào. KHÔNG kiểm Q6 và KHÔNG so mã — đường xoá theo khách (`0315`) gọi thẳng
    * vào đây cho từng phiên bản, mới nhất trước.

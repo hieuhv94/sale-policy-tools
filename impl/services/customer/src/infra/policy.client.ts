@@ -48,6 +48,16 @@ export class PolicyClient {
     return (await res.json()) as T;
   }
 
+  /** `0315` — mọi hồ sơ của khách, mới nhất trước (phần xem trước của lượt xoá vĩnh viễn). */
+  hoSoDayDu(customerId: string): Promise<{ hoSo: { id: string; code: string; status: string; versionNo: number }[] }> {
+    return this.goi(`/internal/khach-hang/${encodeURIComponent(customerId)}/ho-so-day-du`, {});
+  }
+
+  /** `0315` — xoá vĩnh viễn MỌI hồ sơ của khách. Fail closed: lỗi thì ném, khách không bị xoá. */
+  xoaVinhVienTheoKhach(customerId: string, actorId: string, customerCode: string): Promise<{ hoSo: { id: string; code: string }[] }> {
+    return this.goi(`/internal/khach-hang/${encodeURIComponent(customerId)}/xoa-vinh-vien`, { actorId, customerCode });
+  }
+
   hoSoCua(customerId: string): Promise<HoSoCuaKhach> {
     return this.goi(`/internal/khach-hang/${encodeURIComponent(customerId)}/ho-so`, {});
   }
