@@ -29,6 +29,7 @@ import { MOI_TRANG_THAI } from '../lib/tong-quan.js';
 import { TINH_THANH } from '../lib/danh-muc.js';
 import { usePhien } from '../lib/auth.js';
 import { can, xuatExcelDuoc } from '../lib/can.js';
+import { DaiDaXoaVinhVien } from '../components/XoaVinhVien.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
 import { la404 } from '../lib/loi.js';
 import { KanbanHoSo } from '../components/KanbanHoSo.js';
@@ -589,6 +590,7 @@ export function DanhSachHoSo() {
         cạnh nó, nên hai thứ phải đọc được trong một cái liếc. Chú thích đứng NGAY CẠNH ô (yêu cầu của
         khách hàng), nối vào ô bằng `aria-describedby`.
       */}
+      <DaiDaXoaVinhVien loai="hồ sơ" />
       <div className="hang-dem">
         <p className="mo-ta-trang" aria-live="polite">
           {tong === null ? 'Đang đếm…' : `${tong} hồ sơ khớp điều kiện`}

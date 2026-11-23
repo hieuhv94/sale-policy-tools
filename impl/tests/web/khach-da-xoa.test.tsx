@@ -415,3 +415,24 @@ describe('`0311` câu báo trùng mã số thuế', () => {
     expect(cau).toContain('KH0102 — Hồng Phúc. Nhờ người phụ trách khôi phục');
   });
 });
+
+describe('`0316` nút Xoá vĩnh viễn trên trang khách hàng', () => {
+  it('Quản trị thấy nút (kể cả khách đã xoá); TDV phụ trách thì không', async () => {
+    mayChuTrangKhach({ ...KHACH, status: 'DANG_HOP_TAC', retiredAt: null });
+    moTrangKhach(TOI, 'QUAN_TRI');
+    await screen.findByRole('heading', { name: 'Nhà thuốc Hồng Phúc' });
+    expect(screen.getByRole('button', { name: 'Xoá vĩnh viễn' })).toBeDefined();
+    cleanup();
+
+    mayChuTrangKhach(KHACH);
+    moTrangKhach(TOI, 'QUAN_TRI');
+    await screen.findByRole('heading', { name: 'Nhà thuốc Hồng Phúc' });
+    expect(screen.getByRole('button', { name: 'Xoá vĩnh viễn' })).toBeDefined();
+    cleanup();
+
+    mayChuTrangKhach({ ...KHACH, status: 'DANG_HOP_TAC', retiredAt: null });
+    moTrangKhach(TOI, 'TDV');
+    await screen.findByRole('heading', { name: 'Nhà thuốc Hồng Phúc' });
+    expect(screen.queryByRole('button', { name: 'Xoá vĩnh viễn' })).toBeNull();
+  });
+});

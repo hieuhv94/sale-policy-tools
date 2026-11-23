@@ -23570,3 +23570,48 @@ xoá hồ sơ theo `version_no` TĂNG dần (5 — khoá ngoại) · không gọ
 `make test` đầy đủ: **4232/4232 xanh.**
 
 **4232/4232 xanh.**
+
+## P364 — `0316`: giao diện *Xoá vĩnh viễn* cho Quản trị, hướng dẫn, QA
+
+Theo mockup duyệt (https://claude.ai/artifact/R2st6HCNV5jXTjSQimfGkM). `components/XoaVinhVien.tsx`:
+`HopXoaVinhVienHoSo`, `HopXoaVinhVienKhach`, `DaiDaXoaVinhVien`; phần thuần `lib/xoa-vinh-vien.ts` (`khopGoLaiPhanBiet` —
+bản chép của `khopGoLai(…, true)` có ca đối chiếu `tests/http/xoa-vinh-vien-giao-dien.test.ts`; `goiYGoLai`). Quyền:
+hằng riêng `XOA_VINH_VIEN`/`xoaVinhVienDuoc` (như `XUAT_EXCEL`). Nút **chỉ trên trang chi tiết** (hồ sơ: đầu
+`nhom-nut-dau`; khách: cạnh *Đổi TDV phụ trách*), không trên dòng danh sách — Quản trị phải mở đúng trang ra nhìn.
+Hộp bày đủ thứ sẽ mất TRƯỚC ô gõ (dùng lại `the-so`, `hop-canh-bao nguy`, `ds-ho-so-ngan`); còn phiên bản mới hơn thì
+không có ô gõ, chỉ đường tới bản ấy. Không có hệ thông báo nổi cho THÀNH CÔNG — sau khi xoá điều hướng về danh sách với
+`?daXoaVinhVien=<mã>` và danh sách bày dải xanh (`.dai-khach-da-xoa.xanh` của `0311`).
+
+**LỖI TÌM RA Ở QA THẬT, hai lớp:**
+1. Ngay sau khi xoá, danh sách hồ sơ **còn bày đúng dòng vừa xoá** cạnh dải *"Đã xoá vĩnh viễn"* — danh sách đọc bảng
+   báo cáo, cập nhật qua hàng đợi (đo: ~0,9 giây). `reporting` không có đường nội bộ nào; thêm một kết nối đồng bộ
+   chỉ để vá độ trễ là đổi kiến trúc (lượt xoá Nháp `0035` cũng chịu cùng độ trễ). Chữa: hộp **đợi danh sách bắt
+   kịp** — hỏi `/reports/policies?customerCode=…&xemTatCa=1` mỗi 300ms tới khi id mất, tối đa 5 giây (nuốt lỗi có lý
+   do, khai `NUOT_CO_LY_DO`).
+2. **Bản sửa đầu KHÔNG chạy, và ca kiểm của nó XANH**: dòng của `/reports/policies` mang `policyId`, không phải `id`;
+   đoạn chờ so `x.id`, không bao giờ khớp, thoát ngay ở lượt đầu. Máy chủ giả trong ca kiểm trả `{ id }` — đúng
+   kiểu *"ca dựng trên stub chỉ đúng chừng nào stub không trôi"*. Lộ ra vì QA lần hai in *"danh sách còn dòng vừa xoá:
+   True"*; giả thuyết *"read-model trễ quá 5 giây"* bị bác bằng một lượt đo (0,9 giây) TRƯỚC khi sửa gì. Máy chủ giả
+   giờ trả đúng hình dạng; phá lại (`x.id`) đỏ.
+
+Bộ nạp demo: khách thử `KH-TEST-07` với ba phiên bản qua đường thật (bản 1 có hiệu lực → bản 2 thay → bản 3 Nháp).
+Trang *Hướng dẫn* của Quản trị: hai bước *Xoá vĩnh viễn* (hồ sơ · khách) kèm hai ảnh `quan-tri/xoa-vinh-vien-*.png`.
+HDSD: mục *Xoá vĩnh viễn dữ liệu thử (Quản trị)*.
+
+**QA trên demo thật** (`make demo-mau`, Chrome không giao diện + CDP; 1440/768/390 không cuộn ngang): Quản trị thấy
+61 hồ sơ, không *Xuất Excel*; bản 1 → hộp *"Chưa xoá vĩnh viễn được"* chỉ tới bản 2; bản 3 → gõ chữ thường thì gợi ý
+*"Khác chữ hoa / chữ thường"*, nút xám; gõ đúng → `/ho-so?daXoaVinhVien=CSBH-2026-000122`, dải xanh, **dòng không còn**;
+xoá `KH-TEST-07` → dải xanh. CSDL sau đó: khách/3 hồ sơ/read-model/thông báo/tệp = 0; nhật ký cũ **15 dòng còn
+nguyên**, **4 dòng `PURGED`** (1 hồ sơ + 2 hồ sơ theo khách + 1 khách), không dòng nào mang `before`/`after`. Một chi
+tiết trình bày sửa sau ảnh: đoạn *"Cùng với…"* dính đáy danh sách (`.ds-ho-so-ngan + p`).
+
+**Phá lại 6 lượt, 6 đỏ**: bản chép không phân biệt hoa thường (4 — gồm ca đối chiếu) · nút trang khách không gác vai trò
+(1) · bỏ nhánh phiên bản mới hơn (1) · nút không xám (1) · dải không đọc tham số (1) · đoạn chờ so `x.id` (1). Ca giao
+diện viết SAU mã (vi phạm thứ tự TDD) — các lượt phá trên là thứ chứng minh chúng kiểm thật.
+
+`make test` đầy đủ: 4250 xanh + 1 đỏ — `hop-thoai.test` (`0237`) đòi mỗi khối `<HopThoai>` có nút gọi CHÍNH `dong` của
+nó; hai trạng thái đang tải/lỗi không có nút nào, và ở trạng thái chính nút *Huỷ* nằm trong component con. Sửa: nút
+*Huỷ* truyền vào `GoLaiVaXoa` dưới dạng `children` (nằm ngay trong khối của hộp cha), thêm *Đóng* cho tải/lỗi. Chạy lại
+tệp ấy cùng tệp hộp xoá: 12/12.
+
+**4251/4251 xanh.**

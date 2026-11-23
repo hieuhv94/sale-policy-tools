@@ -178,6 +178,25 @@ cuối** mà xen vào giữa; riêng *Vận hành* đứng cuối:
 > được. Quản trị không có tên trong danh sách chọn người duyệt và không nhận thư hay thông báo của hồ sơ. Quyền mới
 > có hiệu lực chậm nhất sau 60 giây với phiên đang mở.
 
+### Xoá vĩnh viễn dữ liệu thử (Quản trị) `mới 23/11`
+
+Dùng để dọn hồ sơ và khách hàng mà người dùng lập ra khi **tập làm trên hệ thật**. Khác hẳn nút *Xoá* của Trình dược
+viên (giữ bản ghi để tra cứu): **Xoá vĩnh viễn** xoá hẳn khỏi hệ thống.
+
+| | Hồ sơ CSBH | Khách hàng |
+|---|---|---|
+| Nút | **Xoá vĩnh viễn** ở đầu trang hồ sơ | **Xoá vĩnh viễn** ở đầu trang khách hàng |
+| Xoá cùng | dòng sản phẩm, tệp (bản mềm, bản scan, tệp bình luận), bình luận, thông báo, dòng báo cáo | **mọi hồ sơ của khách** (như cột bên), tệp hồ sơ pháp lý, thông tin giao hàng |
+| Điều kiện | mọi trạng thái; **chỉ phiên bản mới nhất** của khách — còn bản mới hơn thì hộp chỉ ra bản ấy để xoá trước | mọi trạng thái của khách (kể cả *Đã xoá*) |
+| Sau khi xoá | CSBH cũ mà bản thử đã thay thế **vẫn Hết hiệu lực** | mã khách hàng và mã số thuế **được trả lại**, lập lại được |
+
+Hộp thoại bày đủ thứ sẽ mất **trước** ô xác nhận — đọc kỹ để chắc mình đang ở đúng hồ sơ / đúng khách. Rồi **gõ lại
+mã**, đúng từng ký tự **kể cả chữ hoa và chữ thường**; nút mới sáng. **Nhật ký giữ nguyên** (mọi dòng cũ của hồ sơ
+hay khách ấy vẫn còn) và có thêm một dòng hành động `PURGED` ghi ai xoá, lúc nào.
+
+> **Không lấy lại được trong phần mềm.** Xoá nhầm thì báo người vận hành máy chủ: đường duy nhất là bản sao lưu, và
+> phục hồi sao lưu đưa **cả hệ thống** về thời điểm cũ. Thư đã gửi về hồ sơ ấy vẫn nằm trong hộp thư của người nhận.
+
 **Cuối thanh bên** là **số phiên bản phần mềm** `mới 26/08`, ví dụ *Phiên bản 1.0.0*. Báo lỗi cho bộ
 phận kỹ thuật thì chép luôn con số ấy vào — nó cho biết bạn đang chạy bản nào, và đó là câu hỏi đầu
 tiên của người nhận báo lỗi. Đừng nhầm với cột *Phiên bản* trong hồ sơ: cột đó đếm bản CSBH thứ mấy

@@ -114,7 +114,7 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
 
-**ĐANG LÀM — QUẢN TRỊ XOÁ VĨNH VIỄN dữ liệu thử** (P361–P364, `0313`–`0316`): bản thiết kế
+**XONG — QUẢN TRỊ XOÁ VĨNH VIỄN dữ liệu thử** (P361–P364, `0313`–`0316`): bản thiết kế
 `agents/KE-HOACH-XOA-VINH-VIEN.md` (Q1–Q15), kế hoạch chặng `agents/KE-HOACH-XOA-VINH-VIEN-TRIEN-KHAI.md`, mockup
 https://claude.ai/artifact/R2st6HCNV5jXTjSQimfGkM. **P361 XONG** (`0313`, migration `0142`): Quản trị đọc TOÀN BỘ như
 Ban lãnh đạo (`idn.scope_user_ids`), chỉ xem — `/reports/exports…` khai năm vai trò không có Quản trị; đảo `0133`.
@@ -125,7 +125,9 @@ Ban lãnh đạo (`idn.scope_user_ids`), chỉ xem — `/reports/exports…` kha
 `notification` dọn, `reporting` tự dọn. **4224/4224 xanh.**
 **P363 XONG** (`0315`): `POST /customers/:id/xoa-vinh-vien` — `policy` xoá mọi hồ sơ của khách (mới nhất trước) →
 `document` xoá tệp pháp lý → một transaction xoá khách + phát `customer.purged`; mỗi bước fail closed, làm lại được.
-**4232/4232 xanh.** Còn **P364** (giao diện theo mockup, hướng dẫn, QA).
+**4232/4232 xanh.** **P364 XONG** (`0316`): nút + hộp *Xoá vĩnh viễn* (`components/XoaVinhVien.tsx`, chỉ trên trang
+chi tiết), hộp **đợi danh sách bắt kịp** (read-model trễ ~0,9 giây; dòng báo cáo mang `policyId`, KHÔNG `id`), dải
+`?daXoaVinhVien=` trên danh sách, khách thử `KH-TEST-07` ở `make demo-mau`, hướng dẫn Quản trị kèm ảnh. **4251/4251 xanh.**
 
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay

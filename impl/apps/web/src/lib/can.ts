@@ -233,6 +233,15 @@ export const XUAT_EXCEL: readonly VaiTro[] = ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADM
 export const xuatExcelDuoc = (vaiTro: string | undefined): boolean =>
   vaiTro !== undefined && (XUAT_EXCEL as readonly string[]).includes(vaiTro);
 
+/**
+ * XOÁ VĨNH VIỄN hồ sơ CSBH / khách hàng (`0314`–`0316`) — CHỈ Quản trị hệ thống. Máy chủ chốt cùng tập
+ * (`@Roles('QUAN_TRI')` ở `/policies/:id/xoa-vinh-vien` và `/customers/:id/xoa-vinh-vien`).
+ */
+export const XOA_VINH_VIEN: readonly VaiTro[] = ['QUAN_TRI'];
+
+export const xoaVinhVienDuoc = (vaiTro: string | undefined): boolean =>
+  vaiTro !== undefined && (XOA_VINH_VIEN as readonly string[]).includes(vaiTro);
+
 /** Các mục điều hướng, lọc theo vai trò. */
 export type MucDieuHuong = { duong: string; nhan: string; muc: MucXem };
 

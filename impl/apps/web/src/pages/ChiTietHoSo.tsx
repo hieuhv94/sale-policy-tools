@@ -8,7 +8,9 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { dang, layJson, taiVe, xemTruoc, xoa } from '../lib/api.js';
 import { usePhien } from '../lib/auth.js';
-import { CAN_LY_DO, HANH_DONG_NHAN, can, canHanhDong, xemBanMemDuoc } from '../lib/can.js';
+import { CAN_LY_DO, HANH_DONG_NHAN, can, canHanhDong, xemBanMemDuoc, xoaVinhVienDuoc } from '../lib/can.js';
+import { HopXoaVinhVienHoSo } from '../components/XoaVinhVien.js';
+import { THAM_SO_DA_XOA } from '../lib/xoa-vinh-vien.js';
 import { ngay, ngayGio, nhanHanhDong, nhanTrangThai, tien } from '../lib/format.js';
 import { nhanLoaiKhach } from '../lib/danh-muc.js';
 import { LichSuGap } from '../components/LichSu.js';
@@ -196,6 +198,8 @@ export function ChiTietHoSo({ id }: { id: string }) {
   /** Dòng đang mở để sửa. Cùng biểu mẫu với thêm dòng — xem `ThemDongSanPham`. */
   const [suaDongCu, datSuaDongCu] = useState<DongSanPham | null>(null);
   const [moSua, datMoSua] = useState<'dong' | 'xoa' | null>(null);
+  /** `0316` — hộp Xoá vĩnh viễn của Quản trị. */
+  const [moXoaVinhVien, datMoXoaVinhVien] = useState(false);
   /** `0191` — hộp xác nhận *Lập phiên bản mới* đang mở hay không. */
   const [moBanMoi, datMoBanMoi] = useState(false);
   /**
@@ -558,6 +562,12 @@ export function ChiTietHoSo({ id }: { id: string }) {
           cái cấm ấy là thứ giữ cho một quyền không có hai bản.
         */}
         <div className="nhom-nut nhom-nut-dau">
+          {/* `0316` — Quản trị xoá vĩnh viễn dữ liệu thử; CHỈ trên trang chi tiết, không trên dòng danh sách. */}
+          {xoaVinhVienDuoc(nguoiDung?.role) && (
+            <button type="button" className="nut nut-canh-bao" onClick={() => datMoXoaVinhVien(true)}>
+              Xoá vĩnh viễn
+            </button>
+          )}
           {xemBanMemDuoc(nguoiDung?.role) && (
             <button type="button" className="nut nut-nhe" onClick={() => datMoBanMem(true)}>
               Xem bản mềm
@@ -1224,6 +1234,14 @@ export function ChiTietHoSo({ id }: { id: string }) {
               */}
             </>
           }
+        />
+      )}
+
+      {moXoaVinhVien && (
+        <HopXoaVinhVienHoSo
+          hoSoId={hoSo.id}
+          dong={() => datMoXoaVinhVien(false)}
+          xong={(ma) => di(`/ho-so?${THAM_SO_DA_XOA}=${encodeURIComponent(ma)}`)}
         />
       )}
 

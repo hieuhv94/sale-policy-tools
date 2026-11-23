@@ -1684,6 +1684,19 @@ a.thanh-nhan:hover { color: var(--mau-thuong-hieu); text-decoration: underline; 
 .hop-canh-bao.nguy { border-left-color: var(--mau-loi); }
 .hop-canh-bao.nguy .hop-tieu-de { display: inline; margin-right: var(--k1); color: var(--mau-loi); }
 
+/* `0316` — ô GÕ LẠI MÃ của hộp *Xoá vĩnh viễn*: chữ đơn cách ở cả mã mẫu lẫn ô gõ để mắt đối chiếu từng ký tự (luật
+   phân biệt hoa thường). Câu gợi ý dưới ô đổi theo từng phím; lệch thì dùng `.truong-loi` có sẵn. */
+.o-go-lai code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--mau-nen-hover);
+  border-radius: var(--bo-goc-nho);
+  padding: 1px 6px;
+}
+.o-go-lai input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.o-go-lai .chu-phu { margin: var(--k1) 0 0; color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+/* Đoạn văn ngay sau danh sách hồ sơ trong hộp thoại (hộp *Xoá vĩnh viễn khách hàng*) — không dính sát đáy danh sách. */
+.ds-ho-so-ngan + p { margin-top: var(--k3); }
+
 /* Câu giải thích vì sao vai trò này không có việc nào. */
 .giai-thich {
   background: var(--mau-thuong-hieu-nhat);

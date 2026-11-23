@@ -1803,6 +1803,33 @@ async function main(): Promise<void> {
     soKhachDaXoa += 1;
   }
 
+  /*
+   * KHÁCH THỬ `KH-TEST-07` (`0316`) — dữ liệu để Quản trị thử *Xoá vĩnh viễn* trên demo (mockup duyệt 23/11). Ba phiên
+   * bản qua ĐƯỜNG THẬT: bản 1 có hiệu lực → bản 2 thay nó (bản 1 *Hết hiệu lực*) → bản 3 *Nháp*. Đúng hình dạng hộp xoá
+   * cần bày: xoá bản 1 bị chặn vì còn bản mới hơn, xoá khách thì cả chuỗi đi cùng.
+   */
+  const KHACH_THU: KhachMau = {
+    code: 'KH-TEST-07',
+    name: 'Nhà thuốc Thử Nghiệm An Bình',
+    customerType: 3,
+    registeredAddresses: ['Số 7 Trần Phú, Ba Đình, Hà Nội'],
+    ownerName: 'Nguyễn Văn Thử',
+    ownerTitle: 'Chủ hộ kinh doanh',
+    idNumber: mst(41),
+    phone: '0920000007',
+    debtTerm: 'SAU_NHAN_HANG',
+  };
+  {
+    const r = await goi<CoId>('/customers', 'tdv01', { ...thanKhach(KHACH_THU), ...haiOMoi(KHACH_THU, KHACH.length + 2) });
+    khach[KHACH_THU.code] = r.id;
+    const v1 = await lapHoSo(KHACH_THU.code, [dong('NC-GOLD-900', 540_000, 18_000)]);
+    await dayToi(v1, 'DANG_CO_HIEU_LUC');
+    const v2 = await lapHoSo(KHACH_THU.code, [dong('NC-GOLD-400', 280_000, 9_000)], 'tdv01', { mode: 'NEW_VERSION' });
+    await dayToi(v2, 'DANG_CO_HIEU_LUC');
+    await lapHoSo(KHACH_THU.code, [dong('NC-BONE-900', 470_000, 15_000)], 'tdv01', { mode: 'NEW_VERSION' });
+    daLap += 3;
+  }
+
   const bl = await binhLuanMau();
   const lech = await choDauVet();
   const tb = await donThongBao();

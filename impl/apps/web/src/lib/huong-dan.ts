@@ -1764,6 +1764,24 @@ const QUAN_TRI: HuongDanVaiTro = {
             'Quản trị chỉ xem: không lập, không sửa, không ký hay trả lại, không bình luận, không xuất Excel, không tải tệp lên. Bạn cũng không có tên trong danh sách chọn người duyệt và không nhận thư hay thông báo của hồ sơ.',
           ],
         },
+        {
+          tieuDe: 'Xoá vĩnh viễn một hồ sơ thử',
+          noiDung: [
+            'Dùng để dọn hồ sơ người dùng lập ra khi tập làm. Mở đúng hồ sơ ấy, bấm Xoá vĩnh viễn ở đầu trang. Hộp thoại bày khách hàng, trạng thái, phiên bản và những gì sẽ mất — đọc kỹ để chắc mình đang ở đúng hồ sơ.',
+            'Gõ lại mã hồ sơ, đúng từng ký tự kể cả chữ hoa và chữ thường, thì nút Xoá vĩnh viễn mới sáng. Hồ sơ cùng dòng sản phẩm, tệp, bình luận và thông báo bị xoá hẳn; nhật ký giữ nguyên và có thêm một dòng ghi lượt xoá.',
+            'Chỉ xoá được phiên bản mới nhất của khách. Còn phiên bản mới hơn thì hộp chỉ ra phiên bản ấy để xoá trước. CSBH cũ mà bản thử đã thay thế vẫn Hết hiệu lực.',
+            'Không lấy lại được trong phần mềm. Xoá nhầm thì báo người vận hành máy chủ — chỉ còn bản sao lưu.',
+          ],
+          anh: ANH('quan-tri/xoa-vinh-vien-ho-so.png', 'Hộp Xoá vĩnh viễn hồ sơ: tóm tắt thứ sẽ mất và ô gõ lại mã.'),
+        },
+        {
+          tieuDe: 'Xoá vĩnh viễn một khách hàng thử',
+          noiDung: [
+            'Mở khách hàng, bấm Xoá vĩnh viễn. Hộp thoại liệt kê mọi hồ sơ của khách sẽ bị xoá theo, số tệp hồ sơ pháp lý và thông tin giao hàng.',
+            'Gõ lại mã khách hàng đúng từng ký tự rồi bấm Xoá vĩnh viễn. Mã khách hàng và mã số thuế được trả lại — lập lại được.',
+          ],
+          anh: ANH('quan-tri/xoa-vinh-vien-khach.png', 'Hộp Xoá vĩnh viễn khách hàng: mọi hồ sơ của khách sẽ bị xoá theo.'),
+        },
       ],
     },
     {

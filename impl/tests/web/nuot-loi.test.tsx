@@ -201,6 +201,7 @@ const NUOT_CO_LY_DO = [
   'apps/web/src/components/binh-luan/KhoiBinhLuan.tsx', // đánh dấu đã đọc theo bình luận — chuông tự đúng ở nhịp 30 giây (`0264`)
   'apps/web/src/components/binh-luan/DongBinhLuan.tsx', // ảnh thu nhỏ của tệp bình luận — ô vẫn bấm mở được (`0264`)
   'apps/web/src/components/NutXuatExcel.tsx', // đếm hồ sơ ở hộp chọn cột — mất một con số, hộp vẫn dùng được (`0304`)
+  'apps/web/src/components/XoaVinhVien.tsx', // đợi danh sách bắt kịp sau xoá vĩnh viễn — việc xoá đã xong (`0316`)
 ];
 
 describe('`0089` không lọt một chỗ nuốt lỗi nào', () => {

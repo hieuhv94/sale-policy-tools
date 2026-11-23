@@ -21,7 +21,9 @@ import {
   HopThoaiNgungHopTac,
 } from '../components/SuaKhachHang.js';
 import { usePhien } from '../lib/auth.js';
-import { can, xem } from '../lib/can.js';
+import { can, xem, xoaVinhVienDuoc } from '../lib/can.js';
+import { DaiDaXoaVinhVien, HopXoaVinhVienKhach } from '../components/XoaVinhVien.js';
+import { THAM_SO_DA_XOA } from '../lib/xoa-vinh-vien.js';
 import { la404 } from '../lib/loi.js';
 
 type KhachHangDto = {
@@ -109,6 +111,7 @@ export function DanhSachKhachHang() {
           </button>
         )}
       </div>
+      <DaiDaXoaVinhVien loai="khách hàng" />
       <OTimKiem
         id="tim-khach-hang"
         nhan="Tìm theo tên, địa chỉ hoặc mã số thuế"
@@ -226,12 +229,13 @@ type HoSoHienHanh = {
 
 export function ChiTietKhachHang({ id }: { id: string }) {
   const { nguoiDung } = usePhien();
+  const { di } = useDuong();
   const [kh, datKh] = useState<KhachHangDayDu | null>(null);
   const [hoSo, datHoSo] = useState<HoSoHienHanh | null | 'khong-co'>(null);
   /** Lỗi của riêng khối *CSBH đang áp dụng* — không dỡ cả màn hình khách hàng. */
   const [loiHoSo, datLoiHoSo] = useState<unknown>(null);
   const [loi, datLoi] = useState<unknown>(null);
-  const [mo, datMo] = useState<'sua' | 'tdv' | 'ngung' | 'khoi-phuc' | null>(null);
+  const [mo, datMo] = useState<'sua' | 'tdv' | 'ngung' | 'khoi-phuc' | 'xoa-vinh-vien' | null>(null);
   /** `0311` — dải *Đã khôi phục* ngay sau lượt bấm; mất khi rời trang. */
   const [vuaKhoiPhuc, datVuaKhoiPhuc] = useState(false);
   const [lan, datLan] = useState(0);
@@ -343,6 +347,12 @@ export function ChiTietKhachHang({ id }: { id: string }) {
           {can(nguoiDung?.role, 'doiTdvPhuTrach') && (
             <button type="button" className="nut nut-nhe" onClick={() => datMo('tdv')}>
               Đổi TDV phụ trách
+            </button>
+          )}
+          {/* `0316` — Quản trị xoá vĩnh viễn khách thử cùng mọi hồ sơ; ở MỌI trạng thái của khách. */}
+          {xoaVinhVienDuoc(nguoiDung?.role) && (
+            <button type="button" className="nut nut-canh-bao" onClick={() => datMo('xoa-vinh-vien')}>
+              Xoá vĩnh viễn
             </button>
           )}
           {/* Chỉ hiện với khách chưa xoá. Một nút "Xoá" trên một khách đã xoá
@@ -567,6 +577,13 @@ export function ChiTietKhachHang({ id }: { id: string }) {
             datVuaKhoiPhuc(false);
             taiLai();
           }}
+        />
+      )}
+      {mo === 'xoa-vinh-vien' && (
+        <HopXoaVinhVienKhach
+          khachHangId={kh.id}
+          dong={() => datMo(null)}
+          xong={(ma) => di(`/khach-hang?${THAM_SO_DA_XOA}=${encodeURIComponent(ma)}`)}
         />
       )}
       {mo === 'khoi-phuc' && (
