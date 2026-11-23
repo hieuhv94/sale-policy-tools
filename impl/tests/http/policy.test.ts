@@ -23,7 +23,7 @@ import { NHOM_TRUONG } from '@csbh/document/testing';
 // `0180` — CÙNG hàm mà máy chủ dùng để điền mặc định, không phải một bản chép.
 // Bản chép sẽ xanh mười bảy giờ mỗi ngày và đỏ bảy giờ còn lại (`0128`).
 import { mintServiceToken, ngayVN } from '@csbh/http-kit';
-import { rate2ToNumeric, TINH_NANG, TINH_NANG_MAC_DINH } from '@csbh/domain-policy';
+import { rate2ToNumeric, STATUSES, TINH_NANG, TINH_NANG_MAC_DINH } from '@csbh/domain-policy';
 import {
   accessTokenFor,
   bootCatalogListening,
@@ -1369,15 +1369,17 @@ describe('POL-13 · POL-14 · `0035` xoá hồ sơ', () => {
       expect((await co(d.id)).xuatHopDongDuoc, 'đã nhận L1 mà chưa xuất được').toBe(true);
     });
 
-    it('hồ sơ QUÁ HẠN tắt sạch mọi cờ ghi', async () => {
+    it('hồ sơ QUÁ HẠN tắt sạch mọi cờ ghi — TRỪ nút Xoá (`0310`)', async () => {
       // Khớp `0047`: quá hạn là trạng thái chết. Giao diện không được bày một
       // nút nào lên hồ sơ ấy — kể cả nút đính kèm hay nút gỡ tệp.
+      //
+      // `0310` mở đúng MỘT ngoại lệ: TDV phụ trách xoá được ngay (khỏi đợi ba ngày).
       const d = await draft();
       await dat(d.id, 'QUA_HAN_DUYET');
       const c = await co(d.id);
       // Một trường cho cả nút tải lên lẫn nút gỡ từ `0097` — rỗng là tắt cả hai.
       expect(c.loaiTepGhiDuoc).toEqual([]);
-      expect(c.xoaDuoc).toBe(false);
+      expect(c.xoaDuoc).toBe(true);
       expect((await get(`/policies/${d.id}/allowed-actions`, 'tdv01')).body.allowed).toEqual([]);
     });
   });
@@ -1389,15 +1391,16 @@ describe('POL-13 · POL-14 · `0035` xoá hồ sơ', () => {
     const co = async (policyId: string, who = 'tdv01'): Promise<boolean> =>
       (await get(`/policies/${policyId}`, who)).body.xoaDuoc as boolean;
 
-    it('bật ở đúng hai trạng thái xoá được', async () => {
-      for (const tt of ['NHAP', 'YEU_CAU_CHINH_SUA']) {
+    it('bật ở đúng BA trạng thái xoá được (`0310` thêm Quá hạn duyệt)', async () => {
+      for (const tt of ['NHAP', 'YEU_CAU_CHINH_SUA', 'QUA_HAN_DUYET']) {
         const d = await draft();
         if (tt !== 'NHAP') {
           await withAdminDb((c) =>
-            c.query(`UPDATE pol.policy SET status = $2::pol.policy_status WHERE id = $1`, [
-              d.id,
-              tt,
-            ]),
+            c.query(
+              `UPDATE pol.policy SET status = $2::pol.policy_status,
+                      pending_step = $3::pol.policy_step WHERE id = $1`,
+              [d.id, tt, tt === 'QUA_HAN_DUYET' ? 'B4_TBP_DUYET' : null],
+            ),
           );
         }
         expect(await co(d.id), `${tt} phải xoá được`).toBe(true);
@@ -1415,16 +1418,11 @@ describe('POL-13 · POL-14 · `0035` xoá hồ sơ', () => {
         'CHO_KT_L2',
         'DANG_CO_HIEU_LUC',
         'HET_HIEU_LUC',
-        'QUA_HAN_DUYET',
         'DA_XOA',
       ]) {
         const d = await draft();
         await withAdminDb((c) =>
-          c.query(
-            `UPDATE pol.policy SET status = $2::pol.policy_status,
-                    pending_step = $3::pol.policy_step WHERE id = $1`,
-            [d.id, tt, tt === 'QUA_HAN_DUYET' ? 'B4_TBP_DUYET' : null],
-          ),
+          c.query(`UPDATE pol.policy SET status = $2::pol.policy_status WHERE id = $1`, [d.id, tt]),
         );
         expect(await co(d.id), `${tt} không được xoá`).toBe(false);
         await withAdminDb((c) =>
@@ -1531,6 +1529,12 @@ describe('POL-13 · POL-14 · `0035` xoá hồ sơ', () => {
         await act(d.id, 'SA_HANDOVER', 'sa01');
         return d.id;
       },
+      // `0310` — trạng thái thứ mười một (`0225`) từng VẮNG khỏi bảng này; ca phủ đủ bên dưới tìm ra.
+      SA_SUA_BAN_CUNG: async () => {
+        const id = await CACH['CHO_KT_L2']!();
+        await act(id, 'KT_REQUEST_REPRINT', 'kt01', { reason: 'In lại bản cứng' });
+        return id;
+      },
       DANG_CO_HIEU_LUC: async () => {
         const d = await draft();
         await runToActive(d);
@@ -1549,13 +1553,13 @@ describe('POL-13 · POL-14 · `0035` xoá hồ sơ', () => {
         await runToActive({ id: v2.body.id as string });
         return d.id;
       },
-      QUA_HAN_DUYET: async () => {
-        const d = await draft();
-        await act(d.id, 'SUBMIT', 'tdv01');
-        await datTrangThai(d.id, 'QUA_HAN_DUYET', 'B4_TBP_DUYET');
-        return d.id;
-      },
+      // `QUA_HAN_DUYET` RỜI bảng này ở `0310` — xem khối `0310` ngay dưới.
     };
+
+    it('bảng phủ ĐỦ mọi trạng thái không xoá được — thiếu một là lỗ chỉ lộ khi người dùng bấm trúng', () => {
+      const xoaDuoc = ['NHAP', 'YEU_CAU_CHINH_SUA', 'QUA_HAN_DUYET', 'DA_XOA' /* khối riêng ở trên */];
+      expect([...Object.keys(CACH), ...xoaDuoc].sort()).toEqual([...STATUSES].sort());
+    });
 
     for (const [tt, dung] of Object.entries(CACH)) {
       it(`hồ sơ ở ${tt} thì chính TDV phụ trách cũng không xoá được`, async () => {
@@ -1563,10 +1567,128 @@ describe('POL-13 · POL-14 · `0035` xoá hồ sơ', () => {
         const r = await del(`/policies/${id}`);
         expect(r.status, `${tt} đáng lẽ 403`).toBe(403);
         expect(r.body.code).toBe('ONLY_EDITABLE_DELETABLE');
+        /*
+         * `0310` — câu này đi THẲNG ra màn hình (`tuMayChu`). Tới `0310` nó còn nhắc *"Từ chối"* (bỏ từ
+         * `0155`) và in mã máy của trạng thái hiện tại.
+         */
+        expect(r.body.message).toBe('Chỉ xoá được hồ sơ ở Nháp, Yêu cầu chỉnh sửa hoặc Quá hạn duyệt.');
+        expect(r.body.message).not.toContain(tt);
         // Và hồ sơ vẫn còn nguyên trạng thái cũ.
         expect((await get(`/policies/${id}`)).body.status).toBe(tt);
       });
     }
+  });
+
+  describe('`0310` TDV phụ trách xoá hồ sơ QUÁ HẠN DUYỆT ngay', () => {
+    /** Hồ sơ đi tới `QUA_HAN_DUYET` theo đúng hình `sla-worker` để lại: đã gửi, `pending_step` = bước chết. */
+    const quaHan = async () => {
+      const d = await draft();
+      expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(200);
+      await datTrangThai(d.id, 'QUA_HAN_DUYET', 'B4_TBP_DUYET');
+      return d;
+    };
+
+    it('chuyển Đã xoá, ghi nhật ký DELETE từ Quá hạn duyệt, GIỮ bước đã chết', async () => {
+      const d = await quaHan();
+      expect((await del(`/policies/${d.id}`, 'tdv01')).status).toBe(204);
+
+      const r = await withAdminDb(async (c) =>
+        (
+          await c.query<{ status: string; buoc: string | null }>(
+            `SELECT status::text AS status, pending_step::text AS buoc FROM pol.policy WHERE id = $1`,
+            [d.id],
+          )
+        ).rows[0]!,
+      );
+      expect(r).toEqual({ status: 'DA_XOA', buoc: 'B4_TBP_DUYET' });
+
+      const ev = await withAdminDb(async (c) =>
+        (
+          await c.query<{ from_status: string; to_status: string; action: string; actor_role: string }>(
+            `SELECT from_status::text, to_status::text, action, actor_role::text FROM pol.policy_event
+              WHERE policy_id = $1 ORDER BY seq DESC LIMIT 1`,
+            [d.id],
+          )
+        ).rows[0],
+      );
+      expect(ev).toEqual({ from_status: 'QUA_HAN_DUYET', to_status: 'DA_XOA', action: 'DELETE', actor_role: 'TDV' });
+    });
+
+    it('phát `policy.discarded` (báo cáo đồng bộ lại, thư tới TBP · Kế toán), KHÔNG phải `policy.deleted`', async () => {
+      const d = await quaHan();
+      expect((await del(`/policies/${d.id}`, 'tdv01')).status).toBe(204);
+      const ob = await outboxFor(d.id);
+      const xoa = ob.filter((e) => e.routing_key === 'policy.discarded');
+      expect(xoa).toHaveLength(1);
+      expect(xoa[0]!.payload).toMatchObject({
+        fromStatus: 'QUA_HAN_DUYET',
+        toStatus: 'DA_XOA',
+        action: 'DELETE',
+        recipients: ['TBP', 'KE_TOAN'],
+      });
+      expect(ob.some((e) => e.routing_key === 'policy.deleted'), 'dòng read-model bị xoá mất').toBe(false);
+    });
+
+    it('chỉ TDV PHỤ TRÁCH: Trưởng bộ phận (trong phạm vi) và TDV khác đều 403, hồ sơ giữ nguyên', async () => {
+      const d = await quaHan();
+      for (const ai of ['tbp01', 'tdv02', 'kt01', 'bld01', 'admin01']) {
+        const r = await del(`/policies/${d.id}`, ai);
+        expect(r.status, `${ai} xoá được hồ sơ quá hạn`).toBe(403);
+      }
+      expect((await get(`/policies/${d.id}`, 'tbp01')).body.status).toBe('QUA_HAN_DUYET');
+      expect((await get(`/policies/${d.id}`, 'tbp01')).body.xoaDuoc, 'TBP thấy nút Xoá').toBe(false);
+    });
+
+    it('xoá xong là trạng thái KẾT THÚC — lượt xoá thứ hai 403, SQL thô không xoá nổi dòng', async () => {
+      const d = await quaHan();
+      expect((await del(`/policies/${d.id}`)).status).toBe(204);
+      const lai = await del(`/policies/${d.id}`);
+      expect(lai.status).toBe(403);
+      expect(lai.body.code).toBe('ONLY_EDITABLE_DELETABLE');
+      const err = await withAdminDb(async (c) => {
+        try {
+          await c.query(`DELETE FROM pol.policy WHERE id = $1`, [d.id]);
+          return undefined;
+        } catch (e) {
+          return e as { message: string };
+        }
+      });
+      expect(err?.message).toContain('DA_XOA');
+    });
+
+    it('lượt ghi CHỐT theo trạng thái đã đọc — hồ sơ đổi giữa chừng thì 409, không ghi đè', async () => {
+      /*
+       * `sla-worker` là người ghi thứ hai của hồ sơ quá hạn. `remove` đọc hồ sơ, RỒI hỏi `customer` lấy tên
+       * khách cho lá thư, RỒI mới ghi — nên khe hở nằm đúng ở lời gọi ấy. Ca này chen vào chính khe ấy:
+       * lời gọi `customer` bị thay bằng một hàm chuyển hồ sơ sang `DA_XOA` như `discardOne` vừa chạy xong.
+       *
+       * (Bản đầu chen bằng một trigger `BEFORE UPDATE` trả `NULL` — và XANH cả khi đã gỡ chốt, vì chính
+       * trigger làm lượt ghi bỏ qua dòng. Lượt phá lại tìm ra.)
+       */
+      const d = await quaHan();
+      const clients = app.get(Clients);
+      const goc = clients.customer.bind(clients);
+      const gian = vi.spyOn(clients, 'customer').mockImplementation(async (id: string) => {
+        await withAdminDb((c) =>
+          c.query(`UPDATE pol.policy SET status = 'DA_XOA', row_version = row_version + 1 WHERE id = $1`, [d.id]),
+        );
+        return goc(id);
+      });
+      try {
+        const r = await del(`/policies/${d.id}`);
+        expect(r.status).toBe(409);
+        expect(r.body.code).toBe('CONCURRENT_UPDATE');
+        const n = await withAdminDb(async (c) =>
+          (await c.query(`SELECT 1 FROM pol.policy_event WHERE policy_id = $1 AND action = 'DELETE'`, [d.id]))
+            .rowCount,
+        );
+        expect(n, 'ghi thêm dòng nhật ký cho một lượt xoá không xảy ra').toBe(0);
+        const ob = await outboxFor(d.id);
+        expect(ob.some((e) => e.routing_key === 'policy.discarded'), 'gửi thư cho một lượt xoá không xảy ra').toBe(false);
+      } finally {
+        gian.mockRestore();
+      }
+    });
   });
 
   describe('POL-14 · ai được xoá', () => {

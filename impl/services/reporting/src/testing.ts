@@ -23,5 +23,12 @@ export {
   SO_GIA_TRI_TOI_DA,
   SO_TIEU_CHI,
   tach,
+  // `0310` — luật ẩn ba trạng thái kết thúc, để bộ kiểm đối chiếu với bản chép của giao diện.
+  anKetThuc,
+  build,
+  buildDanhSach,
+  cleanFilter,
+  KHOA_XEM_TAT_CA,
+  TRANG_THAI_KET_THUC,
 } from './reports/filter.js';
 export { norm } from '@csbh/http-kit';

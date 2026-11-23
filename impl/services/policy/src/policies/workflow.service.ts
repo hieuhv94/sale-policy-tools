@@ -382,8 +382,10 @@ export class WorkflowService {
       throw new ConflictException({
         code: 'POLICY_OVERDUE',
         message:
-          'Hồ sơ đã quá hạn xử lý nên không thao tác được nữa. Hệ thống tự xoá nó sau 3 ngày ' +
-          'kể từ lúc quá hạn — hãy lập một hồ sơ mới cho khách hàng này.',
+          // `0310`: TDV phụ trách xoá được ngay — câu nói ra để họ khỏi đợi ba ngày.
+          'Hồ sơ đã quá hạn xử lý nên không duyệt tiếp được nữa. Trình dược viên phụ trách xoá được ' +
+          'hồ sơ ngay, hoặc hệ thống tự xoá sau 3 ngày kể từ lúc quá hạn — hãy lập một hồ sơ mới cho ' +
+          'khách hàng này.',
         overdueAt: before.overdue_at ?? null,
         pendingStep: before.pending_step ?? null,
       });

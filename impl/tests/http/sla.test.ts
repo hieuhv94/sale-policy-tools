@@ -590,11 +590,11 @@ describe('NTF-08 · NTF-10 đẩy đồng hồ tới ngày thứ 14', () => {
     const qh = await doiThuSla('đã quá hạn duyệt');
     const m = await fullMail(qh.ID);
     // `QUA_HAN_DUYET` là trạng thái KẾT THÚC nên không còn chủ bước: cả hai
-    // người nhận cùng một lá TIN, và tiêu đề nói thẳng là không thao tác được nữa.
+    // người nhận cùng một lá TIN, và tiêu đề nói thẳng là không duyệt tiếp được nữa (`0310`: TDV vẫn XOÁ được).
     //
     // `0195` gỡ nhãn *Để bạn biết* khỏi tiêu đề, nên bậc đọc ở hai chỗ còn nói
     // ra nó: đoạn giải thích trong thân thư, và liên kết trỏ vào nhật ký.
-    expect(m.Text.split('\n')[0]).toContain('không thao tác được nữa');
+    expect(m.Text.split('\n')[0]).toContain('không duyệt tiếp được nữa');
     expect(m.Text.split('\n')[0]).not.toContain('Để bạn biết');
     expect(m.Text).toContain('chỉ để bạn biết');
     expect(m.Text).toContain('/nhat-ky');
@@ -764,7 +764,6 @@ describe('`0047` tự xoá sau 3 ngày quá hạn', () => {
     const events = (await pget(`/policies/${id}/events`, 'tdv01')).body as { action: string }[];
     expect(events.filter((e) => e.action === 'SLA_DISCARDED')).toHaveLength(1);
   }, 120_000);
-
   it('báo cho người lập VÀ người phụ trách bước hồ sơ chết ở đó', async () => {
     const id = await submitted();
     clock.advanceDays(14);
@@ -781,6 +780,50 @@ describe('`0047` tự xoá sau 3 ngày quá hạn', () => {
     // TDV lập hồ sơ — công sức của họ vừa mất, và việc phải làm là lập lại.
     // TBP — người đã để nó chết.
     expect(m!.To.map((t) => t.Address).sort()).toEqual(['tbp01@csbh.test', 'tdv01@csbh.test']);
+  }, 120_000);
+});
+
+describe('`0310` TDV xoá tay hồ sơ quá hạn — không đợi 3 ngày', () => {
+  const pdel = async (path: string, who: string) =>
+    (await http(policy)).delete(path).set('Authorization', `Bearer ${tok[who]}`);
+
+  it('xoá ngay khi vừa quá hạn: sang Đã xoá, giữ bước đã chết, và vòng quét 3 ngày KHÔNG đụng lại', async () => {
+    const id = await submitted();
+    clock.advanceDays(14);
+    expect((await sla.scan()).overdue).toBe(1);
+    expect((await pget(`/policies/${id}`, 'tdv01')).body.xoaDuoc, 'nút Xoá phải hiện').toBe(true);
+
+    expect((await pdel(`/policies/${id}`, 'tdv01')).status).toBe(204);
+    const row = await policyRow(id);
+    expect(row.status).toBe('DA_XOA');
+    // `pending_step` GIỮ — cùng dữ liệu với đường tự động (`discardOne`), không lệch theo người bấm.
+    const buoc = await withAdminDb(async (c) =>
+      (await c.query<{ s: string | null }>(`SELECT pending_step::text AS s FROM pol.policy WHERE id = $1`, [id]))
+        .rows[0]!.s,
+    );
+    expect(buoc).toBe('B4_TBP_DUYET');
+
+    clock.advanceDays(3);
+    expect((await sla.scan()).discarded, 'vòng quét xoá lần hai một hồ sơ đã xoá tay').toBe(0);
+    const events = (await pget(`/policies/${id}/events`, 'tdv01')).body as {
+      action: string;
+      fromStatus?: string;
+    }[];
+    expect(events.map((e) => e.action)).toEqual(['CREATE', 'SUBMIT', 'SLA_OVERDUE', 'DELETE']);
+  }, 120_000);
+
+  it('hệ thống đã tự xoá rồi thì lượt xoá tay trả 403, không ghi thêm dòng nhật ký nào', async () => {
+    const id = await submitted();
+    clock.advanceDays(14);
+    await sla.scan();
+    clock.advanceDays(3);
+    expect((await sla.scan()).discarded).toBe(1);
+
+    const r = await pdel(`/policies/${id}`, 'tdv01');
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('ONLY_EDITABLE_DELETABLE');
+    const events = (await pget(`/policies/${id}/events`, 'tdv01')).body as { action: string }[];
+    expect(events.map((e) => e.action)).toEqual(['CREATE', 'SUBMIT', 'SLA_OVERDUE', 'SLA_DISCARDED']);
   }, 120_000);
 });
 

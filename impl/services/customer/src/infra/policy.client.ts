@@ -23,8 +23,15 @@ export type HoSoCuaKhach = {
   tong: number;
   dangCho: HoSoTomTat[];
   dangHieuLuc: HoSoTomTat[];
+  /** `0310` — hồ sơ Quá hạn duyệt, sẽ chuyển Đã xoá ở lượt ngừng hợp tác. */
+  quaHan: HoSoTomTat[];
 };
-export type KetQuaNgung = { blocked: boolean; dangCho: HoSoTomTat[]; expired: HoSoTomTat[] };
+export type KetQuaNgung = {
+  blocked: boolean;
+  dangCho: HoSoTomTat[];
+  expired: HoSoTomTat[];
+  discarded: HoSoTomTat[];
+};
 
 @Injectable()
 export class PolicyClient {

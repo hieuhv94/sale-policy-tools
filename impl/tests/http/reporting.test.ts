@@ -2592,3 +2592,100 @@ describe('`0144` phạm vi của Kế toán giống nhau ở Hồ sơ và ở T�
     ).toBe(true);
   });
 });
+
+describe('`0310` danh sách ẨN ba trạng thái đã kết thúc, trừ khi người dùng nói rõ', () => {
+  /*
+   * Năm hồ sơ, năm khách (mỗi khách chỉ một hồ sơ đang xử lý — `0220`), CHUNG một chữ trong tên khách để
+   * ô *Tên khách hàng* khoanh đúng năm hồ sơ này khỏi phần còn lại của CSDL kiểm.
+   */
+  const chu = `XTC${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const id: Record<string, string> = {};
+  const TT = ['NHAP', 'DANG_CO_HIEU_LUC', 'HET_HIEU_LUC', 'QUA_HAN_DUYET', 'DA_XOA'] as const;
+
+  beforeAll(async () => {
+    for (const tt of TT) {
+      const d = await draft({ name: `Nhà thuốc ${chu} ${tt}` });
+      id[tt] = d.id;
+      if (tt !== 'NHAP') {
+        await withAdminDb((c) =>
+          c.query(
+            `UPDATE pol.policy SET status = $2::pol.policy_status, pending_step = $3::pol.policy_step,
+                    row_version = row_version + 1 WHERE id = $1`,
+            [d.id, tt, tt === 'QUA_HAN_DUYET' ? 'B4_TBP_DUYET' : null],
+          ),
+        );
+        await sync.refreshPolicy(d.id);
+      }
+    }
+  }, 120_000);
+
+  const ds = async (them = '') => {
+    const r = await rget(`/reports/policies?customerName=${chu}&limit=200${them}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return new Set((r.body.items as { status: string }[]).map((x) => x.status));
+  };
+  const dem = async (them = '') =>
+    (await rget(`/reports/policies/count?customerName=${chu}${them}`)).body.total as number;
+
+  it('mặc định: chỉ Nháp và Đang có hiệu lực — danh sách và SỐ ĐẾM cùng một tập', async () => {
+    expect(await ds()).toEqual(new Set(['NHAP', 'DANG_CO_HIEU_LUC']));
+    expect(await dem()).toBe(2);
+  });
+
+  it('tích Xem tất cả: đủ năm trạng thái', async () => {
+    expect(await ds('&xemTatCa=1')).toEqual(new Set(TT));
+    expect(await dem('&xemTatCa=1')).toBe(5);
+  });
+
+  it('ô Trạng thái chọn đích danh thì THẮNG — kể cả chọn lẫn thường với kết thúc', async () => {
+    expect(await ds('&status=DA_XOA')).toEqual(new Set(['DA_XOA']));
+    expect(await ds('&status=NHAP,HET_HIEU_LUC')).toEqual(new Set(['NHAP', 'HET_HIEU_LUC']));
+    expect(await dem('&status=QUA_HAN_DUYET')).toBe(1);
+    // Chọn đích danh mà tích thêm Xem tất cả cũng không nới ra ngoài các trạng thái đã chọn.
+    expect(await ds('&status=DA_XOA&xemTatCa=1')).toEqual(new Set(['DA_XOA']));
+  });
+
+  it('Hạn xử lý = Đã quá hạn hiện hồ sơ Quá hạn duyệt — thẻ *Quá hạn* của Tổng quan mở đúng bằng nó', async () => {
+    expect(await ds('&han=QUA_HAN')).toEqual(new Set(['QUA_HAN_DUYET']));
+    expect(await dem('&han=QUA_HAN')).toBe(1);
+  });
+
+  it('xem trước Xuất Excel và FILE Excel theo cùng luật', async () => {
+    const mac = await rget(`/reports/exports/preview?customerName=${chu}&limit=100`);
+    expect(mac.status, JSON.stringify(mac.body)).toBe(200);
+    expect(mac.body.soHoSo).toBe(2);
+    const tat = await rget(`/reports/exports/preview?customerName=${chu}&xemTatCa=1&limit=100`);
+    expect(tat.body.soHoSo).toBe(5);
+
+    const dongCua = async (loc: Record<string, string>) => {
+      const ws = await xuatRoiDoc(loc);
+      return ws.actualRowCount - 1; // trừ hàng tiêu đề; mỗi hồ sơ một sản phẩm
+    };
+    expect(await dongCua({ customerName: chu })).toBe(2);
+    expect(await dongCua({ customerName: chu, xemTatCa: '1' })).toBe(5);
+  });
+
+  it('cờ LƯU cùng bộ lọc của phiên, chỉ nhận `1`', async () => {
+    const r = await rput('/reports/filters/ho-so', { status: '', xemTatCa: '1' });
+    expect(r.status).toBe(200);
+    expect(r.body.filter).toEqual({ xemTatCa: '1' });
+    expect((await rget('/reports/filters/ho-so')).body.filter.xemTatCa).toBe('1');
+    const sai = await rput('/reports/filters/ho-so', { xemTatCa: 'true' });
+    expect(sai.status).toBe(400);
+    expect(sai.body.field).toBe('xemTatCa');
+    // Rỗng là "chưa tích" — biến khỏi bản lưu, như mọi khoá rỗng.
+    expect((await rput('/reports/filters/ho-so', { xemTatCa: '' })).body.filter).toEqual({});
+    await rpost('/reports/filters/ho-so/clear', {});
+  });
+
+  it('báo cáo TỔNG HỢP không ẩn gì — tỷ lệ trả lại vẫn đếm hồ sơ Đã xoá', async () => {
+    /*
+     * `progress`/`returnRate`/`sla` đi qua `build`, KHÔNG qua `buildDanhSach`: một hồ sơ biến khỏi tỷ lệ
+     * vì luật của DANH SÁCH là con số sai không ai báo. Đối chiếu bằng phép ĐẾM trực tiếp read-model.
+     */
+    const r = await rget(`/reports/progress?customerName=${chu}`);
+    expect(r.status).toBe(200);
+    expect(r.body.total).toBe(5);
+    expect(r.body.byStatus).toMatchObject({ DA_XOA: 1, HET_HIEU_LUC: 1, QUA_HAN_DUYET: 1 });
+  });
+});

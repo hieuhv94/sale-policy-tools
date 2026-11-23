@@ -29,7 +29,16 @@ import { vaiTroConLai, type BonNguoi } from './infra/nguoi-nhan.js';
  * người lập đã tự bỏ vẫn bị đếm là "đang chờ", nên khách hàng ấy không xoá được
  * nữa, mà cũng không có thao tác nào đưa hồ sơ đó đi đâu tiếp.
  */
-const KET_THUC = ['HET_HIEU_LUC', 'DA_XOA'];
+/*
+ * `QUA_HAN_DUYET` vào ở `0310` (chốt 23/11/2026) — đúng lớp ngõ cụt mà `DA_XOA` đã bịt ở `0035`. Hồ sơ
+ * quá hạn là trạng thái kết thúc (`0047`), không ai thao tác được; đếm nó là "đang chờ" thì khách hàng
+ * bị chặn xoá tới ba ngày, cho tới lúc `sla-worker` tự chuyển hồ sơ sang `DA_XOA`.
+ *
+ * Nó KHÔNG nằm lặng lẽ như hai trạng thái kia: lượt ngừng hợp tác chuyển nó sang `DA_XOA` luôn (xem
+ * `ngung`), vì để lại một hồ sơ quá hạn của một khách đã xoá là để `sla-worker` ba ngày sau gửi thư báo
+ * xoá một hồ sơ của khách không còn tồn tại.
+ */
+const KET_THUC = ['HET_HIEU_LUC', 'DA_XOA', 'QUA_HAN_DUYET'];
 
 type Hang = { id: string; code: string; status: string };
 
@@ -86,9 +95,56 @@ export class NgungHopTacController {
           WHERE customer_id = $1 FOR UPDATE`,
         [b.customerId],
       );
-      const { dangCho, dangHieuLuc } = this.chia(cur.rows);
+      const { dangCho, dangHieuLuc, quaHan } = this.chia(cur.rows);
       if (dangCho.length > 0) {
-        return { blocked: true, dangCho, expired: [] as Hang[] };
+        return { blocked: true, dangCho, expired: [] as Hang[], discarded: [] as Hang[] };
+      }
+
+      /*
+       * HỒ SƠ QUÁ HẠN → `DA_XOA` (`0310`), cùng transaction với phép kiểm ở trên và với lượt cho CSBH hết
+       * hiệu lực bên dưới. Một hành động RIÊNG (`CUSTOMER_RETIRED_DISCARD`), không mượn `CUSTOMER_RETIRED`:
+       * tiêu đề thư của hành động kia nói *"CSBH hết hiệu lực"*, sai với một hồ sơ chưa bao giờ có hiệu
+       * lực. `pending_step` giữ nguyên — như `discardOne` của `sla-worker`.
+       */
+      for (const p of quaHan) {
+        const upd = await c.query<BonNguoi>(
+          `UPDATE pol.policy SET status = 'DA_XOA', row_version = row_version + 1
+            WHERE id = $1 AND status = 'QUA_HAN_DUYET'
+          RETURNING tdv_user_id, tbp_user_id, ke_toan_user_id, sale_admin_user_id`,
+          [p.id],
+        );
+        const nguoi = upd.rows[0];
+        if (!nguoi) continue;
+        await c.query(
+          `INSERT INTO pol.policy_event
+             (policy_id, seq, from_status, to_status, action, actor_id, actor_role, reason)
+           VALUES ($1,
+                   (SELECT coalesce(max(seq), 0) + 1 FROM pol.policy_event WHERE policy_id = $1),
+                   'QUA_HAN_DUYET', 'DA_XOA', 'CUSTOMER_RETIRED_DISCARD', $2, 'TDV', $3)`,
+          [p.id, b.actorId, 'Khách hàng ngừng hợp tác'],
+        );
+        // Luôn phát sự kiện, kể cả khi không còn ai để gửi thư: `reporting` đồng bộ lại dòng read-model
+        // theo nó — thiếu là danh sách hồ sơ còn ghi *Quá hạn duyệt* mãi.
+        const nhan = vaiTroConLai(nguoi, [b.actorId]);
+        await emit(c, 'policy.discarded', {
+          entity: 'policy',
+          policyId: p.id,
+          policyCode: p.code,
+          customerId: b.customerId,
+          customerCode: b.customerCode ?? null,
+          customerName: b.customerName ?? null,
+          action: 'CUSTOMER_RETIRED_DISCARD',
+          fromStatus: 'QUA_HAN_DUYET',
+          toStatus: 'DA_XOA',
+          recipients: nhan,
+          tdvUserId: nguoi.tdv_user_id,
+          tbpUserId: nguoi.tbp_user_id,
+          keToanUserId: nguoi.ke_toan_user_id,
+          saleAdminUserId: nguoi.sale_admin_user_id,
+          reason: 'Khách hàng ngừng hợp tác',
+          actorId: b.actorId,
+          at: new Date().toISOString(),
+        });
       }
 
       for (const p of dangHieuLuc) {
@@ -155,18 +211,20 @@ export class NgungHopTacController {
       // HÀNG — "khách này ngừng hợp tác, kéo theo N hồ sơ" — và nhật ký kiểm
       // toán cần đúng câu đó. Các sự kiện thư ở trên nói về từng hồ sơ, không
       // thay thế được nó.
-      if (dangHieuLuc.length > 0) {
+      if (dangHieuLuc.length > 0 || quaHan.length > 0) {
         await emit(c, 'policy.customer_retired', {
           entity: 'policy',
           customerId: b.customerId,
           actorId: b.actorId,
           count: dangHieuLuc.length,
           policyCodes: dangHieuLuc.map((x) => x.code),
+          // `0310` — hồ sơ quá hạn bị xoá kèm theo.
+          discardedCodes: quaHan.map((x) => x.code),
           at: new Date().toISOString(),
         });
       }
 
-      return { blocked: false, dangCho: [] as Hang[], expired: dangHieuLuc };
+      return { blocked: false, dangCho: [] as Hang[], expired: dangHieuLuc, discarded: quaHan };
     });
   }
 
@@ -177,6 +235,8 @@ export class NgungHopTacController {
         (r) => r.status !== 'DANG_CO_HIEU_LUC' && !KET_THUC.includes(r.status),
       ),
       dangHieuLuc: rows.filter((r) => r.status === 'DANG_CO_HIEU_LUC'),
+      // `0310` — sẽ chuyển `DA_XOA` ở lượt ngừng hợp tác; màn hình xem trước nói ra trước khi bấm.
+      quaHan: rows.filter((r) => r.status === 'QUA_HAN_DUYET'),
     };
   }
 }

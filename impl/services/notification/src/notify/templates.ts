@@ -224,8 +224,12 @@ export const TIN_CUA_HANH_DONG: Record<string, string> = {
    * đã quá hạn duyệt"*) đọc như một lời giục, và nằm ngay cạnh thư nhắc nên
    * trông như cùng một thang độ gấp. Thật ra giữa hai lá là một lằn ranh cứng.
    */
-  SLA_OVERDUE: 'Hồ sơ đã quá hạn duyệt — không thao tác được nữa',
+  // `0310` — *"không DUYỆT tiếp được nữa"*, không còn *"không thao tác được nữa"*: từ lượt này TDV phụ
+  // trách XOÁ được hồ sơ quá hạn ngay, nên câu cũ thành sai với chính người nhận quan trọng nhất.
+  SLA_OVERDUE: 'Hồ sơ đã quá hạn duyệt — không duyệt tiếp được nữa',
   SLA_DISCARDED: 'Hệ thống đã xoá hồ sơ quá hạn',
+  // `0310` — khách hàng bị xoá kéo theo hồ sơ quá hạn của họ sang Đã xoá (`ngung-hop-tac.controller`).
+  CUSTOMER_RETIRED_DISCARD: 'Hồ sơ quá hạn đã xoá — khách hàng ngừng hợp tác',
 };
 
 // `| undefined` viết ra tường minh: tsconfig bật exactOptionalPropertyTypes nên

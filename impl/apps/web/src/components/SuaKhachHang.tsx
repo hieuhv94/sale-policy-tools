@@ -28,7 +28,8 @@ import {
   nhanLoaiKhach,
   tachChucDanh,
 } from '../lib/danh-muc.js';
-import { BaoLoi, ChuThichBatBuoc, DangTai, HopThoai, Truong } from './Chung.js';
+import { BaoLoi, ChuThichBatBuoc, DangTai, HopThoai, Nhan, Truong } from './Chung.js';
+import { Lien } from '../lib/router.js';
 import { ChonCoGo } from './ChonCoGo.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
 import { usePhien } from '../lib/auth.js';
@@ -788,6 +789,10 @@ export function DoiTdvPhuTrach({
  *   * Chưa hồ sơ nào → **xoá hẳn**, không lùi được.
  *   * Đã có hồ sơ → giữ lại để tra cứu, và mọi CSBH đang hiệu lực **hết hiệu lực**.
  *   * Còn hồ sơ đang chờ → **chặn**, kèm mã từng hồ sơ.
+ *   * Hồ sơ Quá hạn duyệt (`0310`) → KHÔNG chặn nữa, chuyển Đã xoá cùng lượt.
+ *
+ * Mỗi hồ sơ là một LIÊN KẾT mở thẳng trang của nó, kèm NHÃN trạng thái (`0310`) — tới đó danh sách chặn
+ * là một dòng chữ in mã máy (`CSBH-… (CHO_TBP_DUYET)`) và người dùng phải tự đi tìm từng hồ sơ.
  */
 export function HopThoaiNgungHopTac({
   kh,
@@ -838,9 +843,7 @@ export function HopThoaiNgungHopTac({
             Khách hàng còn <strong>{xem!.dangCho.length} hồ sơ CSBH chưa đi hết luồng duyệt</strong>.
             Xử lý xong hoặc xoá những hồ sơ đó trước, rồi quay lại đây.
           </p>
-          <p className="ghi-chu">
-            {xem!.dangCho.map((x) => `${x.code} (${x.status})`).join(' · ')}
-          </p>
+          <DanhSachHoSoNgan ds={xem!.dangCho} nhan="Hồ sơ đang chặn" />
         </>
       ) : (
         <>
@@ -857,10 +860,22 @@ export function HopThoaiNgungHopTac({
             </p>
           )}
           {(xem?.dangHieuLuc.length ?? 0) > 0 && (
-            <p>
-              <strong>{xem!.dangHieuLuc.length} CSBH đang có hiệu lực</strong> sẽ chuyển sang{' '}
-              <strong>Hết hiệu lực</strong>: {xem!.dangHieuLuc.map((x) => x.code).join(' · ')}.
-            </p>
+            <>
+              <p>
+                <strong>{xem!.dangHieuLuc.length} CSBH đang có hiệu lực</strong> sẽ chuyển sang{' '}
+                <strong>Hết hiệu lực</strong>:
+              </p>
+              <DanhSachHoSoNgan ds={xem!.dangHieuLuc} nhan="CSBH sẽ hết hiệu lực" trangThai="DANG_CO_HIEU_LUC" />
+            </>
+          )}
+          {(xem?.quaHan?.length ?? 0) > 0 && (
+            <>
+              <p>
+                <strong>{xem!.quaHan!.length} hồ sơ quá hạn duyệt</strong> sẽ chuyển sang{' '}
+                <strong>Đã xoá</strong> ngay, không đợi 3 ngày:
+              </p>
+              <DanhSachHoSoNgan ds={xem!.quaHan!} nhan="Hồ sơ quá hạn sẽ chuyển Đã xoá" />
+            </>
           )}
         </>
       )}
@@ -885,12 +900,34 @@ export function HopThoaiNgungHopTac({
   );
 }
 
+type HoSoNgan = { id: string; code: string; status?: string };
+
 export type XemTruocNgung = {
   id: string;
   code: string;
   name: string;
   status: string;
-  dangCho: { code: string; status: string }[];
-  dangHieuLuc: { code: string }[];
+  dangCho: HoSoNgan[];
+  dangHieuLuc: HoSoNgan[];
+  /** `0310` — vắng ở máy chủ cũ, nên tuỳ chọn. */
+  quaHan?: HoSoNgan[];
   seXoaHan: boolean;
 };
+
+/**
+ * Danh sách hồ sơ trong hộp *Xoá khách hàng* (`0310`): mã là LIÊN KẾT mở trang hồ sơ, nhãn trạng thái
+ * dùng chung `Nhan` (một trạng thái một tên, một màu — không bao giờ mã máy). Bấm liên kết là rời trang
+ * khách hàng, nên hộp thoại tự đóng theo.
+ */
+function DanhSachHoSoNgan({ ds, nhan, trangThai }: { ds: HoSoNgan[]; nhan: string; trangThai?: string }) {
+  return (
+    <ul className="ds-ho-so-ngan" aria-label={nhan}>
+      {ds.map((x) => (
+        <li key={x.id}>
+          <Lien den={`/ho-so/${x.id}`}>{x.code}</Lien>
+          {(x.status ?? trangThai) && <Nhan trangThai={(x.status ?? trangThai)!} />}
+        </li>
+      ))}
+    </ul>
+  );
+}

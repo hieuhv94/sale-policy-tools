@@ -600,6 +600,45 @@ main:focus { outline: none; }
 .phu { color: var(--mau-chu-phu); font-size: var(--chu-nho); }
 .ma-phu { color: var(--mau-chu-nhat); font-family: var(--so-deu-cot); }
 
+/*
+ * Ô *Xem tất cả* của danh sách hồ sơ (`0310`, mockup duyệt 23/11/2026) — cùng hàng với dòng đếm, chú
+ * thích ngay cạnh ô. Viền nhạt khi tắt, nền xanh nhạt khi bật: trạng thái của ô đọc được cả khi mắt
+ * chưa tới dấu tích. Xám (`:has(input:disabled)`) khi bộ lọc đã chọn đích danh trạng thái.
+ */
+.hang-dem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k2) var(--k4);
+}
+.hang-dem .mo-ta-trang { margin: 0; }
+.mo-ta-an { color: var(--mau-chu-nhat); }
+/* `0310` — danh sách hồ sơ trong hộp *Xoá khách hàng*: mỗi hồ sơ một hàng, mã là liên kết, nhãn bên phải. */
+.ds-ho-so-ngan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--k1); }
+.ds-ho-so-ngan li {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--k3);
+  padding: var(--k2) var(--k3); border-radius: var(--bo-goc-nho); background: var(--mau-nen-phu);
+}
+.ds-ho-so-ngan a { font-family: var(--so-deu-cot); font-weight: 500; overflow-wrap: anywhere; }
+.xem-tat-ca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--k1) var(--k3);
+  padding: 6px var(--k3) 6px 10px;
+  border: 1px solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+  background: var(--mau-nen);
+  min-width: 0;
+}
+.xem-tat-ca.bat { border-color: var(--mau-thuong-hieu); background: var(--mau-thuong-hieu-nhat); }
+.xem-tat-ca:has(input:disabled) { border-style: dashed; border-color: var(--mau-vien-dam); background: var(--mau-nen-phu); }
+.xem-tat-ca label { display: inline-flex; align-items: center; gap: var(--k2); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.xem-tat-ca input { width: 18px; height: 18px; margin: 0; accent-color: var(--mau-thuong-hieu); cursor: pointer; }
+.xem-tat-ca input:disabled, .xem-tat-ca:has(input:disabled) label { cursor: not-allowed; color: var(--mau-chu-nhat); }
+.chu-thich-xem { font-size: var(--chu-nho); color: var(--mau-chu-phu); border-left: 1px solid var(--mau-vien); padding-left: var(--k3); min-width: 0; }
+
 .dau-trang {
   display: flex;
   align-items: flex-start;
@@ -2479,6 +2518,10 @@ a.thanh-nhan:hover { color: var(--mau-thuong-hieu); text-decoration: underline; 
    Dưới 640px — điện thoại
    ========================================================================= */
 @media (max-width: 639px) {
+  /* `0310` — ô *Xem tất cả* chiếm trọn hàng, chú thích xuống dòng dưới ô tích. */
+  .xem-tat-ca { width: 100%; }
+  .chu-thich-xem { border-left: 0; padding-left: calc(18px + var(--k2)); flex-basis: 100%; }
+
   main { padding: var(--k4) var(--k3) var(--k5); }
   .thanh-tieu-de { padding: var(--k2) var(--k3); gap: var(--k2); }
   /* Tên mục trên thanh trên (`0257`) bị cắt còn "Tổng q…" ở 390px vì cụm nút bên
@@ -5212,3 +5255,8 @@ svg.bd-nho { width: 62px; margin: 0; }
 }
 .xem-theo-bang .cong-tac button { font-size: var(--chu-nho); }
 .xem-theo-bang .cong-tac button:focus-visible { outline: 2px solid var(--mau-thuong-hieu); outline-offset: -2px; }
+
+/* `0310` — ô *Xem tất cả* trên màn hình cảm ứng: cả nhãn là vùng chạm (ô tích 18px là quá nhỏ). */
+@media (pointer: coarse) {
+  .xem-tat-ca label { min-height: var(--vung-cham); }
+}

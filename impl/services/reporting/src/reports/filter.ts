@@ -81,6 +81,8 @@ export type Filter = {
   status?: string | undefined;
   han?: string | undefined;
   pendingStep?: string | undefined;
+  /** `'1'` khi người dùng tích *Xem tất cả* (`0310`) — xem `anKetThuc`. */
+  xemTatCa?: string | undefined;
 };
 
 /** Hai giá trị của tiêu chí *Hạn xử lý* (`0060`). */
@@ -187,6 +189,47 @@ export const SO_TIEU_CHI = FILTER_KEYS.filter((k) => !k.endsWith('To')).length;
  * nên nó là một tiêu chí nghiệp vụ chứ không còn là phụ lục kỹ thuật.
  */
 export const KHOA_NGOAI_MUC_92 = ['pendingStep'] as const;
+
+/**
+ * BA TRẠNG THÁI ĐÃ KẾT THÚC mà danh sách hồ sơ ẨN theo mặc định (`0310`, chốt 23/11/2026).
+ *
+ * Khách hàng gọi chúng là trạng thái *"bị động"*: hồ sơ không còn chờ ai và không ai làm gì được với nó
+ * nữa. Danh sách là chỗ người ta tìm VIỆC, nên mặc định chúng không hiện — muốn thấy thì tích *Xem tất
+ * cả* hoặc chọn đích danh trong ô *Trạng thái*.
+ *
+ * `DANG_CO_HIEU_LUC` cũng không chờ ai, nhưng KHÔNG nằm ở đây: CSBH đang hiệu lực là thứ người ta mở
+ * ra xem hằng ngày.
+ *
+ * BẢN CHÉP ở `apps/web/src/lib/xem-tat-ca.ts` (giao diện chọn cột kanban theo cùng luật);
+ * `tests/http/xem-tat-ca.test.ts` đối chiếu hai bản.
+ */
+export const TRANG_THAI_KET_THUC = ['HET_HIEU_LUC', 'QUA_HAN_DUYET', 'DA_XOA'] as const;
+
+/**
+ * Cờ *Xem tất cả* — không phải một TIÊU CHÍ (không thu hẹp gì), mà là cách xem. Đứng riêng khỏi
+ * `FILTER_KEYS` (bản chép muc 9.2) và khỏi `KHOA_NGOAI_MUC_92` (tiêu chí đến từ liên kết), nhưng vẫn đi
+ * qua `cleanFilter` để được LƯU cùng bộ lọc của phiên và đi vào lượt xuất Excel.
+ */
+export const KHOA_XEM_TAT_CA = 'xemTatCa';
+
+/**
+ * Danh sách có ẩn ba trạng thái kết thúc không (`0310`).
+ *
+ * Ẩn, TRỪ KHI người dùng đã nói rõ họ muốn thấy chúng — theo một trong ba cách:
+ *
+ *   1. tích *Xem tất cả*;
+ *   2. ô *Trạng thái* có giá trị — khi ấy nó thắng tuyệt đối: hiện ĐÚNG các trạng thái đã chọn, kể cả
+ *      chọn lẫn trạng thái thường với trạng thái kết thúc;
+ *   3. *Hạn xử lý = Đã quá hạn* — nghĩa của nó LÀ `status = 'QUA_HAN_DUYET'` (xem `build`), và thẻ
+ *      *Quá hạn* trên Tổng quan mở danh sách bằng đúng tiêu chí này. Ẩn ở đây thì thẻ ghi 3 mà bấm vào
+ *      ra danh sách rỗng.
+ *
+ * `pendingStep` KHÔNG cần miễn: `BUOC_DANG_CHO` trả `NULL` cho mọi trạng thái ngoài năm bàn chờ, nên
+ * lọc theo bước chưa bao giờ ra một hồ sơ đã kết thúc — ẩn hay không cho cùng một tập.
+ */
+export function anKetThuc(f: Pick<Filter, 'xemTatCa' | 'status' | 'han'>): boolean {
+  return f.xemTatCa !== '1' && !f.status && f.han !== 'QUA_HAN';
+}
 
 /**
  * Tiêu chí nhận NHIỀU giá trị, nối bằng dấu phẩy (`0077`).
@@ -315,6 +358,13 @@ export function cleanFilter(q: Record<string, unknown>): Filter {
   }
   if (out['han'] && !(HAN_XU_LY as readonly string[]).includes(out['han'])) {
     throw bad('han', `chỉ nhận ${HAN_XU_LY.join(' hoặc ')}`);
+  }
+  // `0310` — cờ *Xem tất cả*. Chỉ nhận `1`; vắng hoặc rỗng là "chưa tích" (bỏ hẳn khỏi bản lưu, như mọi
+  // khoá rỗng khác). `true`/`0` là lỗi chứ không đoán: một cờ hiểu nhầm là danh sách hiện sai tập.
+  const xem = q[KHOA_XEM_TAT_CA];
+  if (typeof xem === 'string' && xem.trim() !== '') {
+    if (xem.trim() !== '1') throw bad(KHOA_XEM_TAT_CA, 'chỉ nhận 1');
+    out[KHOA_XEM_TAT_CA] = '1';
   }
   return out as Filter;
 }
@@ -507,6 +557,21 @@ export function build(f: Filter, pv: PhamVi, policyIdCot = 'policy_id'): Built {
   if (f.han === 'QUA_HAN') cond.push(`status = 'QUA_HAN_DUYET'`);
 
   return { where: cond.join(' AND '), params, dongKhop: dieuKienDong };
+}
+
+/**
+ * `build` CỘNG luật ẩn ba trạng thái kết thúc (`0310`) — cho MỌI đường bày DANH SÁCH hồ sơ: trang danh
+ * sách, số đếm của nó (cả từng cột kanban), bản xem trước và file Excel.
+ *
+ * Một hàm RIÊNG chứ không một cờ trong `build`: báo cáo tổng hợp (`progress`, `returnRate`, `sla`) và
+ * Thống kê cũng đi qua `build`, và chúng phải đếm ĐỦ — một hồ sơ quá hạn biến khỏi tỷ lệ trả lại vì một
+ * cờ mặc định là con số sai không ai báo. Bốn đường danh sách gọi hàm này; ca kiểm canh từng đường.
+ */
+export function buildDanhSach(f: Filter, pv: PhamVi, policyIdCot = 'policy_id'): Built {
+  const b = build(f, pv, policyIdCot);
+  if (!anKetThuc(f)) return b;
+  b.params.push([...TRANG_THAI_KET_THUC]);
+  return { ...b, where: `${b.where} AND NOT (status = ANY($${b.params.length}::text[]))` };
 }
 
 /** Đếm số tiêu chí đang áp — dùng cho phần đầu báo cáo và cho log. */

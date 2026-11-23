@@ -887,14 +887,18 @@ Nút **Xoá** trên màn hình chi tiết khách hàng. **Chỉ Trình dược v
 họ nhìn thấy mọi khách hàng. Quan hệ với khách hàng là việc của người phụ trách họ.
 
 **Điều kiện duy nhất:** khách **không còn CSBH nào đang chờ**. Còn một bản Nháp cũng không được —
-xử lý xong hoặc xoá hồ sơ đó trước. Màn hình liệt kê ra mã từng hồ sơ đang chặn.
+xử lý xong hoặc xoá hồ sơ đó trước. Màn hình liệt kê từng hồ sơ đang chặn kèm **nhãn trạng thái**, và
+**bấm vào mã hồ sơ là mở thẳng trang của hồ sơ ấy** `sửa 23/11` — hộp thoại tự đóng.
+
+Hồ sơ **Quá hạn duyệt không chặn** `sửa 23/11`: nó đã kết thúc, và xoá khách hàng sẽ chuyển nó sang
+*Đã xoá* ngay trong cùng lượt (trước đây nó chặn tới 3 ngày, mà không ai thao tác được gì lên nó).
 
 Hộp thoại hỏi máy chủ trước rồi mới nói hậu quả, vì hậu quả khác nhau:
 
 | Khách hàng | Bấm xong thì sao |
 |---|---|
 | **Chưa có hồ sơ CSBH nào** | Bản ghi bị **xoá hẳn**, không lấy lại được |
-| **Đã có hồ sơ** | Bản ghi **giữ lại để tra cứu**, đánh dấu **Đã xoá**. Mọi CSBH **Đang có hiệu lực** chuyển sang **Hết hiệu lực** |
+| **Đã có hồ sơ** | Bản ghi **giữ lại để tra cứu**, đánh dấu **Đã xoá**. Mọi CSBH **Đang có hiệu lực** chuyển sang **Hết hiệu lực**; hồ sơ **Quá hạn duyệt** chuyển sang **Đã xoá** `sửa 23/11`. Hộp thoại liệt kê trước từng hồ sơ sẽ đổi, mã nào cũng bấm được |
 
 Sau khi xoá: khách **biến khỏi ô chọn lúc lập hồ sơ** và không lập CSBH mới được, nhưng **vẫn nằm
 trong danh sách khách hàng** kèm nhãn *Đã xoá* — hồ sơ cũ của họ phải tra lại được. Việc cho hết
@@ -1419,8 +1423,8 @@ thì mở **Lịch sử** ở cuối trang.
 
 **Xoá hồ sơ** — nút riêng, **chỉ Trình dược viên đang phụ trách hồ sơ**, và chỉ ở **ba trạng thái**:
 **Nháp**, **Yêu cầu chỉnh sửa** (tức là cả ba đường bị trả về — TBP yêu cầu chỉnh sửa, Kế toán không
-tiếp nhận L1, Kế toán không tiếp nhận L2). Phải **gõ lại mã hồ sơ** để xác nhận, vì
-xoá không lùi được.
+tiếp nhận L1, Kế toán không tiếp nhận L2) và **Quá hạn duyệt** `sửa 23/11`. Phải **gõ lại mã hồ sơ**
+để xác nhận, vì xoá không lùi được.
 
 Hai kết cục, hệ thống tự chọn — bạn không phải quyết định:
 
@@ -1428,6 +1432,7 @@ Hai kết cục, hệ thống tự chọn — bạn không phải quyết địn
 |---|---|
 | **Nháp** (chưa gửi duyệt) | Biến mất hẳn, không để lại dòng lịch sử nào |
 | **Yêu cầu chỉnh sửa** | Chuyển sang **Đã xoá** — hồ sơ ở lại, giữ nguyên lịch sử và lý do trả lại, tra cứu được, nhưng không đi tiếp được nữa |
+| **Quá hạn duyệt** `sửa 23/11` | Chuyển sang **Đã xoá** ngay — đúng việc hệ thống sẽ tự làm sau 3 ngày, chỉ là sớm hơn. Lịch sử giữ nguyên; Trưởng bộ phận, Kế toán và người đã xử lý hồ sơ nhận thư báo |
 
 Sự khác nhau nằm ở chỗ **đã có ai khác đọc hồ sơ chưa**. Bản nháp chưa gửi thì chưa ai ngoài bạn
 nhìn thấy, nên giữ lại một dòng "đã xoá" cho mỗi lần lập nhầm chỉ làm rác lịch sử. Hồ sơ bị trả lại
@@ -1445,6 +1450,10 @@ không bao giờ tới.
 > **Nó KHÔNG biến mất khỏi báo cáo.** Tỷ lệ trả lại và từ chối đếm theo **thời điểm hồ sơ bị từ
 > chối**, không theo trạng thái hiện tại — nên xoá ở đây không làm con số của bạn đẹp lên. Lịch sử
 > hồ sơ cũng giữ nguyên, kể cả lý do Trưởng bộ phận đã ghi.
+
+**Xoá hồ sơ quá hạn** `sửa 23/11` là để khỏi đợi: hồ sơ quá hạn không ai duyệt tiếp được nữa, và
+trước đây nó nằm thêm 3 ngày trên màn hình của bạn cho tới lúc hệ thống tự xoá. Nếu hệ thống đã tự
+xoá trước khi bạn bấm thì hồ sơ đã ở *Đã xoá* — nút biến mất, không có gì ghi hai lần.
 
 Ở **mọi trạng thái khác** thì không ai xoá được, kể cả bạn và kể cả Quản trị hệ thống: hồ sơ đã gửi
 đi đang nằm trên bàn người khác, còn **Đã xoá**, **Hết hiệu lực** và **Đang có hiệu lực** thì phải
@@ -1628,7 +1637,7 @@ không ai bấm nhầm nó khi đang định ký.
 | Nút | Chỉ hiện khi |
 |---|---|
 | *Sửa hồ sơ* | Hồ sơ ở *Nháp* hoặc *Yêu cầu chỉnh sửa*, và bạn là TDV phụ trách |
-| *Xoá hồ sơ* | Hồ sơ ở *Nháp* hoặc *Yêu cầu chỉnh sửa*, và bạn là TDV phụ trách |
+| *Xoá hồ sơ* | Hồ sơ ở *Nháp*, *Yêu cầu chỉnh sửa* hoặc *Quá hạn duyệt* (`sửa 23/11`), và bạn là TDV phụ trách |
 | *Tải tệp lên* | Hồ sơ đang nhận được đúng loại tệp ấy — *Hồ sơ* ở bước nháp, *Bản scan* ở bước Sale Admin |
 | *Gỡ* tệp | Hồ sơ ở *Nháp*, *Yêu cầu chỉnh sửa*, *Sale Admin đang xử lý* hoặc *Sale Admin sửa bản cứng* |
 | *Xuất hợp đồng (PDF)* | Kế toán đã tiếp nhận lần 1 |
@@ -1636,7 +1645,8 @@ không ai bấm nhầm nó khi đang định ký.
 Hộp thoại *Tải tệp lên* cũng không hỏi loại tệp khi chỉ có một loại hợp lệ — một ô chọn với đúng một
 lựa chọn dùng được không phải lựa chọn.
 
-Hệ quả với hồ sơ **Quá hạn duyệt**: mở ra thì **không còn nút nào cả**.
+Hệ quả với hồ sơ **Quá hạn duyệt**: mở ra thì **không còn nút nào cả** — trừ *Xoá hồ sơ* với TDV
+phụ trách (`sửa 23/11`).
 
 ### Ai nhận thư khi hồ sơ đổi trạng thái
 
@@ -1688,7 +1698,7 @@ và cho đồng nghiệp hai câu khác nhau, vì với hai người đó là ha
 | *Cần bạn xử lý: Duyệt bản mềm — Trưởng bộ phận đã ký* | Một **mệnh lệnh**: hồ sơ đang chờ **chính bạn**. Liên kết mở thẳng hồ sơ, nơi có nút để bấm |
 | *Trưởng bộ phận đã ký, hồ sơ sang Kế toán duyệt bản mềm* | Một **lời kể**: bạn **không phải làm gì**. Liên kết mở *Lịch sử hồ sơ*, và thân thư nói rõ điều đó |
 | **Dừng xử lý:** *Trưởng bộ phận hoàn duyệt — hồ sơ đã rời bàn bạn* | Bạn **đang làm dở** và việc ấy vừa bị rút đi |
-| **Sắp quá hạn:** *…* | Còn **một ngày**. Lá sau đó (*đã quá hạn duyệt*) chỉ để báo tin: hồ sơ đã chết, không thao tác được nữa |
+| **Sắp quá hạn:** *…* | Còn **một ngày**. Lá sau đó (*đã quá hạn duyệt*) chỉ để báo tin: hồ sơ đã chết, không duyệt tiếp được nữa |
 
 > **Hai nhãn *Cần bạn xử lý* và *Để bạn biết* đã bỏ khỏi tiêu đề** `sửa 10/09`. Cách phân biệt là
 > **cách viết**: việc của bạn gọi thẳng tên việc phải làm, tin thì kể lại chuyện vừa xảy ra. Trong
@@ -1942,11 +1952,12 @@ Hệ thống quét **5 phút một lần**, nên thư đi trong vòng tối đa 
 
 > ### Quá hạn là hết — hồ sơ không cứu được nữa
 >
-> Từ khi hồ sơ chuyển *Quá hạn duyệt*, **không ai thao tác được lên nó nữa**, kể cả đúng người ở
+> Từ khi hồ sơ chuyển *Quá hạn duyệt*, **không ai duyệt tiếp được nữa**, kể cả đúng người ở
 > đúng bước. Mở hồ sơ ra thì **dải nút Thao tác trống rỗng** — không có nút nào để bấm, kể cả nút
-> đính kèm tệp hay nút gỡ tệp. Việc phải làm là **lập một CSBH mới** cho khách hàng đó.
+> đính kèm tệp hay nút gỡ tệp; chỉ **TDV phụ trách** còn nút **Xoá hồ sơ** `sửa 23/11`. Việc phải làm
+> là **lập một CSBH mới** cho khách hàng đó.
 >
-> Ba ngày sau, hệ thống tự chuyển nó sang *Đã xoá*. **Nội dung và lịch sử còn nguyên** — tra lại
+> Ba ngày sau, hệ thống tự chuyển nó sang *Đã xoá* (TDV phụ trách xoá được ngay, khỏi đợi). **Nội dung và lịch sử còn nguyên** — tra lại
 > được mãi mãi bằng bộ lọc trạng thái ở màn hình Hồ sơ — nhưng nó rời khỏi mọi thẻ đếm việc.
 >
 > Vì vậy **24 giờ cuối là cơ hội cuối**, và đó là lý do có thẻ *Sắp quá hạn*.
@@ -2175,6 +2186,24 @@ Cột hiện ra **tuỳ vai trò**:
 mở được nhớ trên máy; nút **Về bộ cột mặc định** trả lại bộ cột theo vai trò. Mỗi cột hiện 20 hồ sơ, bấm **Tải
 thêm** để xem tiếp. Bộ lọc bên dưới áp cho **mọi cột**; lọc theo *Trạng thái* thì chỉ còn các cột được chọn.
 
+### 10b. Ô *Xem tất cả* — hồ sơ đã kết thúc mặc định ẩn `mới 23/11`
+
+Danh sách hồ sơ — cả Kanban lẫn Bảng — mặc định **không hiện** hồ sơ **Hết hiệu lực**, **Quá hạn duyệt** và
+**Đã xoá**: chúng không còn chờ ai, và không ai làm gì được với chúng nữa. Dòng đếm phía trên nói ra phần bị
+ẩn, ví dụ *"23 hồ sơ khớp điều kiện · đang ẩn 9 hồ sơ đã kết thúc"*.
+
+Muốn thấy chúng:
+
+| Cách | Kết quả |
+|---|---|
+| Tích ô **Xem tất cả** (cùng hàng với dòng đếm, chú thích ngay cạnh) | Hiện đủ mọi trạng thái; ở dạng Kanban mọc thêm ba cột ấy |
+| Chọn đích danh trong ô **Trạng thái** của bộ lọc, ví dụ *Đã xoá* | Hiện **đúng** các trạng thái đã chọn. Ô *Xem tất cả* xám đi và nói vì sao |
+| Chọn **Hạn xử lý = Đã quá hạn** | Hiện hồ sơ *Quá hạn duyệt* — thẻ *Quá hạn* trên Tổng quan mở đúng như thế |
+
+Ô *Xem tất cả* được **nhớ cùng bộ lọc** khi bạn chuyển màn hình rồi quay lại, nhưng nó **không phải một
+điều kiện lọc**: nút *Bộ lọc* không đếm nó, và *Xoá bộ lọc* không bỏ nó. **Xuất Excel** xuất đúng những gì
+đang hiện. Trang Tổng quan, Thống kê và các báo cáo tổng hợp **không** ẩn gì.
+
 
 *Hồ sơ CSBH* → **Bộ lọc** — **11 tiêu chí** `sửa 21/08` (`sửa 12/11` thêm *Tỷ lệ chiết khấu*, `sửa 14/11` thêm *Tỉnh/Thành phố*), kết hợp được với nhau. Từ `14/11` các ô xếp thành **bốn hàng**, mỗi hàng một nhóm tiêu chí; từ `sửa 15/11` các hàng **không ghi tên nhóm**, chỉ có đường kẻ mảnh ngăn giữa hai hàng (cột *Nhóm* dưới đây để dễ tra):
 
@@ -2221,7 +2250,7 @@ Trong một ô là *hoặc*, giữa hai ô là *và*. Danh sách gợi ý hiện
 |---|---|
 | — tất cả — | Không lọc theo hạn |
 | **Sắp quá hạn (dưới 24 giờ)** | Còn dưới 24 giờ là tới hạn, và vẫn đang chờ ai đó xử lý |
-| **Đã quá hạn** | Đã quá hạn — không thao tác được nữa, hệ thống xoá sau 3 ngày |
+| **Đã quá hạn** | Đã quá hạn — không duyệt tiếp được nữa, hệ thống xoá sau 3 ngày. Chọn mục này là chọn đích danh hồ sơ *Quá hạn duyệt*, nên chúng hiện ra dù chưa tích *Xem tất cả* |
 
 Đây cũng là chỗ hai thẻ *Sắp quá hạn* và *Quá hạn* trên trang Tổng quan dẫn tới: bấm thẻ rồi mở *Bộ
 lọc* ra là thấy đúng ô này đang được chọn, và đổi sang nửa kia bằng một cú chọn.

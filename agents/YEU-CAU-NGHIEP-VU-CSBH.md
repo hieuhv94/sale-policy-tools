@@ -340,8 +340,8 @@ kể cả bước ký số của Trưởng bộ phận. Phiên bản cũ giữ n
 | `Hết hiệu lực` | Bị thay bởi một CSBH mới của cùng khách hàng | — |
 | `Yêu cầu chỉnh sửa` | Bị trả lại, chờ TDV sửa | — |
 | ~~`Từ chối`~~ | **BỎ HẲN `29/08`** — Trưởng bộ phận không còn nút ấy; họ **trả lại**, rồi TDV tự **xoá**. Xem Phụ lục B, mục *"BỎ HẲN trạng thái Từ chối"* | — |
-| `Quá hạn duyệt` | Quá 14 ngày ở một trạng thái chờ. **Trạng thái kết thúc** `sửa 18/08` — không ai thao tác được nữa, và sau **3 ngày** hệ thống tự chuyển sang `Đã xóa` | — |
-| `Đã xóa` | Người lập bỏ hẳn một hồ sơ bị trả lại — **trạng thái kết thúc** | — |
+| `Quá hạn duyệt` | Quá 14 ngày ở một trạng thái chờ. **Trạng thái kết thúc** `sửa 18/08` — không ai duyệt tiếp được nữa; **TDV phụ trách xoá được ngay** `sửa 23/11`, không thì sau **3 ngày** hệ thống tự chuyển sang `Đã xóa` | — |
+| `Đã xóa` | Người lập bỏ hẳn một hồ sơ bị trả lại hoặc quá hạn (`sửa 23/11`), hệ thống tự xoá hồ sơ quá hạn sau 3 ngày, hoặc khách hàng bị xoá kéo theo hồ sơ quá hạn của họ — **trạng thái kết thúc** | — |
 
 **Quy tắc**
 
@@ -351,9 +351,10 @@ kể cả bước ký số của Trưởng bộ phận. Phiên bản cũ giữ n
 - ~~Hồ sơ ở `Từ chối` **không ai xóa được DÒNG**~~ `bỏ 29/08` — không còn trạng thái ấy. Hai cột
   `rejected_at` / `rejected_by` **VẪN CÒN** trong lược đồ và báo cáo vẫn đếm theo mốc ấy: nhật ký kể
   chuyện đã xảy ra, và hồ sơ bị từ chối trước ngày ấy phải còn tra được.
-- **TDV xóa được hồ sơ ở hai trạng thái** `sửa 29/08`: `Nháp` và `Yêu cầu chỉnh sửa` (gồm cả ba đường
-  bị trả về: TBP yêu cầu chỉnh sửa, Kế toán không tiếp nhận L1, Kế toán không tiếp nhận L2).
-  Hai kết cục, hệ thống chọn theo trạng thái chứ không hỏi người dùng:
+- **TDV xóa được hồ sơ ở BA trạng thái** `sửa 23/11` (trước đó hai, từ `29/08`): `Nháp`, `Yêu cầu chỉnh
+  sửa` (gồm cả ba đường bị trả về: TBP yêu cầu chỉnh sửa, Kế toán không tiếp nhận L1, Kế toán không tiếp
+  nhận L2) và **`Quá hạn duyệt`** `mới 23/11`. Hai kết cục, hệ thống chọn theo trạng thái chứ không hỏi
+  người dùng:
   - `Nháp` → **xóa hẳn, không ghi lịch sử**. Hồ sơ chưa gửi duyệt thì chưa ai ngoài người lập nhìn
     thấy; ghi một dòng "đã xóa" cho mỗi lần lập nhầm là biến nhật ký thành bãi rác và làm người lập
     ngại mở bản nháp.
@@ -361,14 +362,18 @@ kể cả bước ký số của Trưởng bộ phận. Phiên bản cũ giữ n
     đã bị trả lại kèm lý do; xóa sạch dấu vết là làm biến mất phần việc của họ. Người đã trả hồ sơ
     lại nhận thư báo. Từ `29/08` đây là **đường kết thúc duy nhất** cho một hồ sơ Trưởng bộ phận
     không muốn duyệt: họ trả lại, người lập tự bỏ.
+  - `Quá hạn duyệt` `mới 23/11` → chuyển `Đã xóa` **ngay**, không phải đợi 3 ngày cho hệ thống tự xoá;
+    ghi vào lịch sử hồ sơ (giữ cả *bước hồ sơ chết ở đó*), Trưởng bộ phận, Kế toán và người đã tác động
+    nhận thư báo — y như kết cục của đường tự động, chỉ sớm hơn. Hệ thống đã tự xoá rồi thì nút không
+    còn; hai đường không bao giờ ghi hai lần.
   Chỉ **TDV đang phụ trách** hồ sơ xóa được, không phải người đã lập ra nó — hai thứ khác nhau sau
   một lần bàn giao. Vai trò khác không xóa được gì, kể cả Quản trị hệ thống.
 - Hồ sơ ở `Đã xóa` cũng **không ai xóa được** và không hành động nào đi ra được.
   Nó không chặn việc xóa khách hàng và không được bàn giao khi một tài khoản bị vô hiệu hóa.
 - `Quá hạn duyệt` áp dụng chung cho mọi trạng thái chờ. **Là trạng thái KẾT THÚC** `sửa 18/08`:
-  không vai trò nào thao tác được lên hồ sơ nữa, và sau **3 ngày** hệ thống tự chuyển nó sang
-  `Đã xóa` — vẫn giữ nguyên toàn bộ nhật ký, y như mọi đường vào `Đã xóa` khác. Muốn tiếp tục thì
-  lập một CSBH mới cho khách hàng đó.
+  không vai trò nào duyệt tiếp được, và sau **3 ngày** hệ thống tự chuyển nó sang `Đã xóa` — vẫn giữ
+  nguyên toàn bộ nhật ký, y như mọi đường vào `Đã xóa` khác. **Ngoại lệ duy nhất** `sửa 23/11`: TDV
+  phụ trách xoá được hồ sơ ngay (xem trên). Muốn tiếp tục thì lập một CSBH mới cho khách hàng đó.
 
   > **Đảo ngược quyết định cũ.** Bản trước chốt rằng bản ghi lưu kèm **bước đang chờ** để "khi người
   > phụ trách xử lý muộn thì hồ sơ đi tiếp đúng nhánh cũ" — tiêu chí `NTF-11`. Từ 18/08 không còn
@@ -529,6 +534,17 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 >
 > Bỏ khái niệm “Tên mã khách”. Muốn tìm khách hàng thì lọc theo Tên khách hàng, Địa chỉ đăng ký
 > hoặc Mã số thuế.
+
+**Xoá khách hàng** `sửa 23/11` — chỉ **TDV phụ trách**; hệ thống tự chọn kết cục:
+
+- Còn hồ sơ **đang dở** (Nháp, Yêu cầu chỉnh sửa, hoặc đang chờ ở một bàn duyệt) → **chặn**. Hộp xác nhận
+  liệt kê từng hồ sơ kèm **nhãn trạng thái**, và **mỗi mã hồ sơ bấm được** để mở thẳng trang của hồ sơ ấy
+  `mới 23/11`.
+- **Chưa từng có hồ sơ nào** → xoá hẳn bản ghi (trường hợp lập nhầm).
+- **Đã có hồ sơ** → giữ bản ghi với trạng thái *Đã xoá*; CSBH *Đang có hiệu lực* chuyển *Hết hiệu lực*, và
+  hồ sơ **Quá hạn duyệt chuyển *Đã xóa* ngay** trong cùng lượt `mới 23/11` — trước đó hồ sơ quá hạn bị đếm
+  là *đang dở* nên chặn việc xoá khách tới 3 ngày, mà không ai thao tác được gì lên nó. Hộp xác nhận nói
+  trước số hồ sơ sẽ hết hiệu lực và số hồ sơ quá hạn sẽ chuyển *Đã xóa*, mã nào cũng bấm được.
 
 **Loại khách hàng sửa được** `sửa 15/08`. Trước đây khoá lại vì nó quyết định ngưỡng chiết khấu — lý
 do ấy không đủ: khách hàng có đổi hạng thật, và cách duy nhất còn lại là lập một khách hàng mới với
@@ -1157,7 +1173,9 @@ phải một cách in khác của hồ sơ.
 - Quá hạn thì hồ sơ chuyển `Quá hạn duyệt` — **trạng thái kết thúc** — và có email báo cho người phụ
   trách bước ấy, TDV lập hồ sơ, cùng mọi người đã tác động lên hồ sơ.
 - Sau **3 ngày** ở `Quá hạn duyệt`, hệ thống **tự chuyển sang `Đã xóa`** và báo cho TDV lập hồ sơ
-  cùng người phụ trách bước hồ sơ chết ở đó `sửa 18/08`.
+  cùng người phụ trách bước hồ sơ chết ở đó `sửa 18/08` — trừ khi TDV phụ trách đã xoá sớm hơn
+  `sửa 23/11`. Thư *đã quá hạn* nói *"không duyệt tiếp được nữa"* (trước là *"không thao tác được
+  nữa"*).
 - **Trang tổng quan có thẻ *Sắp quá hạn*** cho mọi vai trò nhìn thấy hồ sơ `sửa 18/08`: hồ sơ còn
   dưới 24 giờ là tới hạn, ở **bất kỳ bước nào** trong phạm vi người đang xem — không riêng bước của
   chính họ. Người đang giữ hồ sơ chính là người đã không xử lý suốt 13 ngày qua.
@@ -1233,6 +1251,23 @@ gõ để tìm, bấm để chọn, mỗi thứ đã chọn thành một thẻ b
 > quan đếm — nên bấm một dòng ở đó ra đúng con số vừa bấm.
 >
 > **Hạn xử lý** đi ngược chiều: từ một tham số kỹ thuật (`0060`) thành một tiêu chí chính thức.
+
+**Ô *Xem tất cả* — mặc định ẨN ba trạng thái đã kết thúc** `mới 23/11` (mockup duyệt 23/11). Danh sách hồ
+sơ (cả dạng Bảng lẫn Kanban) mặc định **không hiện** hồ sơ *Hết hiệu lực*, *Quá hạn duyệt* và *Đã xoá* —
+chúng không còn chờ ai và không ai làm gì được với chúng nữa. Ô tích **Xem tất cả** đứng cùng hàng với dòng
+đếm, chú thích ngay cạnh; khi chưa tích, dòng đếm nói thêm *"· đang ẩn N hồ sơ đã kết thúc"*.
+
+- **Tích ô** → hiện đủ mọi trạng thái; ở dạng Kanban mọc thêm ba cột ấy.
+- **Ô *Trạng thái* của bộ lọc có giá trị** → nó **thắng**: hiện **đúng** các trạng thái đã chọn, kể cả chọn
+  lẫn trạng thái thường với trạng thái kết thúc. Ô *Xem tất cả* khi ấy xám và nói vì sao.
+- **Hạn xử lý = Đã quá hạn** cũng là chọn đích danh (*Quá hạn duyệt*) — thẻ *Quá hạn* trên Tổng quan mở
+  danh sách bằng đúng tiêu chí này, nên con số trên thẻ và số dòng mở ra vẫn khớp. Thẻ theo **bước** không
+  bị ảnh hưởng: chúng chưa bao giờ đếm hồ sơ đã kết thúc.
+- Lựa chọn được **giữ cùng bộ lọc trong phiên**, nhưng **không phải một điều kiện lọc**: nút *Bộ lọc* không
+  đếm nó, *Xoá bộ lọc* không bỏ nó.
+- **Xuất Excel theo đúng những gì đang hiện** — chưa tích thì file cũng không có ba trạng thái ấy.
+- Chỉ áp cho **danh sách hồ sơ**: Tổng quan, Thống kê và các báo cáo tổng hợp (tiến độ, tỷ lệ trả lại,
+  SLA) vẫn đếm đủ.
 
 **Xuất Excel hai bước: CHỌN CỘT rồi XEM TRƯỚC toàn màn hình** `sửa 16/11` (thay bản xem trước 50 dòng của 12/11): bước 1 là hộp chọn cột — hai nhóm *Thông tin hồ sơ*/*Dòng sản phẩm*, **Mã hồ sơ và Tên sản phẩm luôn có**, nhớ lần chọn trước trên trình duyệt, và ô tích *Thêm mọi sản phẩm trong CSBH* (**mặc định chỉ các dòng sản phẩm khớp tiêu chí về sản phẩm**; tích ô thì file có mọi dòng của hồ sơ khớp). Bước 2 phủ kín màn hình, bày **mọi dòng** của file với đúng các cột đã chọn; cuộn ngang thì cả bảng trôi, không cột nào khoá. **File chỉ có các cột đã chọn**, thứ tự cột cố định (cột bỏ đi thì các cột sau dồn lại — khách hàng chấp nhận công thức theo vị trí cột có thể lệch). File tải về đúng như đã xem. **Quá trần 20.000 dòng thì CẮT, không chặn**: màn hình nói tổng thật, bản xem trước và file cùng gồm 20.000 dòng đầu (khách hàng chọn GIỮ trần khi được hỏi). Đóng màn hình trong lúc dựng file là bỏ lượt tải. Áp dụng cho cả năm vai trò có trang Hồ sơ CSBH.
 
@@ -4062,3 +4097,14 @@ ngoặc cạnh tên cột, không chú thích thêm · bản in, Excel, công th
 **Mọi giá trị số thập phân làm tròn đến hai chữ số sau dấu phẩy — bắt buộc toàn hệ thống** (22/11) — phần
 trăm, tỷ lệ, số ngày trung bình, dung lượng…, khi lưu, khi tính tiếp, khi hiển thị, xuất file, gửi thư · trừ
 toạ độ vẽ và bề rộng cột trong file Word (không phải giá trị) · tiền vẫn là số nguyên đồng (§7).
+
+**Xoá hồ sơ quá hạn ngay · ô *Xem tất cả* · xoá khách hàng khi có hồ sơ quá hạn** (23/11) — TDV phụ trách
+**xoá được hồ sơ *Quá hạn duyệt*** ngay (nút *Xoá hồ sơ* hiện), chuyển *Đã xóa* như thường, khỏi đợi 3 ngày ·
+danh sách hồ sơ thêm ô **Xem tất cả** có chú thích bên cạnh: mặc định **ẩn** *Hết hiệu lực*, *Quá hạn duyệt*,
+*Đã xoá* — ở cả danh sách lẫn kết quả bộ lọc — trừ khi ô *Trạng thái* chọn **đích danh** các trạng thái ấy
+(chọn đích danh thì hiện đúng các trạng thái đã chọn) · chấp nhận đề xuất: *Hạn xử lý = Đã quá hạn* cũng là
+chọn đích danh; lựa chọn nhớ cùng bộ lọc của phiên, không tính là điều kiện, *Xoá bộ lọc* giữ nó; Xuất Excel
+theo đúng những gì đang hiện; dòng đếm nói thêm *"đang ẩn N hồ sơ đã kết thúc"* · khi xoá khách hàng, **Quá
+hạn duyệt là trạng thái kết thúc**: không chặn, và hồ sơ quá hạn **tự chuyển *Đã xóa*** cùng lượt · hộp *Xoá
+khách hàng* hiện nhãn trạng thái thay mã máy, và **mỗi hồ sơ bấm được để mở trang hồ sơ** · câu báo lỗi xoá
+hồ sơ sai trạng thái thôi nhắc *"Từ chối"* (bỏ từ 29/08).

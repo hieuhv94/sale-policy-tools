@@ -23288,3 +23288,69 @@ Demo bật suốt lượt: chạy bằng ảnh rời `csbh-test` `--network none
 `make test` đầy đủ không chạy (không đụng máy chủ; `domain-policy` chỉ thêm hai hàm thuần, `tsc -b` toàn repo xanh).
 
 **1593/1593 xanh** (`tests/web` + `packages` + `tieu-de-cot` + `tai-lieu`).
+
+## P358 — `0310`: xoá hồ sơ Quá hạn duyệt ngay · ô *Xem tất cả* ẩn hồ sơ đã kết thúc · Quá hạn duyệt là trạng thái kết thúc khi xoá khách hàng
+
+(`P357`/`0309` để dành cho lượt làm tròn hai chữ số đã chốt 22/11.) Mockup duyệt 23/11:
+https://claude.ai/artifact/XpjuXpKUKGLaDnngE7V7m5. Khách hàng đồng ý cả bốn đề xuất kèm theo, và thêm một yêu cầu:
+mã hồ sơ trong hộp *Xoá khách hàng* bấm được.
+
+**Xoá hồ sơ quá hạn.** `XOA_DUOC` thêm `QUA_HAN_DUYET` — đúng lần thứ hai hai câu *"sửa được"* và *"xoá được"*
+trả lời khác nhau (lời cảnh báo `0155` để lại ở hằng ấy). Kết cục là đường tự động của `sla-worker` làm sớm: `DA_XOA`,
+**giữ `pending_step`** như `discardOne` (hai đường tới cùng kết cục phải để lại cùng dữ liệu), nhật ký `DELETE`, sự
+kiện `policy.discarded`. Hồ sơ quá hạn có **người ghi thứ hai** (`sla-worker`), nên lượt `UPDATE` của `remove` giờ chốt
+`AND status = $2` và trả `409 CONCURRENT_UPDATE` (mã có sẵn của máy trạng thái) khi hồ sơ đổi giữa chừng — thiếu chốt
+là ghi `DA_XOA → DA_XOA`, thêm một dòng nhật ký và một lá thư cho chuyện đã xảy ra. Câu `ONLY_EDITABLE_DELETABLE` đi
+thẳng ra màn hình và còn nói *"…hoặc Từ chối; hồ sơ đang ở CHO_TBP_DUYET"* — sửa thành ba trạng thái, không mã máy.
+Tiêu đề thư `SLA_OVERDUE` và câu `POLICY_OVERDUE` thôi nói *"không thao tác được nữa"* (sai với TDV từ lượt này).
+
+**Ô *Xem tất cả*.** Luật ẩn ở MÁY CHỦ, một chỗ: `anKetThuc` + `buildDanhSach` (`reporting/filter.ts`). Một hàm RIÊNG
+chứ không cờ trong `build`: `progress`/`returnRate`/`sla`/Thống kê cũng đi qua `build` và phải đếm đủ — có ca quét
+`reports.service.ts` ghim hàm nào gọi builder nào. Bốn đường danh sách (`list`, `count`, `all`, `demDong`,
+`demHoSoTrongTran`) đi qua nó, nên bản xem trước và file Excel tự theo. Miễn ẩn khi: tích ô · ô *Trạng thái* có giá trị
+(thắng tuyệt đối) · `han=QUA_HAN` (nghĩa của nó LÀ `status = 'QUA_HAN_DUYET'`, và thẻ *Quá hạn* trên Tổng quan mở bằng
+nó). `pendingStep` không cần miễn — `BUOC_DANG_CHO` trả `NULL` ngoài năm bàn chờ, nên chú thích ở `tong-quan.ts` nói
+*"thẻ bước đếm cả hồ sơ quá hạn"* đã sai từ `0047`. Cờ `xemTatCa` đi qua `cleanFilter` (chỉ nhận `1`) để được lưu cùng
+bộ lọc phiên và vào lượt xuất, nhưng đứng ngoài `FILTER_KEYS` (bản chép muc 9.2).
+
+**Kanban là chỗ máy chủ không ẩn hộ được**: mỗi cột hỏi `count?status=<cột>` — một trạng thái ĐÍCH DANH — nên giao
+diện phải tự không dựng ba cột. Luật vì thế có **bản chép** ở `apps/web/src/lib/xem-tat-ca.ts`;
+`tests/http/xem-tat-ca.test.ts` đối chiếu hai bản trên một bảng ca. Nút *Bộ lọc* không đếm cờ, *Xoá bộ lọc* giữ nó.
+Dòng đếm nói *"đang ẩn N hồ sơ đã kết thúc"* bằng một lượt đếm thêm với `xemTatCa=1` (chỉ khi đang ẩn).
+
+**Xoá khách hàng.** `KET_THUC` thêm `QUA_HAN_DUYET` (cùng lớp ngõ cụt `DA_XOA` đã bịt ở `0035`), và lượt ngừng hợp tác
+chuyển hồ sơ quá hạn sang `DA_XOA` **trong cùng transaction**, hành động riêng `CUSTOMER_RETIRED_DISCARD` (mượn
+`CUSTOMER_RETIRED` thì tiêu đề thư nói *"CSBH hết hiệu lực"* về một hồ sơ chưa từng có hiệu lực). Sự kiện **luôn** phát,
+kể cả không còn ai nhận thư — `reporting` đồng bộ lại theo nó. Hộp xác nhận: nhãn trạng thái thay mã máy (từng in
+`CSBH-… (CHO_TBP_DUYET)`), mỗi mã là `Lien` mở `/ho-so/:id` — xem trước giờ trả `id` của mọi hồ sơ và nhóm `quaHan`.
+
+**Lỗ cũ tìm ra nhờ ca phủ đủ**: bảng *"mọi trạng thái còn lại đều 403"* của `policy.test.ts` **thiếu
+`SA_SUA_BAN_CUNG`** từ `0225`; danh sách chặn ở `customer.test.ts` cũng thiếu nó. Thêm cả hai, kèm ca đòi bảng phủ đủ
+`STATUSES`.
+
+**Hai ca kiểm của chính tôi sai, lượt phá/chạy tìm ra:**
+- Ca 409 bản đầu chen khe hở bằng trigger `BEFORE UPDATE` trả `NULL` — **xanh cả khi gỡ chốt**, vì chính trigger làm
+  lượt ghi bỏ qua dòng. Viết lại: thay lời gọi `clients.customer` (chạy đúng giữa lượt đọc và lượt ghi) bằng một hàm
+  chuyển hồ sơ sang `DA_XOA` → phá: `204` thay `409`.
+- Khối `0310` chèn vào `sla.test.ts` đóng sớm khối `0047`, cuốn ca *"báo cho người lập…"* sang khối mới (vẫn xanh,
+  chỉ sai chỗ) — lộ ra trong danh sách ca của lượt phá.
+- Ca trang danh sách treo 100% CPU: thiếu `BaoLoiProvider` thì `useBaoLoi()` trả `bao` MỚI mỗi lượt vẽ, hiệu ứng nạp
+  danh mục `[bao]` chạy lại không dứt (đo: >2.000 lượt vẽ). Ứng dụng luôn có provider ở gốc; ca kiểm giờ cũng có.
+
+**Phá lại 12 lượt, 12 đỏ đúng tầng**: `XOA_DUOC` cũ (7 ca policy+sla; ca 403 xanh có lý do) · bỏ chốt trạng thái
+(ca 409) · `KET_THUC` cũ (4 ca) · bỏ vòng chuyển `DA_XOA` (2 ca; hai ca không đi qua vòng ấy xanh có lý do) · `count`
+dùng `build` (2 ca HTTP + ca quét) · `progress` dùng `buildDanhSach` (ca tổng hợp + ca quét) · bỏ miễn `han` (ca HTTP +
+2 ca đối chiếu) · mã không bấm được (2) · kanban dựng ba cột (1) · nút Bộ lọc đếm cờ (1) · Xoá bộ lọc bỏ cờ (1) · hộp
+xoá thiếu nhánh quá hạn (1) · bản chép giao diện lệch (xanh ở tệp giao diện — đúng; đỏ 2 ca ở ca đối chiếu).
+
+**QA trên demo thật** (`make demo-mau`, Chrome không giao diện + CDP, 1440/768/390): tdv01 *"54 hồ sơ khớp · đang ẩn
+50"*, tích thì 104; kanban mặc định không ba cột; `?status=DA_XOA` → ô xám, 5 hồ sơ; không khổ nào cuộn ngang. Hộp xoá
+hồ sơ quá hạn bản đầu ra HAI khối `.giai-thich` chồng nhau — gộp làm một. Chạy thật qua gateway: xoá `000090` (quá hạn)
+→ `DA_XOA`, giữ `B4_TBP_DUYET`, read-model `DA_XOA`, thư *"Trình dược viên đã xoá hồ sơ"* tới TBP + KT; xoá `KH-0013`
+→ `{expired:1, discarded:1}`, `000092` → `DA_XOA` (`CUSTOMER_RETIRED_DISCARD`, giữ `B8_SA_XU_LY`), `000071` →
+`HET_HIEU_LUC`, khách `NGUNG_HOP_TAC`, thư *"Hồ sơ quá hạn đã xoá — khách hàng ngừng hợp tác"*. Bấm mã trong hộp → đúng
+trang hồ sơ, hộp đóng.
+
+`make test` đầy đủ chạy hai lượt (sau sửa mã, và sau lượt QA): **4160/4160 xanh** ở cả hai.
+
+**4160/4160 xanh.**

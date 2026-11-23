@@ -10,7 +10,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { contains, type AuthUser } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { ScopeClient } from '../infra/scope.client.js';
-import { build, BUOC_DANG_CHO, SAP_QUA_HAN, type Filter, type PhamVi } from './filter.js';
+import { build, buildDanhSach, BUOC_DANG_CHO, SAP_QUA_HAN, type Filter, type PhamVi } from './filter.js';
 
 /**
  * Khoá thẻ trên trang tổng quan — bốn bước chờ, riêng B8 tách làm hai (`0045`).
@@ -129,7 +129,7 @@ export class ReportsService {
       });
     }
     const pv = await this.scope.phamViCua(me);
-    const { where, params } = build(filter, pv);
+    const { where, params } = buildDanhSach(filter, pv);
 
     let cursorSql = '';
     if (opts.cursor) {
@@ -238,7 +238,7 @@ export class ReportsService {
   /** Tổng số hồ sơ khớp bộ lọc — hỏi riêng vì màn hình chỉ cần nó khi cần. */
   async count(me: AuthUser, filter: Filter): Promise<number> {
     const pv = await this.scope.phamViCua(me);
-    const { where, params } = build(filter, pv);
+    const { where, params } = buildDanhSach(filter, pv);
     const r = await this.db.one<{ n: string }>(
       `SELECT count(*)::text AS n FROM rpt.policy_row WHERE ${where}`,
       params,
@@ -259,7 +259,7 @@ export class ReportsService {
     cap: number,
     opts: { chiDongKhop?: boolean } = {},
   ): Promise<Record<string, unknown>[]> {
-    const { where, params, dongKhop } = build(filter, pv, 'r.policy_id');
+    const { where, params, dongKhop } = buildDanhSach(filter, pv, 'r.policy_id');
     const dong = opts.chiDongKhop ? dongKhop('l') : '';
     params.push(cap);
     /*
@@ -291,7 +291,7 @@ export class ReportsService {
 
   /** Số DÒNG sản phẩm một lượt xuất sẽ có — cùng câu lệnh với `all()`, chỉ đếm. */
   async demDong(pv: PhamVi, filter: Filter, chiDongKhop: boolean): Promise<number> {
-    const { where, params, dongKhop } = build(filter, pv, 'r.policy_id');
+    const { where, params, dongKhop } = buildDanhSach(filter, pv, 'r.policy_id');
     const dong = chiDongKhop ? dongKhop('l') : '';
     const r = await this.db.one<{ n: string }>(
       `SELECT count(*)::text AS n
@@ -347,7 +347,7 @@ export class ReportsService {
 
   /** Số hồ sơ có mặt trong `tran` dòng ĐẦU của lượt xuất — cùng câu lệnh, cùng thứ tự với `all()`. */
   async demHoSoTrongTran(pv: PhamVi, filter: Filter, chiDongKhop: boolean, tran: number): Promise<number> {
-    const { where, params, dongKhop } = build(filter, pv, 'r.policy_id');
+    const { where, params, dongKhop } = buildDanhSach(filter, pv, 'r.policy_id');
     const dong = chiDongKhop ? dongKhop('l') : '';
     params.push(tran);
     const r = await this.db.one<{ n: string }>(

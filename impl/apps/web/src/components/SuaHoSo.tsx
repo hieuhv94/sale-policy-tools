@@ -641,6 +641,19 @@ export function XoaHoSo({
           <strong>không lùi được</strong>. Lịch sử của riêng hồ sơ cũng mất theo — chưa ai ngoài bạn
           nhìn thấy nó.
         </p>
+      ) : trangThai === 'QUA_HAN_DUYET' ? (
+        /*
+         * `0310` — hồ sơ quá hạn: xoá tay là làm SỚM việc `sla-worker` sẽ làm sau ba ngày. Câu nói đúng
+         * điều ấy; nó không nhắc *"trả lại"* hay *"tỷ lệ trả lại"* như nhánh dưới, vì hồ sơ này chưa
+         * từng bị ai trả về.
+         */
+        // MỘT khối như hai nhánh kia — hai khối `.giai-thich` chồng nhau đọc ra hai cảnh báo (QA ảnh thật).
+        <p className="giai-thich">
+          Hồ sơ này đã <strong>quá hạn duyệt</strong>. Xoá ngay thì hồ sơ chuyển sang{' '}
+          <strong>Đã xoá</strong> luôn, không phải đợi tới lúc hệ thống tự xoá sau 3 ngày. Lịch sử của
+          hồ sơ giữ nguyên và vẫn tra cứu được, nhưng thao tác này <strong>không lùi được</strong>.
+          Người đã xử lý hồ sơ trước đó sẽ nhận thư báo.
+        </p>
       ) : (
         <p className="giai-thich">
           Hồ sơ này <strong>đã từng vào luồng duyệt</strong> nên nó ở lại với nhãn{' '}

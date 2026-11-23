@@ -114,6 +114,14 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
 
+**XONG — XOÁ HỒ SƠ QUÁ HẠN · Ô *XEM TẤT CẢ*** (P358, `0310`; `P357`/`0309` để dành cho lượt làm tròn): TDV phụ trách
+xoá được hồ sơ *Quá hạn duyệt* ngay (`XOA_DUOC`; lượt ghi chốt `AND status = $2` vì `sla-worker` là người ghi thứ hai →
+`409 CONCURRENT_UPDATE`). Danh sách hồ sơ mặc định **ẩn** Hết hiệu lực · Quá hạn duyệt · Đã xoá — luật ở MÁY CHỦ
+(`anKetThuc` + `buildDanhSach` ở `reporting/filter.ts`, CHỈ cho đường danh sách/đếm/xuất; báo cáo tổng hợp vẫn `build`),
+bản chép cho kanban ở `apps/web/src/lib/xem-tat-ca.ts` có ca đối chiếu. Xoá khách hàng: Quá hạn duyệt là kết thúc, chuyển
+`DA_XOA` cùng lượt (`CUSTOMER_RETIRED_DISCARD`); mã hồ sơ trong hộp xác nhận bấm được. Mockup
+https://claude.ai/artifact/XpjuXpKUKGLaDnngE7V7m5.
+
 **XONG — NHẬP THEO PHẦN TRĂM GIÁ BÁN CÔNG TY** (P356, `0308`, CHỈ FRONTEND): ô Giá bán buôn và từng CPBH có công tắc
 **đ | %** (`components/ONhapGia.tsx`); *85%* = BẰNG 85% giá Công ty; **chỉ lưu SỐ TIỀN** — giá Công ty đổi thì tiền đứng
 yên, % tính lại; quy đổi ở `domain-policy/phan-tram.ts` (cùng phép làm tròn Tỷ lệ CK). Bảng sản phẩm có *Xem theo: Số

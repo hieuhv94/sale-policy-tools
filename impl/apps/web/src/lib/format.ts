@@ -225,6 +225,8 @@ export const NHAN_HANH_DONG: Record<string, string> = {
   SLA_DISCARDED: 'Hệ thống xoá hồ sơ quá hạn quá 3 ngày',
   HANDOVER: 'Bàn giao do tài khoản bị vô hiệu hoá',
   CUSTOMER_RETIRED: 'Khách hàng bị xoá',
+  // `0310` — hồ sơ quá hạn chuyển Đã xoá vì khách hàng bị xoá.
+  CUSTOMER_RETIRED_DISCARD: 'Khách hàng bị xoá — hồ sơ quá hạn chuyển Đã xoá',
   DELETE: 'Người lập xoá hồ sơ',
   /*
    * Hai dòng TẢI BẢN CỨNG (`0052`, N-01, thu hẹp ở `0059`).

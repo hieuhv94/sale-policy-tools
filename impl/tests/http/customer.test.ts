@@ -727,8 +727,9 @@ describe('`0034` CUST-16 ngừng hợp tác — một nút thay cho hai', () => 
     'CHO_TBP_DUYET',
     'CHO_KT_L1',
     'SA_DANG_XU_LY',
+    'SA_SUA_BAN_CUNG',
     'CHO_KT_L2',
-    'QUA_HAN_DUYET',
+    // `QUA_HAN_DUYET` RỜI danh sách chặn ở `0310` — xem khối hồ sơ quá hạn bên dưới.
   ]) {
     it(`còn hồ sơ ở ${st} thì CHẶN, và khách vẫn nguyên trạng`, async () => {
       // Kể cả `NHAP`: bản nháp chưa chờ ai duyệt, nhưng nó vẫn là việc đang dở
@@ -807,6 +808,93 @@ describe('`0034` CUST-16 ngừng hợp tác — một nút thay cho hai', () => 
       expect(await trangThaiHoSo(code)).toBe(st);
     });
   }
+
+  // --- `0310` hồ sơ QUÁ HẠN DUYỆT: không chặn, chuyển Đã xoá cùng lượt -------------------
+
+  const nhatKy = (code: string) =>
+    withAdminDb(async (x) => {
+      const r = await x.query<{ action: string; reason: string | null; from_status: string; to_status: string }>(
+        `SELECT e.action, e.reason, e.from_status::text, e.to_status::text
+           FROM pol.policy_event e JOIN pol.policy p ON p.id = e.policy_id
+          WHERE p.code = $1 ORDER BY e.seq`,
+        [code],
+      );
+      return r.rows;
+    });
+
+  it('`0310` chỉ có hồ sơ QUÁ HẠN: KHÔNG chặn — khách giữ lại, hồ sơ sang Đã xoá NGAY, có vết và có sự kiện', async () => {
+    const c = await post('/customers', base());
+    const code = await themHoSo(c.body.id as string, 'QUA_HAN_DUYET');
+
+    const r = await del(`/customers/${c.body.id}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    // Còn hồ sơ (dù vừa xoá) thì giữ dòng khách — hồ sơ trỏ vào nó bằng khoá ngoại.
+    expect(r.body.deleted).toBe(false);
+    expect(r.body.expired).toBe(0);
+    expect(r.body.discarded).toBe(1);
+    expect(await trangThaiKhach(c.body.id as string)).toBe('NGUNG_HOP_TAC');
+    expect(await trangThaiHoSo(code)).toBe('DA_XOA');
+
+    const dong = (await nhatKy(code)).find((x) => x.action === 'CUSTOMER_RETIRED_DISCARD');
+    expect(dong).toMatchObject({ from_status: 'QUA_HAN_DUYET', to_status: 'DA_XOA', reason: 'Khách hàng ngừng hợp tác' });
+
+    // Sự kiện là thứ `reporting` đồng bộ lại theo — thiếu là danh sách hồ sơ ghi *Quá hạn duyệt* mãi.
+    const ev = await withAdminDb(async (x) =>
+      (
+        await x.query<{ routing_key: string; payload: Record<string, unknown> }>(
+          `SELECT o.routing_key, o.payload FROM pol.outbox o JOIN pol.policy p ON p.id::text = o.payload->>'policyId'
+            WHERE p.code = $1`,
+          [code],
+        )
+      ).rows,
+    );
+    expect(ev.map((e) => e.routing_key)).toEqual(['policy.discarded']);
+    expect(ev[0]!.payload).toMatchObject({ action: 'CUSTOMER_RETIRED_DISCARD', toStatus: 'DA_XOA' });
+  });
+
+  it('`0310` quá hạn + đang hiệu lực: cả hai cùng xử lý trong MỘT lượt', async () => {
+    const c = await post('/customers', base());
+    const quaHan = await themHoSo(c.body.id as string, 'QUA_HAN_DUYET');
+    const hieuLuc = await themHoSo(c.body.id as string, 'DANG_CO_HIEU_LUC');
+    const r = await del(`/customers/${c.body.id}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ expired: 1, discarded: 1, deleted: false });
+    expect(await trangThaiHoSo(quaHan)).toBe('DA_XOA');
+    expect(await trangThaiHoSo(hieuLuc)).toBe('HET_HIEU_LUC');
+  });
+
+  it('`0310` quá hạn + một hồ sơ còn dở: VẪN chặn, và hồ sơ quá hạn KHÔNG bị xoá dở chừng', async () => {
+    const c = await post('/customers', base());
+    const quaHan = await themHoSo(c.body.id as string, 'QUA_HAN_DUYET');
+    const nhap = await themHoSo(c.body.id as string, 'NHAP');
+    const r = await del(`/customers/${c.body.id}`);
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('CUSTOMER_HAS_PENDING_POLICY');
+    const chan = (r.body.policies as { code: string }[]).map((x) => x.code);
+    expect(chan).toEqual([nhap]);
+    expect(await trangThaiHoSo(quaHan)).toBe('QUA_HAN_DUYET');
+    expect(await trangThaiKhach(c.body.id as string)).toBe('DANG_HOP_TAC');
+  });
+
+  it('`0310` xem trước liệt kê hồ sơ quá hạn RIÊNG, và MỌI hồ sơ đi kèm id để giao diện mở được', async () => {
+    const c = await post('/customers', base());
+    const quaHan = await themHoSo(c.body.id as string, 'QUA_HAN_DUYET');
+    const hieuLuc = await themHoSo(c.body.id as string, 'DANG_CO_HIEU_LUC');
+    const r = await get(`/customers/${c.body.id}/ngung-hop-tac`);
+    expect(r.status).toBe(200);
+    expect(r.body.dangCho).toEqual([]);
+    expect(r.body.quaHan).toEqual([expect.objectContaining({ code: quaHan, status: 'QUA_HAN_DUYET' })]);
+    expect(r.body.dangHieuLuc).toEqual([expect.objectContaining({ code: hieuLuc })]);
+    for (const x of [...r.body.quaHan, ...r.body.dangHieuLuc] as { id: string }[]) {
+      expect(x.id).toMatch(/^[0-9a-f-]{36}$/);
+    }
+
+    const c2 = await post('/customers', base());
+    const nhap = await themHoSo(c2.body.id as string, 'NHAP');
+    const r2 = await get(`/customers/${c2.body.id}/ngung-hop-tac`);
+    expect(r2.body.dangCho).toEqual([expect.objectContaining({ code: nhap, status: 'NHAP' })]);
+    expect(r2.body.dangCho[0].id).toMatch(/^[0-9a-f-]{36}$/);
+  });
 
   it('ghi vết vào nhật ký CỦA CHÍNH HỒ SƠ', async () => {
     const c = await post('/customers', base());

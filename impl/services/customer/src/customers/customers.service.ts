@@ -606,8 +606,11 @@ export class CustomersService {
       code: cur.code,
       name: cur.name,
       status: cur.status,
+      // `id` của từng hồ sơ đi kèm (`0310`): hộp xác nhận bày mã thành LIÊN KẾT mở thẳng hồ sơ ấy.
       dangCho: hs.dangCho,
       dangHieuLuc: hs.dangHieuLuc,
+      // `0310` — hồ sơ Quá hạn duyệt không còn chặn; chúng chuyển Đã xoá cùng lượt.
+      quaHan: hs.quaHan ?? [],
       // Chưa hồ sơ nào thì dòng bị XOÁ HẲN, không phải chuyển trạng thái. Người
       // dùng cần biết điều đó trước khi bấm — hai kết cục không lùi được như nhau.
       seXoaHan: hs.tong === 0,
@@ -708,7 +711,7 @@ export class CustomersService {
         })),
       ]);
     });
-    return { ok: true, deleted: false, expired: kq.expired.length };
+    return { ok: true, deleted: false, expired: kq.expired.length, discarded: (kq.discarded ?? []).length };
   }
 
   /**

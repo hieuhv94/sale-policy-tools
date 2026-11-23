@@ -72,6 +72,7 @@
     "./lich-su-csbh": "./src/components/LichSuCsbh.tsx",
     "./nut-xuat-excel": "./src/components/NutXuatExcel.tsx",
     "./xuat-excel": "./src/lib/xuat-excel.ts",
+    "./xem-tat-ca": "./src/lib/xem-tat-ca.ts",
     "./hop-viec": "./src/components/khoi/HopViec.tsx",
     "./ho-so-ui": "./src/pages/DanhSachHoSo.tsx",
     "./chi-tiet-ho-so": "./src/pages/ChiTietHoSo.tsx",

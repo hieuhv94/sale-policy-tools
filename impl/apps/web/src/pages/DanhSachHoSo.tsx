@@ -32,7 +32,14 @@ import { can } from '../lib/can.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
 import { la404 } from '../lib/loi.js';
 import { KanbanHoSo } from '../components/KanbanHoSo.js';
-import { laVaiTroKanban } from '../lib/kanban.js';
+import { laVaiTroKanban, LUONG } from '../lib/kanban.js';
+import {
+  anKetThuc,
+  boLocQuyetDinh,
+  chuThichXemTatCa,
+  KHOA_XEM_TAT_CA,
+  trangThaiCotKanban,
+} from '../lib/xem-tat-ca.js';
 
 /**
  * CÁCH XEM của trang (`0257`): kanban là mặc định — khách hàng chọn khi duyệt
@@ -344,6 +351,8 @@ export function DanhSachHoSo() {
   const [boLoc, datBoLoc] = useState<BoLoc>({});
   const [dong, datDong] = useState<Dong[] | null>(null);
   const [tong, datTong] = useState<number | null>(null);
+  /** Số hồ sơ đang bị ẨN vì đã kết thúc (`0310`) — `null` khi không ẩn gì hoặc chưa đếm xong. */
+  const [soAn, datSoAn] = useState<number | null>(null);
   /*
    * NGĂN XẾP CON TRỎ, không phải `offset` (`0030`).
    *
@@ -430,17 +439,28 @@ export function DanhSachHoSo() {
         ? Promise.resolve({ items: [] as Dong[], nextCursor: null })
         : layJson<{ items: Dong[]; nextCursor: string | null }>(`/reports/policies?${qs}`, huy.signal),
       layJson<{ total: number }>(`/reports/policies/count?${chuoiTruyVan()}`, huy.signal),
+      /*
+       * `0310` — đếm thêm MỘT lượt với *Xem tất cả* để nói ra *"đang ẩn N hồ sơ đã kết thúc"*. Chỉ khi
+       * đang ẩn thật; hiệu hai con số là đúng số dòng biến mất, vì hai lượt chung mọi tiêu chí khác.
+       */
+      anKetThuc(boLoc)
+        ? layJson<{ total: number }>(
+            `/reports/policies/count?${chuoiTruyVan({ [KHOA_XEM_TAT_CA]: '1' })}`,
+            huy.signal,
+          )
+        : Promise.resolve(null),
     ])
-      .then(([ds, dem]) => {
+      .then(([ds, dem, demTatCa]) => {
         datDong(ds.items);
         datConTrỏ(ds.nextCursor);
         datTong(dem.total);
+        datSoAn(demTatCa === null ? null : demTatCa.total - dem.total);
       })
       .catch((e) => {
         if (!huy.signal.aborted) datLoi(e);
       });
     return () => huy.abort();
-  }, [chuoiTruyVan, lan, trang, moTrang, kanban]);
+  }, [chuoiTruyVan, lan, trang, moTrang, kanban, boLoc]);
 
   // Đổi bộ lọc là đổi hẳn tập kết quả: mọi con trỏ đã ghi lại đều trỏ vào tập
   // cũ, nên phải vứt cả ngăn xếp chứ không chỉ về trang 1.
@@ -478,12 +498,21 @@ export function DanhSachHoSo() {
     void dat('/reports/filters/ho-so', moi).catch(baoLuuHong);
   };
 
+  /*
+   * *Xoá bộ lọc* GIỮ ô *Xem tất cả* (`0310`): ô ấy đứng NGOÀI tấm bộ lọc và không thu hẹp gì — nó là
+   * cách xem, không phải một điều kiện. Bỏ cả nó là người dùng xoá điều kiện rồi thấy danh sách NGẮN đi.
+   */
   const xoaLoc = async () => {
-    datBoLoc({});
-    await dang('/reports/filters/ho-so/clear', {}).catch(baoLuuHong);
+    const giu: BoLoc = boLoc[KHOA_XEM_TAT_CA] === '1' ? { [KHOA_XEM_TAT_CA]: '1' } : {};
+    datBoLoc(giu);
+    if (Object.keys(giu).length === 0) await dang('/reports/filters/ho-so/clear', {}).catch(baoLuuHong);
+    else await dat('/reports/filters/ho-so', giu).catch(baoLuuHong);
   };
 
-  const soDieuKien = Object.values(boLoc).filter(Boolean).length;
+  // Con số trên nút *Bộ lọc* đếm ĐIỀU KIỆN — *Xem tất cả* không phải một điều kiện (`0310`).
+  const soDieuKien = Object.entries(boLoc).filter(([k, v]) => v && k !== KHOA_XEM_TAT_CA).length;
+  const quyetDinh = boLocQuyetDinh(boLoc);
+  const tatCa = quyetDinh !== null || boLoc[KHOA_XEM_TAT_CA] === '1';
   const locAn = Object.keys(TIEU_CHI_AN).filter((k) => boLoc[k]);
 
   const { nhom, tdv } = useDanhMucLoc();
@@ -554,9 +583,35 @@ export function DanhSachHoSo() {
         </div>
       </div>
 
-      <p className="mo-ta-trang" aria-live="polite">
-        {tong === null ? 'Đang đếm…' : `${tong} hồ sơ khớp điều kiện`}
-      </p>
+      {/*
+        Dòng đếm và ô *Xem tất cả* CHUNG một hàng (`0310`, mockup duyệt 23/11): ô quyết định con số bên
+        cạnh nó, nên hai thứ phải đọc được trong một cái liếc. Chú thích đứng NGAY CẠNH ô (yêu cầu của
+        khách hàng), nối vào ô bằng `aria-describedby`.
+      */}
+      <div className="hang-dem">
+        <p className="mo-ta-trang" aria-live="polite">
+          {tong === null ? 'Đang đếm…' : `${tong} hồ sơ khớp điều kiện`}
+          {soAn !== null && soAn > 0 && (
+            <span className="mo-ta-an"> · đang ẩn {soAn} hồ sơ đã kết thúc</span>
+          )}
+        </p>
+        <div className={tatCa ? 'xem-tat-ca bat' : 'xem-tat-ca'}>
+          <label htmlFor="xem-tat-ca">
+            <input
+              id="xem-tat-ca"
+              type="checkbox"
+              checked={tatCa}
+              disabled={quyetDinh !== null}
+              aria-describedby="xem-tat-ca-chu-thich"
+              onChange={(e) => datMot(KHOA_XEM_TAT_CA, e.target.checked ? '1' : '')}
+            />
+            Xem tất cả
+          </label>
+          <span id="xem-tat-ca-chu-thich" className="chu-thich-xem">
+            {chuThichXemTatCa(boLoc)}
+          </span>
+        </div>
+      </div>
 
       {/* Tiêu chí đến từ liên kết mà biểu mẫu không có ô nào để gỡ — xem TIEU_CHI_AN. */}
       {locAn.length > 0 && (
@@ -680,7 +735,7 @@ export function DanhSachHoSo() {
         <KanbanHoSo
           vaiTro={vaiTro}
           truyVan={chuoiTruyVan}
-          locTrangThai={boLoc.status ? boLoc.status.split(',') : []}
+          locTrangThai={trangThaiCotKanban(boLoc, LUONG)}
           lan={lan}
         />
       )}

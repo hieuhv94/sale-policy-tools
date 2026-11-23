@@ -310,8 +310,13 @@ const EDITABLE: readonly string[] = SUA_DUOC;
  *
  * Chốt ở CSDL vẫn nguyên: `trg_forbid_delete_rejected` chặn XOÁ DÒNG ở `DA_XOA`.
  * Đường duy nhất là đổi trạng thái, và nó có vết.
+ *
+ * `0310` THÊM `QUA_HAN_DUYET` (chốt 23/11/2026) — và đó chính là lúc lời cảnh báo trên ứng nghiệm: hai
+ * danh sách lại trả lời khác nhau. Hồ sơ quá hạn KHÔNG sửa được (nó là trạng thái kết thúc, `0047`),
+ * nhưng TDV phụ trách bỏ được nó ngay thay vì đợi ba ngày cho `sla-worker` tự xoá. Kết cục giống hệt
+ * đường tự động — sang `DA_XOA`, giữ vết — chỉ đổi người bấm và thời điểm.
  */
-const XOA_DUOC = [...EDITABLE];
+export const XOA_DUOC = [...EDITABLE, 'QUA_HAN_DUYET'];
 
 /**
  * Hồ sơ này người đang xem có xoá được không — giao diện đọc để ẩn nút (`0039`).
@@ -2291,6 +2296,8 @@ export class PoliciesService {
    *   * `NHAP` — chưa gửi duyệt.
    *   * `YEU_CAU_CHINH_SUA` — gom cả ba đường trả về: Trưởng bộ phận yêu cầu
    *     chỉnh sửa, Kế toán không tiếp nhận L1, Kế toán không tiếp nhận L2.
+   *   * `QUA_HAN_DUYET` (`0310`) — bỏ ngay, khỏi đợi ba ngày cho `sla-worker`. Cùng kết cục với nhánh
+   *     trên: `DA_XOA` và ghi nhật ký.
    *
    * (`TU_CHOI` từng nằm trong danh sách này từ `0039`; `0155` bỏ hẳn trạng thái
    * ấy nên nó biến mất khỏi đây theo.)
@@ -2313,11 +2320,14 @@ export class PoliciesService {
     await this.assertPolicyInScope(p, me);
 
     if (!XOA_DUOC.includes(p.status)) {
+      /*
+       * Câu này đi THẲNG ra màn hình (`tuMayChu` ở `loi.ts`), nên nó không được nhắc một trạng thái đã
+       * gỡ, và không được in mã máy của trạng thái hiện tại. Tới `0310` nó còn nói *"…hoặc Từ chối"* —
+       * trạng thái ấy bỏ từ `0155` — và kết thúc bằng `hồ sơ đang ở CHO_TBP_DUYET`.
+       */
       throw new ForbiddenException({
         code: 'ONLY_EDITABLE_DELETABLE',
-        message:
-          'Chỉ xoá được hồ sơ ở Nháp, Yêu cầu chỉnh sửa hoặc Từ chối; ' +
-          `hồ sơ đang ở ${p.status}`,
+        message: 'Chỉ xoá được hồ sơ ở Nháp, Yêu cầu chỉnh sửa hoặc Quá hạn duyệt.',
       });
     }
     /*
@@ -2357,12 +2367,29 @@ export class PoliciesService {
         return;
       }
 
-      await c.query(
+      /*
+       * `AND status = $2` (`0310`): hồ sơ `QUA_HAN_DUYET` có một người ghi THỨ HAI là `sla-worker`, chạy
+       * đúng lúc TDV bấm thì hồ sơ đã sang `DA_XOA` trước. Thiếu vế này là ghi đè lên lượt ấy, ghi thêm
+       * một dòng nhật ký `DA_XOA → DA_XOA` và gửi lá thư thứ hai cho cùng một chuyện.
+       *
+       * `pending_step` GIỮ khi đi từ `QUA_HAN_DUYET`, đúng như `discardOne` của `sla-worker`: nó nói hồ sơ
+       * đã chết ở bước nào, và hai đường đi tới cùng một kết cục phải để lại cùng một dữ liệu. Hồ sơ
+       * `YEU_CAU_CHINH_SUA` vốn không có bước chờ, nên `NULL` ở đó không xoá gì.
+       */
+      const upd = await c.query(
         `UPDATE pol.policy SET status = 'DA_XOA', row_version = row_version + 1,
-                sla_due_at = NULL, sla_started_at = NULL, pending_step = NULL
-          WHERE id = $1`,
-        [policyId],
+                sla_due_at = NULL, sla_started_at = NULL,
+                pending_step = CASE WHEN status = 'QUA_HAN_DUYET' THEN pending_step END
+          WHERE id = $1 AND status = $2::pol.policy_status`,
+        [policyId, p.status],
       );
+      if (upd.rowCount === 0) {
+        throw new ConflictException({
+          // Dùng lại mã của máy trạng thái (`workflow.service`) — cùng một chuyện, cùng một câu cho người dùng.
+          code: 'CONCURRENT_UPDATE',
+          message: 'Hồ sơ vừa đổi trạng thái trong lúc bạn thao tác. Tải lại trang để xem trạng thái mới.',
+        });
+      }
       await this.recordEvent(c, policyId, p.status, 'DA_XOA', 'DELETE', me, undefined);
       /*
        * `policy.discarded`, KHÔNG phải `policy.deleted`.
