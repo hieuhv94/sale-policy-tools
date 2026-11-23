@@ -331,8 +331,11 @@ export function ChiTietKhachHang({ id }: { id: string }) {
                 Lập hồ sơ CSBH
               </Lien>
             )}
-          {/* `0227` — TDV PHỤ TRÁCH khách này, cùng hai vế với nút lập hồ sơ ngay trên. */}
-          {can(nguoiDung?.role, 'suaKhachHang') && nguoiDung?.id === kh.tdvUserId && (
+          {/* `0227` — TDV PHỤ TRÁCH khách này, cùng hai vế với nút lập hồ sơ ngay trên. Vế thứ ba `0312`:
+              khách đã xoá thì không sửa được (máy chủ trả `CUSTOMER_RETIRED`) — khôi phục trước. */}
+          {can(nguoiDung?.role, 'suaKhachHang') &&
+            nguoiDung?.id === kh.tdvUserId &&
+            kh.status !== 'NGUNG_HOP_TAC' && (
             <button type="button" className="nut nut-nhe" onClick={() => datMo('sua')}>
               Sửa
             </button>

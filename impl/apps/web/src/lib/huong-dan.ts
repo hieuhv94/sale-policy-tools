@@ -256,7 +256,7 @@ const TDV: HuongDanVaiTro = {
         {
           tieuDe: 'Sửa thông tin khách hàng',
           noiDung: [
-            'Chỉ Trình dược viên phụ trách khách đó mới sửa được thông tin của họ.',
+            'Chỉ Trình dược viên phụ trách khách đó mới sửa được thông tin của họ. Khách đã xoá thì không có nút Sửa — khôi phục khách trước rồi sửa.',
             'Mã khách hàng chỉ sửa được khi khách chưa có CSBH đang hiệu lực. Khi đã có thì ô mã xám và ghi rõ mã CSBH đang giữ.',
             'Đổi loại khách hàng được, vì loại quyết định ngưỡng chiết khấu áp dụng cho khách.',
           ],
@@ -283,6 +283,7 @@ const TDV: HuongDanVaiTro = {
           noiDung: [
             'Tích Xem tất cả trên danh sách khách hàng, mở khách mang nhãn Đã xoá. Đầu trang ghi ngày xoá; chỉ Trình dược viên phụ trách thấy nút Khôi phục.',
             'Bấm Khôi phục: khách trở lại Đang hợp tác. CSBH cũ không có hiệu lực lại — muốn áp dụng chính sách thì lập hồ sơ CSBH mới và gửi duyệt từ đầu.',
+            'Trong lúc khách đang ở trạng thái Đã xoá thì không sửa được thông tin. Khôi phục xong, nút Sửa và nút Xoá trở lại.',
           ],
           anh: ANH('tdv/khach-hang-khoi-phuc.png', 'Trang khách hàng đã xoá và hộp xác nhận Khôi phục.'),
         },

@@ -1203,6 +1203,54 @@ describe('`0034` CUST-16 ngừng hợp tác — một nút thay cho hai', () => 
     expect(lai.status, JSON.stringify(lai.body)).toBe(201);
   });
 
+  it('`0312` khách ĐÃ XOÁ không sửa được thông tin — 409 `CUSTOMER_RETIRED`, dữ liệu đứng yên', async () => {
+    const { kh } = await khachDaXoa();
+    const r = await patch(`/customers/${kh.id}`, { phone: '0911111111' });
+    expect(r.status, JSON.stringify(r.body)).toBe(409);
+    expect(r.body.code).toBe('CUSTOMER_RETIRED');
+    expect(r.body.message).toContain('Khôi phục');
+    expect((await get(`/customers/${kh.id}`)).body.phone).not.toBe('0911111111');
+  });
+
+  it('`0312` người ĐỌC ĐƯỢC mà không phụ trách sửa khách đã xoá vẫn nhận 403 — chốt "đã xoá" đứng SAU chốt người', async () => {
+    /*
+     * Kế toán được cấp quyền đọc qua `cus.customer_access` (đường thật: đã xử lý một CSBH của khách). Bản đầu ca
+     * này dùng tdv02 và XANH cả khi đảo thứ tự hai chốt — tdv02 bị chặn sớm hơn nữa ở chốt PHẠM VI
+     * (`OUT_OF_SCOPE`), chưa tới hai chốt đang xét. Người phải ở trong phạm vi thì câu hỏi mới là thứ tự.
+     */
+    const { kh } = await khachDaXoa();
+    await withAdminDb((db) =>
+      db.query(
+        `INSERT INTO cus.customer_access (customer_id, user_id)
+         SELECT $1, id FROM idn.app_user WHERE username = 'kt01' ON CONFLICT DO NOTHING`,
+        [kh.id],
+      ),
+    );
+    expect((await get(`/customers/${kh.id}`, 'kt01')).status).toBe(200);
+    const r = await patch(`/customers/${kh.id}`, { phone: '0911111111' }, 'kt01');
+    expect(r.status, JSON.stringify(r.body)).toBe(403);
+    expect(r.body.code).toBe('NOT_OWNING_TDV');
+  });
+
+  it('`0312` Quản trị VẪN đổi được TDV phụ trách của khách đã xoá — đường để người khác khôi phục', async () => {
+    const { kh } = await khachDaXoa();
+    const tdv02Id = await idTdv('tdv02');
+    const r = await patch(`/customers/${kh.id}`, { tdvUserId: tdv02Id }, 'admin01');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.tdvUserId).toBe(tdv02Id);
+    expect(r.body.status).toBe('NGUNG_HOP_TAC');
+    // Và người mới phụ trách khôi phục được ngay.
+    expect((await post(`/customers/${kh.id}/khoi-phuc`, {}, 'tdv02')).status).toBe(200);
+  });
+
+  it('`0312` khôi phục xong thì sửa lại được như thường', async () => {
+    const { kh } = await khachDaXoa();
+    await post(`/customers/${kh.id}/khoi-phuc`, {});
+    const r = await patch(`/customers/${kh.id}`, { phone: '0911111111' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.phone).toBe('0911111111');
+  });
+
   it('`0311` khôi phục xong thì mã số thuế lại là của khách đang hợp tác — báo trùng thường, không còn "đã xoá"', async () => {
     const { kh } = await khachDaXoa();
     await post(`/customers/${kh.id}/khoi-phuc`, {});

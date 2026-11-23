@@ -519,7 +519,7 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 | Số điện thoại | Không bắt buộc; điền thì phải **đúng 10 chữ số** `mới 27/09` — sai thì báo đỏ dưới ô và không lưu được. Dấu cách, chấm, gạch ngang được bỏ qua và **lưu thành mười chữ số liền** |
 | Công nợ | **ĐIỀU KHOẢN thanh toán, không phải số tiền** `sửa 27/08` — chọn một trong ba, phương án *Khác* thì tự nhập nội dung. **Không tích hợp** với hệ thống kế toán |
 | **TDV phụ trách** | Liên kết tới tài khoản TDV |
-| **Trạng thái** `16/08` | Bình thường · **Đã xoá**. Khách đã xoá biến khỏi ô chọn lúc lập hồ sơ và **không lập CSBH mới được**, nhưng vẫn tra cứu được hồ sơ cũ. **Danh sách khách hàng mặc định ẨN họ** `sửa 23/11` — bật ô *Xem tất cả* để thấy, kèm nhãn xám *Đã xoá* trên thẻ. **Khôi phục được** `mới 23/11` — xem dưới bảng |
+| **Trạng thái** `16/08` | Bình thường · **Đã xoá**. Khách đã xoá biến khỏi ô chọn lúc lập hồ sơ, **không lập CSBH mới được** và **không sửa được thông tin** `sửa 23/11` (không có nút *Sửa* — khôi phục trước rồi sửa; Quản trị vẫn đổi được TDV phụ trách), nhưng vẫn tra cứu được hồ sơ cũ. **Danh sách khách hàng mặc định ẨN họ** `sửa 23/11` — bật ô *Xem tất cả* để thấy, kèm nhãn xám *Đã xoá* trên thẻ. **Khôi phục được** `mới 23/11` — xem dưới bảng |
 | Hồ sơ đính kèm | GPKD, GPP, giấy phép hoạt động, ảnh nhà thuốc, tài liệu khác. Hiện thành **thẻ có ảnh thu nhỏ**, rê chuột ra nút xem và tải, dấu ✕ để gỡ `sửa 20/08` |
 
 > **Ba trường Tỉnh/thành · Bệnh viện–điểm bán · Kênh đã BỎ HẲN** `sửa 16/08`. Chúng từng là danh
@@ -559,7 +559,8 @@ cho câu *"không tìm thấy"* vốn nói sai ở đó. Ô chọn khách lúc *
 
 **Khôi phục khách hàng** `mới 23/11` — chỉ **TDV phụ trách** (đối xứng với quyền xoá; Quản trị cũng không),
 nút **Khôi phục** trên trang của khách đã xoá. Khách trở lại *Đang hợp tác*: hiện lại trong danh sách, chọn
-được lúc lập hồ sơ, sửa và xoá được như trước. **Không đụng hồ sơ nào**: CSBH chuyển *Hết hiệu lực* lúc xoá
+được lúc lập hồ sơ, sửa và xoá được như trước. Trong lúc khách *Đã xoá* thì **không sửa được thông tin** `mới 23/11` — trang khách không có nút *Sửa*, máy
+chủ cũng chặn; riêng **Quản trị vẫn đổi được TDV phụ trách**, vì đó là đường để khách về tay một TDV khác khôi phục. **Không đụng hồ sơ nào**: CSBH chuyển *Hết hiệu lực* lúc xoá
 **vẫn hết hiệu lực** — đó là trạng thái kết thúc, cho sống lại là một CSBH có hiệu lực mà không ai duyệt lần
 hai. Muốn áp dụng chính sách thì lập **hồ sơ CSBH mới** và đi lại luồng duyệt. Trang khách đã xoá có dải ghi
 chú nêu ngày xoá và hệ quả; hộp khôi phục liệt kê các CSBH vẫn hết hiệu lực, mã nào cũng bấm được. Khách
@@ -4141,3 +4142,7 @@ thuế lúc khôi phục: *"khi xóa một khách không cho phép giải phóng
 nhân"* — **đảo vế "khách đã ngừng không giữ chỗ mã số thuế" của 05/09**: mã số thuế duy nhất trên **mọi**
 khách, kể cả đã xoá; chỉ khách bị xoá **hẳn** (chưa có hồ sơ) trả lại mã số thuế. Nâng cấp hệ đang chạy
 **dừng** nếu còn một khách đã xoá trùng mã số thuế với một khách lập sau.
+
+**Bỏ nút *Sửa* với khách hàng đã xoá** (23/11) — khách *Đã xoá* thì **không sửa được thông tin** (nút *Sửa* ẩn, máy
+chủ chặn cả lượt gọi thẳng): muốn sửa thì **khôi phục trước** · **đổi TDV phụ trách** của Quản trị trên khách đã xoá
+**vẫn được** — đó là đường để một khách đã xoá về tay TDV khác khôi phục (câu báo trùng mã số thuế chỉ ra đường ấy).

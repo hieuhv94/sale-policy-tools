@@ -485,6 +485,18 @@ export class CustomersService {
     const suaThongTin = Object.entries(patch).some(([k, v]) => k !== 'tdvUserId' && v !== undefined);
     if (suaThongTin) {
       this.assertChinhTdv(cur, me);
+      /*
+       * KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC THÔNG TIN (`0312`, chốt 23/11/2026) — muốn sửa thì KHÔI PHỤC trước. Chốt sau
+       * `assertChinhTdv` để người không phụ trách vẫn nhận 403 như cũ (câu trả lời mạnh hơn), và CHỈ chặn
+       * lượt sửa thông tin: lượt chỉ mang `tdvUserId` (Quản trị đổi TDV phụ trách) vẫn đi qua — đó là đường
+       * để một khách đã xoá về tay TDV khác khôi phục, đúng câu báo trùng mã số thuế của `0311` chỉ ra.
+       */
+      if (cur.status === 'NGUNG_HOP_TAC') {
+        throw new ConflictException({
+          code: 'CUSTOMER_RETIRED',
+          message: 'Khách hàng đã xoá thì không sửa được thông tin. Khôi phục khách hàng trước rồi sửa.',
+        });
+      }
       this.assertHaiOMoi(patch, cur);
     }
 

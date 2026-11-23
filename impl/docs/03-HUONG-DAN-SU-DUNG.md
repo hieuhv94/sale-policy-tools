@@ -934,6 +934,8 @@ Bấm **Khôi phục**, hộp xác nhận nói ra:
 
 - Khách trở lại **Đang hợp tác**: hiện lại trong danh sách, chọn được lúc lập hồ sơ, sửa và xoá được như
   trước.
+- Trong lúc khách *Đã xoá*, trang khách **không có nút Sửa** `mới 23/11` — không sửa được thông tin của một
+  khách đã xoá; khôi phục trước rồi sửa. Quản trị vẫn đổi được **TDV phụ trách** của khách đã xoá.
 - **CSBH cũ không có hiệu lực lại.** Các hồ sơ đã chuyển *Hết hiệu lực* lúc xoá vẫn *Hết hiệu lực* — hộp
   liệt kê chúng, mã nào cũng bấm được.
 - Muốn áp dụng chính sách cho khách này thì lập **hồ sơ CSBH mới** và đi lại luồng duyệt từ đầu.

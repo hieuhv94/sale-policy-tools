@@ -256,6 +256,8 @@ describe('`0311` trang khách hàng đã xoá', () => {
     expect(dai.textContent).toContain('Bấm Khôi phục');
     expect(screen.getByRole('button', { name: 'Khôi phục' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Xoá' })).toBeNull();
+    // `0312` — không sửa được khách đã xoá: không có nút Sửa, kể cả với TDV phụ trách.
+    expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Lập hồ sơ CSBH' })).toBeNull();
   });
 
@@ -311,6 +313,8 @@ describe('`0311` trang khách hàng đã xoá', () => {
     expect(screen.queryByText('Đã xoá')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Khôi phục' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Xoá' })).toBeDefined();
+    // `0312` — khôi phục xong thì nút Sửa trở lại.
+    expect(screen.getByRole('button', { name: 'Sửa' })).toBeDefined();
   });
 
   it('Huỷ ở hộp khôi phục thì KHÔNG gọi máy chủ', async () => {

@@ -114,6 +114,10 @@ kiểm quyền LÚC ĐỌC; chuông 30 giây), **P299 XONG** (tệp đính kèm 
 Chrome không giao diện + CDP — không khổ nào cuộn ngang; nhịp hỏi 48 byte · 2,9ms), 3290/3290 xanh.
 **Ban lãnh đạo bình luận được nhưng KHÔNG được nhắc tên, KHÔNG nhận thông báo bình luận** (theo P296).
 
+**XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
+CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay
+TDV khác khôi phục. **4200/4200 xanh.**
+
 **XONG — KHÁCH HÀNG ĐÃ XOÁ · KHÔI PHỤC** (P359, `0311`, migration `0141`): danh sách khách hàng mặc định **ẩn**
 khách đã xoá — luật ở MÁY CHỦ (`customers.service#search`, `xemTatCa=1`, `soAn` là câu đếm RIÊNG để trang rỗng vẫn nói ra
 số bị ẩn); ô *Xem tất cả* nhớ theo `localStorage`. **Khôi phục** (`POST /customers/:id/khoi-phuc`) chỉ TDV phụ trách,

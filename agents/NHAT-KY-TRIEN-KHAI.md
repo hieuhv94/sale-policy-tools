@@ -23429,3 +23429,31 @@ hàng* + *Khôi phục khách hàng đã xoá* với hai ảnh mới, ảnh danh
 `tai-lieu` — còn một chỗ `**91** migration` có dấu đậm mà phép thay lần đầu không khớp; sửa rồi chạy lại riêng tệp ấy: 4/4.
 
 **4196/4196 xanh.**
+
+## P360 — `0312`: bỏ nút *Sửa* với khách hàng đã xoá
+
+Khách hàng xem P359 và yêu cầu bỏ nút *Sửa* trên trang khách đã xoá (một trong hai lệch có sẵn tôi đã nêu). Cùng lượt
+nhắc lại hai việc đã xong ở P359 — trang *Hướng dẫn* có bước *Xoá khách hàng* / *Khôi phục khách hàng đã xoá* kèm hai ảnh,
+YCNV đã đồng bộ — nên lượt này chỉ đồng bộ thêm luật mới vào cả hai.
+
+**Sửa ở nguồn, không chỉ giấu nút**: `update()` chặn lượt SỬA THÔNG TIN trên khách `NGUNG_HOP_TAC` → `409
+CUSTOMER_RETIRED` (mã có sẵn ở `giao-hang` và `policy`, câu đã khai ở `loi.ts`). Hai ranh giới, mỗi cái một ca:
+- **Đứng SAU `assertChinhTdv`** — người không phụ trách vẫn nhận 403 (câu trả lời mạnh hơn). **Lượt phá đầu đỏ SAI CA**:
+  ca thứ tự dùng tdv02, và tdv02 bị chặn sớm hơn nữa ở chốt PHẠM VI (`OUT_OF_SCOPE`), chưa tới hai chốt đang xét — ca ấy
+  xanh cả khi đảo thứ tự. Viết lại với Kế toán được cấp quyền đọc qua `cus.customer_access` (đúng đường thật: đã xử lý
+  một CSBH của khách) → phá đỏ đúng ca. Người phải ở TRONG phạm vi thì câu hỏi mới là thứ tự hai chốt.
+- **Chỉ chặn lượt sửa thông tin, không chặn lượt chỉ mang `tdvUserId`** — Quản trị đổi TDV phụ trách của khách đã xoá vẫn
+  được, vì đó là đường để khách về tay một TDV khác khôi phục (câu báo trùng mã số thuế của `0311` chỉ ra đường ấy). Có
+  ca đi trọn: Quản trị đổi sang tdv02 → tdv02 khôi phục được ngay.
+
+Giao diện: nút *Sửa* thêm vế `kh.status !== 'NGUNG_HOP_TAC'`; khôi phục xong thì nút trở lại (ca kiểm cả hai chiều).
+Trang *Hướng dẫn* TDV: hai câu mới (bước *Sửa thông tin*, bước *Khôi phục*); ảnh `tdv/khach-hang-khoi-phuc.png` **chụp
+lại** — bản P359 còn nút *Sửa* phía sau hộp thoại.
+
+**Phá lại 4 lượt, 4 đỏ**: bỏ chốt máy chủ (1) · chốt "đã xoá" đứng trước chốt người (1, sau khi viết lại ca) · chốt chặn
+cả lượt đổi TDV (2) · nút *Sửa* không kiểm đã xoá (1). QA demo thật (1440/390): trang `KH-0039` chỉ còn nút *Khôi phục*,
+không cuộn ngang; khôi phục → *Lập hồ sơ CSBH · Sửa · Xoá*.
+
+`make test` đầy đủ: **4200/4200 xanh.**
+
+**4200/4200 xanh.**
