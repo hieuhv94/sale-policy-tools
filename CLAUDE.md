@@ -1895,6 +1895,20 @@ sửa nửa vời — N-10 sửa đúng là một migration thêm unique index c
 > **không** thay N-10 — số phiên bản vẫn lấy bằng `active.version_no + 1`, và hai lượt lập cho hai
 > hồ sơ đã rời khỏi `NHAP` vẫn va được.
 
+### Lỗi nhỏ của *Xoá vĩnh viễn* để sửa sau (ghi 24/11, từ lượt soát cuối P365)
+
+Người dùng chốt **lưu lại để sửa sau**. Cả sáu tìm ra bằng **đọc mã, chưa dựng lại** — dựng lại (ca đỏ) trước khi sửa.
+Mã máy chủ: `policy/src/policies/xoa-vinh-vien.service.ts`, `customer/src/customers/xoa-vinh-vien.service.ts`.
+
+| Mã | Lỗi | Hậu quả |
+|---|---|---|
+| **XVV-1** (I-2) | Kích hoạt / đính tệp / nhắc hạn đúng lúc hồ sơ bị xoá: khoá ngoại `23503` không bắt | 500 thay vì 404; mọi thứ lăn ngược, không hỏng dữ liệu |
+| **XVV-2** (M-1) | `khopGoLai` (`http-kit/xac-nhan.ts`) và `khopGoLaiPhanBiet` (`web/lib/xoa-vinh-vien.ts`) không chuẩn hoá NFC | mã có dấu gõ dạng NFD bị báo sai; sửa CẢ HAI bản cùng lượt |
+| **XVV-3** (M-2) | Tệp tải lên trong khe giữa lúc dọn tệp và lúc xoá dòng | tệp mồ côi trên MinIO |
+| **XVV-4** (M-3) | Xoá khách đúng lúc có hồ sơ mới vừa lập cho khách ấy: `23503` ở `DELETE cus.customer` | 500; bấm lại thì xong |
+| **XVV-5** (M-5) | Sự kiện tới `notification` SAU `*.purged` | thông báo thừa trỏ tới hồ sơ đã mất |
+| **XVV-6** (M-6) | Hộp xoá không nói *"chưa xong, bấm lại"* khi hỏng giữa chừng (`components/XoaVinhVien.tsx`) | Quản trị không biết bấm lại là an toàn |
+
 ## Quyết định nghiệp vụ định hình lược đồ dữ liệu
 
 Trái trực giác, dễ làm sai nếu không nhớ:
