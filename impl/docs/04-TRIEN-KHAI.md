@@ -603,6 +603,25 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
+> **Từ `1.6.0` lên `1.7.0`** `mới 25/11`. Bản này gói `P353`–`P366`: nhập giá theo phần trăm giá bán Công ty; thư của một
+> CSBH gom một luồng; xoá được hồ sơ *Quá hạn duyệt*, ô *Xem tất cả* ở danh sách hồ sơ và khách hàng; khôi phục
+> khách hàng đã xoá; Quản trị xem toàn bộ và *Xoá vĩnh viễn* dữ liệu thử; mẫu rút gọn A4 dọc (tự nạp). **Có ba
+> migration** (`0141`–`0143`), không tệp nào của bộ cài đổi: chỉ cần **`sudo csbh cap-nhat`**. Không xoá dữ liệu nào.
+>
+> - **`0141` DỪNG nếu còn hai khách trùng mã số thuế, tính cả khách đã xoá.** Kiểm TRƯỚC, phải ra 0 dòng:
+>
+>   ```sh
+>   sudo csbh psql -c "SELECT id_number, string_agg(code || ' (' || status || ')', ', ') FROM cus.customer WHERE id_number IS NOT NULL GROUP BY id_number HAVING count(*) > 1;"
+>   ```
+>
+>   Có dòng thì sửa mã số thuế của một trong hai khách (khi còn ở bản `1.6.0`, TDV phụ trách sửa trên màn hình) rồi mới nâng.
+> - **Lỡ dừng ở `0141`** (hệ vẫn chạy bản cũ, dữ liệu chưa đổi): chạy **`sudo csbh lui-lai`** trước, sửa dữ liệu, rồi
+>   `sudo csbh cap-nhat`. Bỏ bước `lui-lai` thì `cap-nhat` báo *"đang là bản mới nhất"* và không làm gì, vì ảnh mới đã
+>   nằm trên máy. Cũng **đừng chạy `csbh len`** lúc ấy: nó dựng ảnh mới trên lược đồ cũ.
+> - **Sau khi nâng xong, `csbh lui-lai` thôi dùng được một mình**: phải `sudo csbh phuc-hoi <bản sao lưu tạo lúc
+>   cap-nhat>` rồi `sudo csbh lui-lai`. Dữ liệu nhập sau lúc nâng sẽ mất.
+> - Kiểm sau khi xong: `csbh phien-ban` ra `1.7.0`, chân trang web ghi `1.7.0`, thẻ *Hồ sơ mẫu rút gọn* có mẫu A4 dọc.
+
 > **Từ `1.5.1` lên `1.6.0`** `mới 16/11`. Bản này gói `P342`–`P351`: bộ lọc hồ sơ theo tỉnh/thành phố (chọn
 > nhiều, bốn nhóm tiêu chí); hai ô bắt buộc mới của khách hàng (*Tên cơ sở y tế*, *Tên người phụ trách*) và
 > dòng *Tên khách hàng* mới trên tờ CSBH; **thông tin giao hàng có duyệt** (TBP rồi Kế toán, thông báo, khối riêng ở

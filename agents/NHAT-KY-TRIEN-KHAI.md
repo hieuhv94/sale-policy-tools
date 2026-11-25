@@ -23665,3 +23665,11 @@ chọn hộ. **Thấy mà chưa sửa**: bản rút gọn NGANG với cùng dữ
 2) — hàng chữ ký không có `cantSplit`.
 
 **4256/4256 xanh.**
+
+## P367 — Phiên bản `1.7.0`
+
+`VERSION` → `1.7.0` (gói `P353`–`P366`). **Ba migration `0141`–`0143`** từ `1.6.0`; `0141` dừng nếu còn trùng mã số thuế
+kể cả khách đã xoá. Không tệp nào của bộ cài đổi (`git diff fe9c9ad -- impl/deploy impl/scripts` chỉ có `seed-demo.ts`).
+**Bẫy thấy khi viết hướng dẫn, chưa sửa mã**: `cap-nhat` dừng ở bước migration thì ảnh `-latest` mới đã nằm trên máy mà
+không được trả, nên chạy lại `cap-nhat` so digest thấy bằng nhau và báo *"đang là bản mới nhất"* — phải `lui-lai` trước
+(được, vì migration cuối chưa đổi). **Chưa dựng/đẩy ảnh.** Bộ kiểm đầy đủ 4256/4256 ở P366; từ đó chỉ đổi `VERSION` và tài liệu.
