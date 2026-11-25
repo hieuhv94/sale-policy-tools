@@ -2076,7 +2076,7 @@ describe('`0057` bộ file mẫu trong templates/', () => {
    */
   it('`0134` ba mẫu mặc định in đủ MỌI trường chặn gửi duyệt', () => {
     const hoSo = MAU_MAC_DINH.filter((m) => m.kind !== 'HOP_DONG');
-    expect(hoSo.length, 'phải có hai mẫu hồ sơ mặc định').toBe(2);
+    expect(hoSo.length, 'phải có ba mẫu hồ sơ mặc định').toBe(3);
 
     const chanMoi = Object.entries(NHOM_TRUONG)
       .filter(([, nhom]) => nhom === 'chan-moi')
@@ -2371,7 +2371,7 @@ describe('`0165` ba mẫu mặc định nạp lúc khởi động', () => {
      */
     const ds = await dsMacDinh();
     expect(ds.map((r) => r.name).sort()).toEqual(MAU_MAC_DINH.map((m) => m.ten).sort());
-    expect(ds.map((r) => r.kind).sort()).toEqual(['HOP_DONG', 'HO_SO', 'HO_SO_RUT_GON']);
+    expect(ds.map((r) => r.kind).sort()).toEqual(['HOP_DONG', 'HO_SO', 'HO_SO_RUT_GON', 'HO_SO_RUT_GON']);
   });
 
   it('`0180` TẬP CỘT TÍCH SẴN của ba mẫu, hỏi thẳng chỗ quyết định', () => {
@@ -2407,6 +2407,8 @@ describe('`0165` ba mẫu mặc định nạp lúc khởi động', () => {
     // trên chính dòng mẫu. Không ai khai nó — nó suy từ loại (`0165`).
     const ds = await dsMacDinh();
     const gon = ds.find((r) => r.kind === 'HO_SO_RUT_GON')!;
+    // `0318` — cả hai khổ giấy của bản rút gọn.
+    for (const r of ds.filter((y) => y.kind === 'HO_SO_RUT_GON')) expect(r.cot_bang, r.name).toEqual(COT_RUT_GON);
     const du = ds.find((r) => r.kind === 'HO_SO')!;
     expect(gon.cot_bang).toEqual(COT_RUT_GON);
     /*

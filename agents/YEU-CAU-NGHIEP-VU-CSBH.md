@@ -2109,6 +2109,7 @@ hàng là `{{tên người đại diện}} - …` chứ không phải `{{tên kh
 > 2. **Mỗi loại một mẫu mặc định, deploy cùng hệ thống** — không cần `make demo-mau` lẫn
 >    `./csbh nap-danh-muc`.
 > 3. Ba mẫu ấy lấy từ ba file khách hàng gửi, thành **bản chuẩn tên cố định** trong `templates/default/`.
+>    `thêm 25/11`: mẫu thứ tư — **rút gọn khổ A4 dọc**, nội dung giống y hệt bản rút gọn (khổ ngang).
 > 4. **Bỏ việc nạp mẫu** khỏi `make demo-mau` và `nap-danh-muc`.
 > 5. **Bảng sản phẩm đúng màu và đúng định dạng** của tờ mẫu khách hàng gõ, và **tự chọn cột** theo
 >    loại mẫu.
@@ -4173,3 +4174,6 @@ liệu nghiệp vụ và tệp; **nhật ký giữ nguyên** (*"nhật ký là a
 lượt xoá · **gõ lại mã, phân biệt hoa thường** · xoá hồ sơ ở **mọi trạng thái**, chỉ **phiên bản mới nhất**; CSBH cũ
 bị bản thử thay thế **vẫn Hết hiệu lực** · xoá khách **kéo theo mọi hồ sơ**, hộp xác nhận liệt kê · **không đụng bản
 sao lưu** (đường duy nhất để lấy lại) · nút **Xoá vĩnh viễn** trên trang hồ sơ và trang khách hàng.
+
+**Thêm mẫu rút gọn khổ A4 dọc** (25/11) — *"nội dung giống y hết bản rút gọn nhưng sẽ là khổ A4 dọc"* · mẫu mặc định
+thứ tư, cùng loại *Hồ sơ mẫu rút gọn* (cùng sáu cột, cùng mục bắt buộc); bản khổ ngang giữ nguyên.

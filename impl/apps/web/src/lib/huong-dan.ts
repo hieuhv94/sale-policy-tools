@@ -1891,7 +1891,7 @@ const QUAN_TRI: HuongDanVaiTro = {
           tieuDe: 'Ba thẻ mẫu',
           noiDung: [
             'Hồ sơ mẫu đầy đủ là bản nội bộ để duyệt và trình ký, có đủ cột kể cả giá thu về và tỷ lệ chiết khấu. Hồ sơ mẫu rút gọn là bản đưa khách hàng, không in ba con số tính ngược ra chiết khấu. Mẫu hợp đồng dùng khi xuất hợp đồng.',
-            'Ba mẫu mặc định có sẵn từ lúc cài đặt, tên kết thúc bằng “(bản mặc định)”. Bạn muốn dùng mẫu riêng thì tải mẫu của mình lên rồi vô hiệu hoá mẫu mặc định. Nó nằm im, không tự hiện lại.',
+            'Bốn mẫu mặc định có sẵn từ lúc cài đặt, tên có chữ “bản mặc định”; mẫu rút gọn có hai khổ giấy, ngang và A4 dọc. Bạn muốn dùng mẫu riêng thì tải mẫu của mình lên rồi vô hiệu hoá mẫu mặc định. Nó nằm im, không tự hiện lại.',
           ],
           anh: ANH('quan-tri/van-ban-mau.png', 'Thẻ Hồ sơ mẫu đầy đủ.'),
         },

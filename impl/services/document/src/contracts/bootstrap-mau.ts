@@ -59,24 +59,24 @@ import { SYSTEM_USER_ID } from './bootstrap.js';
 import { COT_MAU_MAC_DINH, type KhoaCot } from './bang-san-pham.js';
 
 /**
- * Thư mục chứa ba file bàn giao, ĐI CÙNG ẢNH.
+ * Thư mục chứa các file bàn giao, ĐI CÙNG ẢNH.
  *
  * `docker/Dockerfile` dựng bằng `COPY . .` nên `impl/templates/` nằm sẵn trong
  * ảnh ở `/app/templates`. Không tải từ đâu về lúc chạy: một bản cài không có
- * Internet vẫn phải lên đủ ba mẫu.
+ * Internet vẫn phải lên đủ các mẫu.
  *
  * Cùng biến môi trường với `nap-danh-muc.ts` để hai chỗ không trỏ hai nơi.
  */
 const THU_MUC = join(process.env.TEMPLATES_DIR ?? '/app/templates', 'default');
 
 /**
- * BA MẪU, tên file CỐ ĐỊNH và tên mẫu CỐ ĐỊNH.
+ * BỐN MẪU (`0318`, trước là ba), tên file CỐ ĐỊNH và tên mẫu CỐ ĐỊNH.
  *
  * Tên mẫu là KHOÁ IDEMPOTENT của lượt nạp, nên nó không được đổi: sửa một chữ ở
  * đây là lần khởi động sau nạp thêm một bản thứ hai bên cạnh bản cũ. Có ca kiểm
  * canh đúng chuyện ấy.
  *
- * Ba tên phải KHÁC NHAU dù `uq_template_ten` chỉ đòi duy nhất trong từng loại:
+ * Các tên phải KHÁC NHAU dù `uq_template_ten` chỉ đòi duy nhất trong từng loại:
  * ô chọn của Sale Admin trộn chung hai loại hồ sơ (`0165`), nên hai dòng cùng
  * tên ở đó là hai dòng người chọn không phân biệt được — đúng cái `0150` sinh ra
  * luật cấm trùng tên để tránh.
@@ -90,6 +90,16 @@ export const MAU_MAC_DINH: { tep: string; ten: string; kind: Loai }[] = [
    */
   { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', kind: 'HO_SO' },
   { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
+  /*
+   * `0318` — bản rút gọn khổ A4 DỌC: nội dung giống y hết bản ngang (ca `0318` ở `bo-mau.test.ts` so cả XML),
+   * chỉ khác khổ, lề và bề rộng. Cùng loại nên cùng sáu cột và nằm chung thẻ; hệ đang chạy tự nạp ở lượt khởi
+   * động kế tiếp, không cần migration.
+   */
+  {
+    tep: 'ho-so-rut-gon-a4-doc.docx',
+    ten: 'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)',
+    kind: 'HO_SO_RUT_GON',
+  },
   { tep: 'hop-dong.docx', ten: 'Hợp đồng (bản mặc định)', kind: 'HOP_DONG' },
 ];
 

@@ -23,13 +23,13 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAU_MAC_DINH, documentXml, mergeDocx, placeholdersOf, scalarValue } from '@csbh/document/testing';
+import { MAU_MAC_DINH, documentXml, khoGiayCua, mergeDocx, placeholdersOf, scalarValue } from '@csbh/document/testing';
 import { BO_MAU, THU_MUC } from '../../scripts/tao-mau-ho-so.js';
 
 const GOC = `${THU_MUC}/default`;
 
 describe('`0165` ba mẫu mặc định', () => {
-  it('có đúng BA mẫu, mỗi LOẠI một cái', () => {
+  it('có đúng BỐN mẫu: mỗi LOẠI một cái, riêng rút gọn hai khổ giấy (`0318`)', () => {
     /*
      * Yêu cầu viết thẳng: *"3 văn bản mẫu mặc định cho từng loại văn bản mẫu"*.
      * Ba loại là ba thẻ trên màn hình Quản trị, nên thiếu một cái là một thẻ mở
@@ -38,6 +38,7 @@ describe('`0165` ba mẫu mặc định', () => {
     expect(MAU_MAC_DINH.map((m) => m.kind).sort()).toEqual([
       'HOP_DONG',
       'HO_SO',
+      'HO_SO_RUT_GON',
       'HO_SO_RUT_GON',
     ]);
   });
@@ -60,11 +61,12 @@ describe('`0165` ba mẫu mặc định', () => {
       // `0300` — hai mẫu CSBH ĐỔI TÊN có migration đi kèm (`0140` vô hiệu hoá bản tên cũ).
       { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', kind: 'HO_SO' },
       { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
+      { tep: 'ho-so-rut-gon-a4-doc.docx', ten: 'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
       { tep: 'hop-dong.docx', ten: 'Hợp đồng (bản mặc định)', kind: 'HOP_DONG' },
     ]);
   });
 
-  it('ba FILE có thật trong `templates/default/`', () => {
+  it('mọi FILE có thật trong `templates/default/`', () => {
     for (const m of MAU_MAC_DINH) {
       expect(existsSync(`${GOC}/${m.tep}`), `thiếu templates/default/${m.tep}`).toBe(true);
     }
@@ -81,7 +83,7 @@ describe('`0165` ba mẫu mặc định', () => {
     expect(co).toEqual(MAU_MAC_DINH.map((m) => m.tep).sort());
   });
 
-  it('ba TÊN MẪU khác nhau — ô chọn của Sale Admin trộn chung hai loại hồ sơ', () => {
+  it('các TÊN MẪU khác nhau — ô chọn của Sale Admin trộn chung hai loại hồ sơ', () => {
     /*
      * `uq_template_ten` chỉ đòi tên duy nhất TRONG TỪNG LOẠI, nên hai mẫu hồ sơ
      * trùng tên vẫn lưu được. Nhưng ô chọn lúc in trộn chung cả hai loại
@@ -158,7 +160,7 @@ describe('`0165` ba mẫu mặc định', () => {
       kind === 'HO_SO_RUT_GON' ? MONG.filter((x) => !BO_O_RUT_GON.includes(x)) : MONG;
 
     const day = MAU_MAC_DINH.filter((x) => x.kind !== 'HOP_DONG');
-    expect(day.length, 'phải có hai mẫu hồ sơ').toBe(2);
+    expect(day.length, 'phải có ba mẫu hồ sơ').toBe(3);
     for (const m of day) {
       const o = placeholdersOf(readFileSync(`${GOC}/${m.tep}`)).map((x) => x.slice(2, -2));
       expect([...o].sort(), m.tep).toEqual(mong(m.kind));
@@ -223,6 +225,7 @@ describe('`0165` ba mẫu mặc định', () => {
     const CHUC_DANH: Record<string, string[]> = {
       'ho-so-day-du.docx': ['Kế toán', 'Trưởng bộ phận', 'Người đề nghị'],
       'ho-so-rut-gon.docx': ['Phó Giám đốc', 'Kế toán', 'Trưởng bộ phận', 'Người đề nghị'],
+      'ho-so-rut-gon-a4-doc.docx': ['Phó Giám đốc', 'Kế toán', 'Trưởng bộ phận', 'Người đề nghị'],
     };
 
     it('MỘT hàng, đúng dãy chức danh của từng mẫu', () => {
@@ -309,6 +312,38 @@ describe('`0165` ba mẫu mặc định', () => {
         ).toBeGreaterThanOrEqual(2);
       }
     });
+  });
+
+  it('`0318` bản rút gọn A4 DỌC giống Y HỆT bản ngang, chỉ khác khổ giấy và bề rộng', () => {
+    /*
+     * Khách hàng: *"nội dung giống y hết bản rút gọn nhưng sẽ là khổ A4 dọc"*. Hai tệp `.docx` là hai bản chép
+     * của một nội dung, nên ca này so cả XML thân (chữ, cỡ chữ, đậm, kẻ ô) sau khi bỏ đúng ba thứ ĐƯỢC PHÉP
+     * khác: khổ/lề trang (`sectPr`) và mọi con số bề rộng. Sửa một tệp mà quên tệp kia là đỏ.
+     */
+    const than = (tep: string) =>
+      documentXml(readFileSync(`${GOC}/${tep}`))
+        .replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/, '')
+        .replace(/ w:w="\d+"/g, '');
+    expect(than('ho-so-rut-gon-a4-doc.docx')).toBe(than('ho-so-rut-gon.docx'));
+    expect(khoGiayCua(readFileSync(`${GOC}/ho-so-rut-gon.docx`))).toBe('a4l');
+    expect(khoGiayCua(readFileSync(`${GOC}/ho-so-rut-gon-a4-doc.docx`))).toBe('a4p');
+  });
+
+  it('`0318` bản A4 dọc: không bảng nào rộng hơn phần chữ của trang', () => {
+    // Bảng `fixed` rộng hơn vùng chữ thì tràn khỏi mép giấy mà không gì báo.
+    const x = documentXml(readFileSync(`${GOC}/ho-so-rut-gon-a4-doc.docx`));
+    const so = (re: RegExp) => Number(x.match(re)![1]);
+    const rong =
+      so(/<w:pgSz w:w="(\d+)"/) - so(/<w:pgMar[^>]* w:left="(\d+)"/) - so(/<w:pgMar[^>]* w:right="(\d+)"/);
+    expect(so(/<w:pgSz[^>]* w:h="(\d+)"/)).toBeGreaterThan(so(/<w:pgSz w:w="(\d+)"/));
+    for (const b of x.match(/<w:tblGrid>.*?<\/w:tblGrid>/g)!) {
+      const tong = [...b.matchAll(/w:w="(\d+)"/g)].reduce((t, m) => t + Number(m[1]), 0);
+      expect(tong).toBeLessThanOrEqual(rong);
+      expect(tong).toBeGreaterThan(rong * 0.98);
+    }
+    for (const m of x.matchAll(/<w:t(?:blW|cW) w:w="(\d+)" w:type="dxa"/g)) {
+      expect(Number(m[1])).toBeLessThanOrEqual(rong);
+    }
   });
 
   it('mẫu HỢP ĐỒNG mặc định là BẢN SAO đúng byte của `mau-hop-dong-a4-doc.docx`', () => {

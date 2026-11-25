@@ -2653,7 +2653,8 @@ Màn hình có **ba thẻ**: *Hồ sơ mẫu đầy đủ* · *Hồ sơ mẫu r�
 việc — tải `.docx` lên, ánh xạ ô trống, lưu — nên chúng ở cùng một chỗ. Phần dưới nói về hai thẻ đầu;
 thẻ *Mẫu hợp đồng* xem mục 9.
 
-**Ba mẫu có sẵn từ lúc cài đặt** `mới 30/08` — mỗi thẻ một mẫu, tên kết thúc bằng *(bản mặc định)*.
+**Bốn mẫu có sẵn từ lúc cài đặt** `sửa 25/11` — mỗi thẻ một mẫu, riêng thẻ *Hồ sơ mẫu rút gọn* có hai
+(khổ ngang và khổ A4 dọc, cùng nội dung); tên kết thúc bằng *(bản mặc định …)*.
 Bạn không phải làm gì để có chúng, và không phải chạy lệnh nào. Sửa được: tải bản của mình lên rồi vô
 hiệu hoá bản mặc định. Vô hiệu hoá xong nó **nằm im**, không tự hiện lại ở lần khởi động sau.
 
@@ -2730,7 +2731,7 @@ lại** ở từng dòng. Cột *Trạng thái* nói mẫu nào đang dùng đư
 > phụ thuộc vào danh sách này. Danh sách mẫu trống là việc phải xử lý, không phải việc hệ thống tự
 > lo.
 >
-> **Sửa lại `30/08`:** hệ thống có ba mẫu mặc định ngay từ lúc cài, nên danh sách chỉ trống khi bạn
+> **Sửa lại `30/08`:** hệ thống có sẵn mẫu mặc định ngay từ lúc cài, nên danh sách chỉ trống khi bạn
 > đã tự vô hiệu hoá hết. Câu *"hệ thống không tự tạo mẫu"* vẫn đúng ở chỗ nó vốn nhắm tới: nó **nạp**
 > ba file bàn giao mở ra xem được, chứ không **dựng** một mẫu bằng mã; và vô hiệu hoá rồi thì nó
 > không tự hiện lại.
@@ -2805,14 +2806,15 @@ luôn ở trong tầm mắt.
   > đi qua luồng duyệt: bản mềm xem ở bước Trưởng bộ phận ký sẽ in ra *Chờ kế toán duyệt lần 1* và
   > một ô *Thời gian duyệt* trống — ép mẫu phải có chúng là ép in ra một câu sai. Bạn **vẫn đặt ô
   > được** nếu muốn, và ba mẫu soạn sẵn kèm phần mềm vẫn in cả hai.
-- **Ba mẫu mặc định, một cho mỗi loại** `sửa 15/11` — *Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)*, *Hồ sơ mẫu
-  rút gọn (bản mặc định 11/2026)* và *Hợp đồng (bản mặc định)*. Hai mẫu hồ sơ đổi tên ngày 15/11 vì nội dung đổi
+- **Bốn mẫu mặc định** `sửa 25/11` — *Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)*, *Hồ sơ mẫu
+  rút gọn (bản mặc định 11/2026)*, *Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)* (nội dung giống y hệt bản rút gọn,
+  khổ A4 dọc) và *Hợp đồng (bản mặc định)*. Hai mẫu hồ sơ đổi tên ngày 15/11 vì nội dung đổi
   (dòng *Tên khách hàng* mới và dòng *Thông tin giao hàng* trước bảng sản phẩm); hai bản tên cũ được **vô hiệu hoá
   tự động** khi nâng cấp — mẫu bạn tự tải lên không bị đụng. Chúng nạp **lúc hệ thống khởi động**, không
   cần `make demo-mau` lẫn `./csbh nap-danh-muc`. Vô hiệu hoá một mẫu mặc định thì nó **nằm im**,
   không mọc lại ở lần khởi động sau.
 - **Bộ file mẫu soạn sẵn** ở `templates/default/` của bộ mã: `ho-so-day-du.docx`,
-  `ho-so-rut-gon.docx`, `hop-dong.docx` — đúng ba file phần mềm tự nạp. Tải một mẫu về từ màn hình
+  `ho-so-rut-gon.docx`, `ho-so-rut-gon-a4-doc.docx`, `hop-dong.docx` — đúng bốn file phần mềm tự nạp. Tải một mẫu về từ màn hình
   *Văn bản mẫu*, sửa câu chữ trong Word, rồi tải lên thành mẫu mới; **tên mẫu phải khác** vì hệ
   thống cấm hai mẫu trùng tên trong cùng một loại.
 - **Khối chữ ký của hai mẫu hồ sơ** `sửa 05/09`: nằm trên **một dòng**, **không kẻ ô**, và giữa

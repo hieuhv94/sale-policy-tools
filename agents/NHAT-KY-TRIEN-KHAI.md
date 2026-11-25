@@ -23648,3 +23648,20 @@ chừng.
 
 
 **4254/4254 xanh.**
+
+## P366 — `0318`: mẫu rút gọn khổ A4 dọc — mẫu mặc định thứ tư
+
+Khách hàng: *"nội dung giống y hết bản rút gọn nhưng sẽ là khổ A4 dọc"*. Thêm `ho-so-rut-gon-a4-doc.docx` vào
+`MAU_MAC_DINH`, **cùng loại** `HO_SO_RUT_GON` (không thêm loại thứ tư: tập cột, mục bắt buộc và thẻ đều giống). Không
+migration — bộ nạp idempotent theo `(kind, name)` tự nạp ở lượt khởi động kế tiếp.
+
+Tệp dựng từ XML của bản ngang, đổi đúng ba thứ: `pgSz`, lề trái 1530 → 864 (bản ngang chừa gáy; khổ dọc cần bề ngang),
+và bề rộng hai bảng (14297 → 10181, lưới chữ ký 3212 → 2545). Hai tệp là hai bản chép nên có ca so CẢ XML thân sau khi
+bỏ đúng ba thứ ấy; ca thứ hai canh bảng `fixed` không rộng hơn vùng chữ. Phá lại: đổi cỡ chữ → 1 đỏ; bảng rộng lại
+14297 → 1 đỏ; khổ ngang → 2 đỏ. In thật qua Gotenberg (5 sản phẩm, tên khách dài): một trang.
+
+Ô chọn xếp `updated_at DESC`, nên trên hệ đang chạy mẫu mới đứng ĐẦU danh sách; ô chọn mở ra ở dòng rỗng nên không ai bị
+chọn hộ. **Thấy mà chưa sửa**: bản rút gọn NGANG với cùng dữ liệu bị ngắt giữa khối chữ ký (chức danh trang 1, tên trang
+2) — hàng chữ ký không có `cantSplit`.
+
+**4256/4256 xanh.**

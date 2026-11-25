@@ -355,12 +355,13 @@ khiến nó được phép chạy ở `production` trong khi các script seed kh
 
 ### Về văn bản mẫu `sửa 30/08`
 
-Hệ thống vừa cài xong đã có **ba mẫu**, mỗi loại một cái:
+Hệ thống vừa cài xong đã có **bốn mẫu** — mỗi loại một cái, riêng rút gọn có hai khổ giấy `sửa 25/11`:
 
 | Thẻ trên màn hình Quản trị | Tên mẫu | File nguồn trong ảnh |
 | --- | --- | --- |
 | Hồ sơ mẫu đầy đủ | `Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)` | `templates/default/ho-so-day-du.docx` |
 | Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn (bản mặc định 11/2026)` | `templates/default/ho-so-rut-gon.docx` |
+| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)` | `templates/default/ho-so-rut-gon-a4-doc.docx` |
 | Mẫu hợp đồng | `Hợp đồng (bản mặc định)` | `templates/default/hop-dong.docx` |
 
 > **Đổi tên 15/11/2026** (`0300`): hai mẫu hồ sơ mang thêm *11/2026* vì nội dung đổi. Migration `0140` vô hiệu

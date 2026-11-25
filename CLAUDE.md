@@ -132,6 +132,9 @@ chi tiết), hộp **đợi danh sách bắt kịp** (read-model trễ ~0,9 giâ
 ngoài khoá, phiên bản mới chen vào thì 409 mà tệp của hồ sơ còn sống đã mất; **outbox chưa gửi KHÔNG dọn** (nguồn của
 nhật ký, Q12). **4254/4254 xanh.**
 
+**XONG — MẪU RÚT GỌN A4 DỌC** (P366, `0318`): mẫu mặc định thứ TƯ `ho-so-rut-gon-a4-doc.docx`, cùng loại `HO_SO_RUT_GON`;
+nội dung phải khớp XML với bản ngang (ca `0318` ở `bo-mau.test.ts`) — sửa một tệp thì sửa cả hai. **4256/4256 xanh.**
+
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay
 TDV khác khôi phục. **4200/4200 xanh.**
