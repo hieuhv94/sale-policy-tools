@@ -23673,3 +23673,29 @@ kể cả khách đã xoá. Không tệp nào của bộ cài đổi (`git diff 
 **Bẫy thấy khi viết hướng dẫn, chưa sửa mã**: `cap-nhat` dừng ở bước migration thì ảnh `-latest` mới đã nằm trên máy mà
 không được trả, nên chạy lại `cap-nhat` so digest thấy bằng nhau và báo *"đang là bản mới nhất"* — phải `lui-lai` trước
 (được, vì migration cuối chưa đổi). **Chưa dựng/đẩy ảnh.** Bộ kiểm đầy đủ 4256/4256 ở P366; từ đó chỉ đổi `VERSION` và tài liệu.
+
+## P368 — `0319`: mọi chữ của ba mẫu CSBH về 12pt, cột chữ nhường chỗ cho cột số
+
+Khách hàng: *"tất cả các size chữ trong bản mềm đều về 12, trừ phần tiêu đề in hoa"*. Đọc *tiêu đề in hoa* là dòng *GIẤY
+ĐỀ NGHỊ…* (giữ 16pt); dòng tên công ty cũng in hoa nhưng không phải tiêu đề → 12pt (đã nêu giả định). Đổi `sz` 28/22 → 24
+ở ba tệp; **chữ bảng sản phẩm không khai cỡ ở ô nào** — nó lấy kiểu `Normal` của mẫu, nên `styles.xml` 20 → 24. Đoạn
+rỗng giữ cỡ cũ: chúng là khoảng ký tay và khoảng ngăn bảng (`0173`). Ba mẫu đổi tên *25/11/2026* + migration `0144` vô
+hiệu hoá bản *11/2026* (lối `0140`).
+
+**In thật mới thấy hồi quy**: mẫu đầy đủ 12pt với bốn khoản CPBH in `1.250.00` / `0`, và `19.96` / `%` ngay ở hai khoản.
+`trongSoCot` không biết bề ngang trang nên thiếu chỗ thì co ĐỀU — cột số vỡ trong khi *Ghi chú* còn rộng. Giờ
+`vungChuEm` đọc khổ, lề, cỡ `Normal` từ CHÍNH tệp mẫu và cột chữ co trước, tới từ dài nhất. `%` ước lượng 0,83 → 1em (cột
+in đậm). Đo lại trên PDF: 2, 4, 6 khoản đều nguyên số; nhiều hơn nữa vẫn co đều như cũ. Áp cho cả hợp đồng.
+
+Phá lại: tắt `coCotChu` → 1 đỏ (bốn khoản); tệp mẫu cũ → 1 đỏ (cỡ chữ). Bẫy backtick trong template literal lần nữa
+(`nang-cap-giao-hang`), `tsc` bắt. Khối chữ ký bị tách trang: sửa ở P369.
+
+## P369 — `0320`: khối chữ ký không tách trang; phiên bản `1.7.1`
+
+Hàng chữ ký của ba mẫu CSBH thêm `cantSplit`: không đủ chỗ thì cả khối sang trang sau, thay vì chức danh trang này và
+tên trang sau. Đo bằng 78 PDF thật (3 mẫu × 1–26 sản phẩm): 0 bản tách. Ba tệp chưa từng phát hành với tên *25/11/2026*
+nên không đổi tên lần nữa. `VERSION` → `1.7.1` (gói `P368`–`P369`, một migration `0144`).
+Bộ kiểm đầy đủ: 4260 xanh + 1 đỏ (`tai-lieu.test` — tài liệu ghi 94 migration, `0144` là tệp thứ 95); sửa con số, chạy lại
+tệp ấy xanh.
+
+**4261/4261 xanh.**

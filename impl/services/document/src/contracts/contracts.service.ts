@@ -27,7 +27,7 @@ import { Gotenberg } from '../infra/gotenberg.js';
 import { FilesService } from '../files/files.service.js';
 import { Storage } from '../infra/storage.js';
 import { TemplatesService } from './templates.service.js';
-import { mergeDocx } from './docx.js';
+import { mergeDocx, vungChuEm } from './docx.js';
 import { bangSanPhamXml } from './bang-san-pham.js';
 import { tron } from './tron.js';
 import { kemNguCanh } from '@csbh/http-kit';
@@ -165,7 +165,7 @@ export class ContractsService {
       // Bảng sản phẩm của HỢP ĐỒNG cũng do hệ thống dựng từ `0067`, với đúng tập
       // cột mà mẫu ấy khai — trước đó nó là một bảng người soạn vẽ tay bằng
       // nhóm khoá `san_pham.`, số cột cố định.
-      banSanPham: bangSanPhamXml(built.policy, template.cot_bang),
+      banSanPham: bangSanPhamXml(built.policy, template.cot_bang, vungChuEm(docx)),
     });
 
     const pdf = await this.gotenberg.docxToPdf(merged, `hop-dong-${built.policyCode}.docx`);

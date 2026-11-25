@@ -86,13 +86,16 @@ beforeAll(async () => {
     INSERT INTO doc.stored_file (id, object_key, file_name, content_type, size_bytes, sha256, owner_kind, purpose, uploaded_by)
     SELECT ('22222222-0000-0000-0000-00000000000' || i)::uuid, 'mau/' || i, 'mau' || i || '.docx', 'application/zip', 100,
            repeat('a', 64), 'TEMPLATE', 'MAU_HD', '${HE_THONG}'
-      FROM generate_series(1, 5) i;
+      FROM generate_series(1, 7) i;
     INSERT INTO doc.contract_template (name, file_id, kind, updated_by)
     VALUES ('Hồ sơ mẫu đầy đủ (bản mặc định)', '22222222-0000-0000-0000-000000000001', 'HO_SO', '${HE_THONG}'),
            ('Hồ sơ mẫu rút gọn (bản mặc định)', '22222222-0000-0000-0000-000000000002', 'HO_SO_RUT_GON', '${HE_THONG}'),
            ('Hợp đồng (bản mặc định)', '22222222-0000-0000-0000-000000000003', 'HOP_DONG', '${HE_THONG}'),
            ('Mẫu riêng của Quản trị', '22222222-0000-0000-0000-000000000004', 'HO_SO', gen_random_uuid()),
-           ('Hồ sơ mẫu rút gọn (bản mặc định) — sửa', '22222222-0000-0000-0000-000000000005', 'HO_SO_RUT_GON', gen_random_uuid());
+           ('Hồ sơ mẫu rút gọn (bản mặc định) — sửa', '22222222-0000-0000-0000-000000000005', 'HO_SO_RUT_GON', gen_random_uuid()),
+           -- 0144: bản 11/2026 do hệ thống nạp bị vô hiệu; mẫu trùng tên của Quản trị (loại khác) thì không.
+           ('Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)', '22222222-0000-0000-0000-000000000006', 'HO_SO_RUT_GON', '${HE_THONG}'),
+           ('Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', '22222222-0000-0000-0000-000000000007', 'HO_SO', gen_random_uuid());
   `);
 
   // 3–5. Bảng kê → nâng cấp → bảng kê.
@@ -124,6 +127,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       '0142_quan_tri_xem_toan_bo.sql',
       // `0314` — khoá `forbid_delete_rejected` thêm lối có kiểm soát: chỉ thay một HÀM.
       '0143_xoa_vinh_vien.sql',
+      // `0319` — vô hiệu hoá ba mẫu CSBH mặc định 11/2026.
+      '0144_mau_csbh_chu_12.sql',
     ]);
   });
 
@@ -133,7 +138,7 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       'cus.customer_address', // xoá hết NHAN_HANG
       'pol.policy', // hai cột ảnh chụp mới (NULL)
       'doc.contract_template', // vô hiệu hoá hai mẫu CSBH mặc định cũ
-      'sys.schema_migration', // bảy dòng ghi nhận (bốn của giao hàng + `0141`–`0143`)
+      'sys.schema_migration', // tám dòng ghi nhận (bốn của giao hàng + `0141`–`0144`)
       'rpt.policy_row', // `0137` thêm cột tỉnh (read-model, dựng lại được)
     ]);
     const MOI = new Set(['cus.giao_hang', 'cus.giao_hang_yeu_cau']);
@@ -178,6 +183,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
         'Hồ sơ mẫu đầy đủ (bản mặc định)=true',
         'Hồ sơ mẫu rút gọn (bản mặc định) — sửa=false',
         'Hồ sơ mẫu rút gọn (bản mặc định)=true',
+        'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)=true',
+        'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)=false',
         'Hợp đồng (bản mặc định)=false',
         'Mẫu riêng của Quản trị=false',
       ].sort(),

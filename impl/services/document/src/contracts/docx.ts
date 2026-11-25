@@ -52,6 +52,30 @@ const unzip = (buf: Buffer): Record<string, Uint8Array> => {
 
 export const documentXml = (buf: Buffer): string => strFromU8(unzip(buf)[DOCUMENT_XML]!);
 
+/**
+ * Bề ngang VÙNG CHỮ của mẫu, tính bằng em của chữ bảng sản phẩm (`0319`) — khổ trừ hai lề, chia cỡ chữ kiểu `Normal`
+ * (ô bảng không khai cỡ chữ nên nó lấy kiểu ấy). Đọc không ra thì `undefined`: phép chia cột làm như trước.
+ */
+export function vungChuEm(buf: Buffer): number | undefined {
+  const x = documentXml(buf);
+  const so = (s: string | undefined, re: RegExp): number | undefined => {
+    const m = s?.match(re);
+    return m ? Number(m[1]) : undefined;
+  };
+  const mar = x.match(/<w:pgMar[^>]*>/)?.[0];
+  const w = so(x.match(/<w:pgSz[^>]*>/)?.[0], /w:w="(\d+)"/);
+  const trai = so(mar, /w:left="(\d+)"/);
+  const phai = so(mar, /w:right="(\d+)"/);
+  const st = unzip(buf)['word/styles.xml'];
+  if (w === undefined || trai === undefined || phai === undefined || st === undefined) return undefined;
+  const styles = strFromU8(st);
+  const normal = styles.match(/<w:style [^>]*w:styleId="Normal"[^>]*>[\s\S]*?<\/w:style>/)?.[0];
+  const macDinh = styles.match(/<w:rPrDefault>[\s\S]*?<\/w:rPrDefault>/)?.[0];
+  const sz = so(normal, /<w:sz w:val="(\d+)"/) ?? so(macDinh, /<w:sz w:val="(\d+)"/);
+  // `w:sz` là nửa điểm; một em = sz/2 điểm = sz × 10 twip.
+  return sz ? (w - trai - phai) / (sz * 10) : undefined;
+}
+
 const rezip = (buf: Buffer, xml: string): Buffer => {
   const files = unzip(buf);
   files[DOCUMENT_XML] = strToU8(xml);

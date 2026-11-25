@@ -24,6 +24,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAU_MAC_DINH, documentXml, khoGiayCua, mergeDocx, placeholdersOf, scalarValue } from '@csbh/document/testing';
+import { strFromU8, unzipSync } from 'fflate';
 import { BO_MAU, THU_MUC } from '../../scripts/tao-mau-ho-so.js';
 
 const GOC = `${THU_MUC}/default`;
@@ -59,9 +60,9 @@ describe('`0165` ba mẫu mặc định', () => {
      */
     expect(MAU_MAC_DINH).toEqual([
       // `0300` — hai mẫu CSBH ĐỔI TÊN có migration đi kèm (`0140` vô hiệu hoá bản tên cũ).
-      { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', kind: 'HO_SO' },
-      { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
-      { tep: 'ho-so-rut-gon-a4-doc.docx', ten: 'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
+      { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 25/11/2026)', kind: 'HO_SO' },
+      { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 25/11/2026)', kind: 'HO_SO_RUT_GON' },
+      { tep: 'ho-so-rut-gon-a4-doc.docx', ten: 'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 25/11/2026)', kind: 'HO_SO_RUT_GON' },
       { tep: 'hop-dong.docx', ten: 'Hợp đồng (bản mặc định)', kind: 'HOP_DONG' },
     ]);
   });
@@ -289,6 +290,10 @@ describe('`0165` ba mẫu mặc định', () => {
       }
     });
 
+    it('`0320` hàng chữ ký KHÔNG bị cắt qua hai trang — chức danh trang này, tên trang sau', () => {
+      for (const m of MAU_HO_SO) expect(bangChuKy(m.tep), m.tep).toContain('<w:trPr><w:cantSplit/></w:trPr>');
+    });
+
     it('có KHOẢNG TRỐNG giữa chức danh và tên, để ký tay sau khi in', () => {
       /*
        * *"Để khoảng trống ở giữa tên người ký và chức danh để có thể ký bằng tay
@@ -312,6 +317,24 @@ describe('`0165` ba mẫu mặc định', () => {
         ).toBeGreaterThanOrEqual(2);
       }
     });
+  });
+
+  it('`0319` ba mẫu CSBH: MỌI chữ 12pt, trừ tiêu đề GIẤY ĐỀ NGHỊ… giữ 16pt', () => {
+    for (const m of MAU_MAC_DINH.filter((x) => x.kind !== 'HOP_DONG')) {
+      const x = documentXml(readFileSync(`${GOC}/${m.tep}`));
+      const runs = [...x.matchAll(/<w:r[ >](?:(?!<\/w:r>).)*<\/w:r>/gs)].map((r) => ({
+        chu: [...r[0].matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''),
+        co: r[0].match(/<w:sz w:val="(\d+)"/)?.[1],
+      })).filter((r) => r.chu.trim() !== '');
+      expect(runs.length, m.tep).toBeGreaterThan(10);
+      const tieuDe = runs.filter((r) => r.chu.includes('GIẤY ĐỀ NGHỊ'));
+      expect(tieuDe.map((r) => r.co), m.tep).toEqual(['32']);
+      for (const r of runs.filter((y) => !tieuDe.includes(y))) expect(r.co, `${m.tep}: ${r.chu}`).toBe('24');
+      // Bảng sản phẩm do hệ thống chèn, ô KHÔNG khai cỡ chữ — nó lấy kiểu `Normal` của chính tệp mẫu.
+      const styles = strFromU8(unzipSync(readFileSync(`${GOC}/${m.tep}`))['word/styles.xml']!);
+      const normal = styles.match(/<w:style [^>]*w:default="1" w:styleId="Normal">.*?<\/w:style>/s)![0];
+      expect(normal.match(/<w:sz w:val="(\d+)"/)?.[1], `${m.tep}: chữ bảng sản phẩm`).toBe('24');
+    }
   });
 
   it('`0318` bản rút gọn A4 DỌC giống Y HỆT bản ngang, chỉ khác khổ giấy và bề rộng', () => {

@@ -4177,3 +4177,7 @@ sao lưu** (đường duy nhất để lấy lại) · nút **Xoá vĩnh viễn*
 
 **Thêm mẫu rút gọn khổ A4 dọc** (25/11) — *"nội dung giống y hết bản rút gọn nhưng sẽ là khổ A4 dọc"* · mẫu mặc định
 thứ tư, cùng loại *Hồ sơ mẫu rút gọn* (cùng sáu cột, cùng mục bắt buộc); bản khổ ngang giữ nguyên.
+
+**Cỡ chữ bản mềm CSBH** (25/11) — *"tất cả các size chữ trong bản mềm đều về 12, trừ phần tiêu đề in hoa đối với cả 3
+văn bản mẫu của CSBH"* · ba mẫu mặc định: mọi chữ 12pt kể cả bảng sản phẩm và tên công ty; riêng dòng *GIẤY ĐỀ NGHỊ
+CHÍNH SÁCH KHÁCH HÀNG* giữ 16pt · hợp đồng và mẫu Quản trị tự tải không đổi cỡ chữ.

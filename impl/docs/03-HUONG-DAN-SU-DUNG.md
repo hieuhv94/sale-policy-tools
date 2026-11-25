@@ -2806,13 +2806,16 @@ luôn ở trong tầm mắt.
   > đi qua luồng duyệt: bản mềm xem ở bước Trưởng bộ phận ký sẽ in ra *Chờ kế toán duyệt lần 1* và
   > một ô *Thời gian duyệt* trống — ép mẫu phải có chúng là ép in ra một câu sai. Bạn **vẫn đặt ô
   > được** nếu muốn, và ba mẫu soạn sẵn kèm phần mềm vẫn in cả hai.
-- **Bốn mẫu mặc định** `sửa 25/11` — *Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)*, *Hồ sơ mẫu
-  rút gọn (bản mặc định 11/2026)*, *Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)* (nội dung giống y hệt bản rút gọn,
+- **Bốn mẫu mặc định** `sửa 25/11` — *Hồ sơ mẫu đầy đủ (bản mặc định 25/11/2026)*, *Hồ sơ mẫu
+  rút gọn (bản mặc định 25/11/2026)*, *Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 25/11/2026)* (nội dung giống y hệt bản rút gọn,
   khổ A4 dọc) và *Hợp đồng (bản mặc định)*. Hai mẫu hồ sơ đổi tên ngày 15/11 vì nội dung đổi
   (dòng *Tên khách hàng* mới và dòng *Thông tin giao hàng* trước bảng sản phẩm); hai bản tên cũ được **vô hiệu hoá
   tự động** khi nâng cấp — mẫu bạn tự tải lên không bị đụng. Chúng nạp **lúc hệ thống khởi động**, không
   cần `make demo-mau` lẫn `./csbh nap-danh-muc`. Vô hiệu hoá một mẫu mặc định thì nó **nằm im**,
   không mọc lại ở lần khởi động sau.
+- **Cỡ chữ ba mẫu hồ sơ mặc định** `mới 25/11` — mọi chữ 12pt kể cả bảng sản phẩm, riêng dòng *GIẤY ĐỀ NGHỊ CHÍNH
+  SÁCH KHÁCH HÀNG* 16pt. Bảng nhiều cột thì cột *Tên sản phẩm* và *Ghi chú* xuống dòng trước để các con số giữ trọn
+  trên một dòng. Khối chữ ký luôn nằm trọn trên một trang.
 - **Bộ file mẫu soạn sẵn** ở `templates/default/` của bộ mã: `ho-so-day-du.docx`,
   `ho-so-rut-gon.docx`, `ho-so-rut-gon-a4-doc.docx`, `hop-dong.docx` — đúng bốn file phần mềm tự nạp. Tải một mẫu về từ màn hình
   *Văn bản mẫu*, sửa câu chữ trong Word, rồi tải lên thành mẫu mới; **tên mẫu phải khác** vì hệ

@@ -398,7 +398,7 @@ const rongChu = (s: string): number => {
     else if (c === ' ') em += 0.25;
     else if ('.,:;\''.includes(c)) em += 0.25;
     else if ('-/()'.includes(c)) em += 0.31;
-    else if (c === '%') em += 0.83;
+    else if (c === '%') em += 1; // chữ ĐẬM — cột tỷ lệ in đậm (`0319`)
     // Chữ HOA (kể cả chữ hoa có dấu) rộng hơn hẳn chữ thường — `MST` với `mst`
     // lệch nhau gần một nửa.
     else if (c === c.toUpperCase() && c !== c.toLowerCase()) em += 0.72;
@@ -446,6 +446,7 @@ const trongSoCot = (
   duLieu: string[][],
   soCot: number,
   cot: KhoaCot[],
+  rongEm?: number,
 ): number[] => {
   const tran = cot.flatMap((k) => {
     const c = COT_BANG.find((x) => x.khoa === k)!;
@@ -458,7 +459,34 @@ const trongSoCot = (
       Math.max(rongTuDaiNhat(td), ...duLieu.map((h) => rongChu(h[i] ?? ''))),
     ) + LE_O_EM,
   );
-  return apDungSan(can);
+  return apDungSan(rongEm === undefined ? can : coCotChu(can, tran, tieuDeHang, duLieu, rongEm));
+};
+
+/**
+ * THIẾU CHỖ thì cột CHỮ co trước (`0319`): tên sản phẩm và ghi chú xuống dòng được giữa hai từ, còn cột số bị co là
+ * `1.250.000` in thành `1.250.00` / `0` — một con số đọc nhầm được trên tờ giấy đem ký. Mỗi cột chữ co tới TỪ DÀI NHẤT
+ * của nó, chia phần thiếu theo phần còn co được. Vẫn thiếu (quá nhiều khoản CPBH) thì `table()` co đều như trước.
+ */
+const coCotChu = (
+  can: number[],
+  tran: number[],
+  tieuDeHang: string[],
+  duLieu: string[][],
+  rongEm: number,
+): number[] => {
+  const thieu = can.reduce((a, b) => a + b, 0) - rongEm;
+  if (thieu <= 0) return can;
+  const coDuoc = can.map((c, i) =>
+    tran[i] === Infinity
+      ? 0
+      : Math.max(
+          0,
+          c - LE_O_EM - Math.max(rongTuDaiNhat(tieuDeHang[i]!), ...duLieu.map((h) => rongTuDaiNhat(h[i] ?? ''))),
+        ),
+  );
+  const tong = coDuoc.reduce((a, b) => a + b, 0);
+  if (tong === 0) return can;
+  return can.map((c, i) => c - (coDuoc[i]! * Math.min(thieu, tong)) / tong);
 };
 
 /**
@@ -483,7 +511,7 @@ const apDungSan = (can: number[]): number[] => {
   return ra;
 };
 
-export function bangSanPhamXml(p: PolicyFull, cotKhai?: unknown): string {
+export function bangSanPhamXml(p: PolicyFull, cotKhai?: unknown, rongEm?: number): string {
   const cot = chuanHoaCot(cotKhai);
   // Không chọn cột CPBH lẻ thì KHÔNG tính số cột: `soCotCpbh` quét mọi dòng, và
   // quét để rồi vứt đi là việc thừa trên đường nóng của mọi lượt xem bản mềm.
@@ -518,7 +546,7 @@ export function bangSanPhamXml(p: PolicyFull, cotKhai?: unknown): string {
   const hangDuLieu = p.lines.map((l, i) => dong(l, i, soCot, cot));
   // Dựng NỘI DUNG trước rồi mới đo bề rộng: từ `0172` bề rộng cột là hàm của
   // chính những chuỗi này, nên không tính trước chúng được.
-  const ts = trongSoCot(hangTieuDe, hangDuLieu, soCot, cot);
+  const ts = trongSoCot(hangTieuDe, hangDuLieu, soCot, cot, rongEm);
   return table(
     [
       // Hàng tiêu đề LẶP LẠI ở mỗi trang — hồ sơ 60 dòng tràn sang sáu trang, và

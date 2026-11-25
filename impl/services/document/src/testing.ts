@@ -33,7 +33,7 @@ export {
   scalarValue,
   type NhomTruong,
 } from './contracts/sources.js';
-export { makeDocx, mergeDocx, para, table, tableRow, placeholdersOf, documentXml, khoGiayCua, O_BANG_SAN_PHAM } from './contracts/docx.js';
+export { makeDocx, mergeDocx, para, table, tableRow, placeholdersOf, documentXml, khoGiayCua, vungChuEm, O_BANG_SAN_PHAM } from './contracts/docx.js';
 export { SYSTEM_USER_ID } from './contracts/bootstrap.js';
 export { DocumentOutbox } from './infra/outbox.relay.js';
 

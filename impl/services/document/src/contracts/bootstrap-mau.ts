@@ -88,8 +88,12 @@ export const MAU_MAC_DINH: { tep: string; ten: string; kind: Loai }[] = [
    * cách DUY NHẤT để hệ đang chạy nạp bản mới; bản cũ bị migration `0140` vô hiệu hoá (theo đúng tên cũ,
    * do hệ thống tạo). Hợp đồng GIỮ tên: tệp không đổi, dòng *Nơi nhận hàng* đổi theo dữ liệu.
    */
-  { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)', kind: 'HO_SO' },
-  { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 11/2026)', kind: 'HO_SO_RUT_GON' },
+  /*
+   * `0319` — đổi tên lần nữa (*25/11/2026*): mọi chữ về 12pt, trừ tiêu đề. Migration `0144` vô hiệu hoá ba bản
+   * *11/2026*. Cỡ chữ bảng sản phẩm không khai ở ô nào — nó lấy kiểu `Normal` trong `styles.xml` của mẫu.
+   */
+  { tep: 'ho-so-day-du.docx', ten: 'Hồ sơ mẫu đầy đủ (bản mặc định 25/11/2026)', kind: 'HO_SO' },
+  { tep: 'ho-so-rut-gon.docx', ten: 'Hồ sơ mẫu rút gọn (bản mặc định 25/11/2026)', kind: 'HO_SO_RUT_GON' },
   /*
    * `0318` — bản rút gọn khổ A4 DỌC: nội dung giống y hết bản ngang (ca `0318` ở `bo-mau.test.ts` so cả XML),
    * chỉ khác khổ, lề và bề rộng. Cùng loại nên cùng sáu cột và nằm chung thẻ; hệ đang chạy tự nạp ở lượt khởi
@@ -97,7 +101,7 @@ export const MAU_MAC_DINH: { tep: string; ten: string; kind: Loai }[] = [
    */
   {
     tep: 'ho-so-rut-gon-a4-doc.docx',
-    ten: 'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)',
+    ten: 'Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 25/11/2026)',
     kind: 'HO_SO_RUT_GON',
   },
   { tep: 'hop-dong.docx', ten: 'Hợp đồng (bản mặc định)', kind: 'HOP_DONG' },

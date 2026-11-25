@@ -24,7 +24,7 @@ import { Gotenberg } from '../infra/gotenberg.js';
 import { FilesService } from '../files/files.service.js';
 import { LOAI_HO_SO, TemplatesService } from '../contracts/templates.service.js';
 import { bangSanPhamXml } from '../contracts/bang-san-pham.js';
-import { mergeDocx } from '../contracts/docx.js';
+import { mergeDocx, vungChuEm } from '../contracts/docx.js';
 import { dmyHm } from '../contracts/dinh-dang.js';
 import { tron } from '../contracts/tron.js';
 
@@ -181,11 +181,12 @@ export class RenderService {
 
     // `docxCua` chứ không đọc thẳng kho: object mất thì nó ném một lỗi CÓ TÊN
     // thay vì để `S3Error` chui ra thành 500 (`0059`).
-    const docx = mergeDocx(await this.templates.docxCua(mau.template), {
+    const tep = await this.templates.docxCua(mau.template);
+    const docx = mergeDocx(tep, {
       values,
       // Bảng sản phẩm do HỆ THỐNG dựng, đúng số cột CPBH của chính hồ sơ này
       // (muc 7.1), và đúng tập cột của CHÍNH MẪU NÀY (`0067`).
-      banSanPham: bangSanPhamXml(policy, mau.template.cot_bang),
+      banSanPham: bangSanPhamXml(policy, mau.template.cot_bang, vungChuEm(tep)),
     });
     const body = await this.gotenberg.docxToPdf(docx, `${policy.code}.docx`);
 
@@ -237,9 +238,10 @@ export class RenderService {
     const { policy, customer, people } = await this.collect(policyId, me);
     const mau = await this.templates.chon('HO_SO', mauId);
     const { values } = tron(mau.fields, { policy, customer, people });
-    const docx = mergeDocx(await this.templates.docxCua(mau.template), {
+    const tep = await this.templates.docxCua(mau.template);
+    const docx = mergeDocx(tep, {
       values,
-      banSanPham: bangSanPhamXml(policy, mau.template.cot_bang),
+      banSanPham: bangSanPhamXml(policy, mau.template.cot_bang, vungChuEm(tep)),
     });
     const body = await this.gotenberg.docxToPdf(docx, `${policy.code}.docx`);
 

@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 94 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 95 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -134,6 +134,8 @@ nhật ký, Q12). **4254/4254 xanh.**
 
 **XONG — MẪU RÚT GỌN A4 DỌC** (P366, `0318`): mẫu mặc định thứ TƯ `ho-so-rut-gon-a4-doc.docx`, cùng loại `HO_SO_RUT_GON`;
 nội dung phải khớp XML với bản ngang (ca `0318` ở `bo-mau.test.ts`) — sửa một tệp thì sửa cả hai. **4256/4256 xanh.**
+**P368–P369** (`0319`, `0320`, migration `0144`, bản `1.7.1`): ba mẫu CSBH mọi chữ 12pt trừ tiêu đề (bảng sản phẩm lấy kiểu
+`Normal` của mẫu), mẫu đổi tên *25/11/2026*; cột chữ co trước cột số (`vungChuEm`); hàng chữ ký `cantSplit`. **4261/4261 xanh.**
 
 **XONG — KHÁCH ĐÃ XOÁ KHÔNG SỬA ĐƯỢC** (P360, `0312`): nút *Sửa* ẩn và máy chủ chặn lượt sửa thông tin (`409
 CUSTOMER_RETIRED`, đứng SAU `assertChinhTdv`); lượt chỉ đổi TDV phụ trách của Quản trị VẪN được — đường để khách về tay

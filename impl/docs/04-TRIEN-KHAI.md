@@ -359,13 +359,16 @@ Hệ thống vừa cài xong đã có **bốn mẫu** — mỗi loại một cá
 
 | Thẻ trên màn hình Quản trị | Tên mẫu | File nguồn trong ảnh |
 | --- | --- | --- |
-| Hồ sơ mẫu đầy đủ | `Hồ sơ mẫu đầy đủ (bản mặc định 11/2026)` | `templates/default/ho-so-day-du.docx` |
-| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn (bản mặc định 11/2026)` | `templates/default/ho-so-rut-gon.docx` |
-| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 11/2026)` | `templates/default/ho-so-rut-gon-a4-doc.docx` |
+| Hồ sơ mẫu đầy đủ | `Hồ sơ mẫu đầy đủ (bản mặc định 25/11/2026)` | `templates/default/ho-so-day-du.docx` |
+| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn (bản mặc định 25/11/2026)` | `templates/default/ho-so-rut-gon.docx` |
+| Hồ sơ mẫu rút gọn | `Hồ sơ mẫu rút gọn A4 dọc (bản mặc định 25/11/2026)` | `templates/default/ho-so-rut-gon-a4-doc.docx` |
 | Mẫu hợp đồng | `Hợp đồng (bản mặc định)` | `templates/default/hop-dong.docx` |
 
 > **Đổi tên 15/11/2026** (`0300`): hai mẫu hồ sơ mang thêm *11/2026* vì nội dung đổi. Migration `0140` vô hiệu
 > hoá đúng hai dòng tên cũ do hệ thống nạp; `document` nạp hai bản tên mới ở lượt khởi động kế tiếp.
+
+> **Đổi tên 25/11/2026** (`0319`): ba mẫu hồ sơ mang *25/11/2026* vì mọi chữ về 12pt (trừ tiêu đề). Migration `0144`
+> vô hiệu hoá các bản *11/2026* do hệ thống nạp; mẫu Quản trị tự tải giữ nguyên.
 
 Chúng nạp **một lần duy nhất**, ở lượt khởi động đầu tiên nào thấy chưa có mẫu
 mang đúng tên ấy. Vô hiệu hoá một mẫu mặc định thì nó **nằm im** — lượt khởi
@@ -602,6 +605,12 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > sang mô hình `-latest`: chép `deploy/compose.prod.yml` và tệp `csbh` mới sang máy,
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
+
+> **Từ `1.7.0` lên `1.7.1`** `mới 25/11`. Ba mẫu CSBH: mọi chữ 12pt (trừ tiêu đề), cột số không vỡ khi nhiều khoản
+> CPBH, khối chữ ký không tách trang. **Một migration** (`0144`, chỉ vô hiệu hoá các mẫu mặc định tên *11/2026*), không
+> tệp nào của bộ cài đổi: **`sudo csbh cap-nhat`**. `csbh lui-lai` thôi dùng được một mình (đã có migration mới). Máy còn
+> ở `1.6.0` lên thẳng `1.7.1` được — làm theo mục ngay dưới. Kiểm: `csbh phien-ban` ra `1.7.1`, ô chọn mẫu có ba mẫu tên
+> *25/11/2026* và không còn *11/2026*.
 
 > **Từ `1.6.0` lên `1.7.0`** `mới 25/11`. Bản này gói `P353`–`P366`: nhập giá theo phần trăm giá bán Công ty; thư của một
 > CSBH gom một luồng; xoá được hồ sơ *Quá hạn duyệt*, ô *Xem tất cả* ở danh sách hồ sơ và khách hàng; khôi phục

@@ -27,13 +27,16 @@
  * được phụ thuộc vào nó). Thứ kiểm được — và là đúng thứ đã hỏng — là **hai dãy
  * số phải khớp nhau**.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   COT_BANG,
   COT_MAC_DINH,
   COT_MAU_MAC_DINH,
+  COT_RUT_GON,
   RONG_TOI_THIEU_PCT,
   bangSanPhamXml,
+  vungChuEm,
   makeDocx,
 } from '@csbh/document/testing';
 
@@ -105,6 +108,46 @@ describe('`0135` lưới cột và ô nói CÙNG một điều', () => {
     // Chiều đối chiếu, và nó bắt đúng hình dạng cũ: mười một cột bằng nhau.
     const g = luoi(bangSanPhamXml(hoSo()));
     expect(new Set(g).size, 'mọi cột cùng bề rộng — `trongSo` lại mất tác dụng').toBeGreaterThan(1);
+  });
+});
+
+describe('`0319` thiếu chỗ thì cột CHỮ co trước, cột số giữ đủ', () => {
+  const coGoc = (n: string) => vungChuEm(readFileSync(`templates/default/${n}.docx`))!;
+  const hs = (soKhoan: number) => ({
+    lines: [
+      {
+        ngay_ap_dung: '2026-11-25', product_code_snap: 'SP-001',
+        product_name_snap: 'Cerna Pro dành cho người tiểu đường 400g', company_price: '1250000',
+        wholesale_price: '1062500', cpbh: ['150000', '112000', '190000', '145000'].slice(0, soKhoan),
+        cpbh_total: '262000', net_price: '1000500', discount_rate: '19.96', note: 'Áp dụng cho đơn từ 10 thùng',
+      },
+    ],
+  }) as never;
+
+  it('đọc vùng chữ (em) từ CHÍNH tệp mẫu: khổ, lề, cỡ chữ Normal', () => {
+    expect(coGoc('ho-so-day-du')).toBeCloseTo((16834 - 864 * 2) / 240, 3);
+    expect(coGoc('ho-so-rut-gon')).toBeCloseTo((16834 - 864 - 1530) / 240, 3);
+    expect(coGoc('ho-so-rut-gon-a4-doc')).toBeCloseTo((11909 - 864 * 2) / 240, 3);
+    expect(coGoc('hop-dong')).toBeCloseTo((11906 - 1134 * 2) / 220, 3);
+  });
+
+  it('mẫu đầy đủ 12pt, BỐN khoản CPBH: giá, ngày, mã, tỷ lệ không bị bẻ giữa số', () => {
+    const rong = coGoc('ho-so-day-du');
+    const em = tyLe(oHangDau(bangSanPhamXml(hs(4), COT_MAU_MAC_DINH, rong))).map((x) => (x / 100) * rong);
+    const cot = COT_MAU_MAC_DINH.flatMap((k) => (k === 'cpbh' ? ['cpbh', 'cpbh', 'cpbh', 'cpbh'] : [k]));
+    // Bề rộng chữ thật (Times: số 0,5em, '.' 0,25em, '/' 0,28em, '%' đậm 1em, chữ hoa ≤ 0,72em) + lề 114/240.
+    const CAN: Record<string, number> = {
+      ngay_ap_dung: 4.56, ma_san_pham: 3.1, gia_cong_ty: 4, gia_ban_buon: 4, cpbh_tong: 3.25, cpbh: 3.25,
+      gia_thu_ve: 4, ty_le_ck: 3.25,
+    };
+    cot.forEach((k, i) => {
+      const can = CAN[k];
+      if (can !== undefined) expect(em[i]!, `${k} (${i})`).toBeGreaterThanOrEqual(can + 114 / 240);
+    });
+  });
+
+  it('đủ chỗ thì chia như cũ — truyền vùng chữ rộng không đổi gì', () => {
+    expect(bangSanPhamXml(hs(2), COT_RUT_GON, 500)).toBe(bangSanPhamXml(hs(2), COT_RUT_GON));
   });
 });
 
