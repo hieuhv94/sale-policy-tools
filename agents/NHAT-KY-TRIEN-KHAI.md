@@ -23729,3 +23729,9 @@ Lượt đầy đủ: 2 đỏ đều là số đếm migration (`tai-lieu` 95→
 **Chưa dựng/đẩy ảnh, `VERSION` chưa nâng.** Trên production cần `cap-nhat` để `0145` dọn khách `BN 99`.
 
 **4279/4279 xanh.**
+
+## P371 — Phiên bản `1.7.2`
+
+`VERSION` → `1.7.2` (gói `P370`). **Một migration `0145`** từ `1.7.1`, dừng nếu gộp khoảng trắng làm hai mã trùng nhau.
+Không tệp nào của bộ cài đổi (`git diff 701b983 -- impl/deploy impl/scripts` rỗng). Bộ kiểm đầy đủ 4279/4279 ở P370; từ
+đó chỉ đổi `VERSION` và tài liệu.

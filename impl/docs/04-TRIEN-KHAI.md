@@ -621,6 +621,15 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
+> **Từ `1.7.1` lên `1.7.2`** `mới 26/11`. Mã khách hàng và mã hồ sơ gộp khoảng trắng thừa lúc lưu (hai dấu cách liền
+> nhau, NBSP chép từ Excel) — trước đó mã như vậy không gõ lại khớp được ở hộp *Xoá vĩnh viễn*. **Một migration**
+> (`0145`, dọn các mã đã lưu), không tệp nào của bộ cài đổi: **`sudo csbh cap-nhat`**.
+>
+> - **`0145` DỪNG nếu dọn xong hai mã thành trùng nhau.** Kiểm TRƯỚC bằng lệnh ở mục *Nâng cấp lên bản GỘP KHOẢNG TRẮNG
+>   TRONG MÃ* (§5); mã nào ra mà gộp xong trùng một mã khác thì sửa trước. Lỡ dừng: `sudo csbh lui-lai` → sửa →
+>   `sudo csbh cap-nhat` (như ghi chú `1.7.0`).
+> - Kiểm sau khi xong: `csbh phien-ban` ra `1.7.2`; khách `BN 99 - ( test )` xoá vĩnh viễn được bằng đúng mã nhìn thấy.
+
 > **Từ `1.7.0` lên `1.7.1`** `mới 25/11`. Ba mẫu CSBH: mọi chữ 12pt (trừ tiêu đề), cột số không vỡ khi nhiều khoản
 > CPBH, khối chữ ký không tách trang. **Một migration** (`0144`, chỉ vô hiệu hoá các mẫu mặc định tên *11/2026*), không
 > tệp nào của bộ cài đổi: **`sudo csbh cap-nhat`**. `csbh lui-lai` thôi dùng được một mình (đã có migration mới). Máy còn
