@@ -519,7 +519,7 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 
 | Trường | Quy tắc |
 |---|---|
-| Mã khách hàng | **Khóa định danh.** Kế toán cấp bên ngoài phần mềm; hệ thống chặn trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu). **Sửa được** `sửa 28/09`: chỉ TDV phụ trách, chỉ khi khách **chưa có CSBH đang có hiệu lực**; mã cũ dùng lại được |
+| Mã khách hàng | **Khóa định danh.** Kế toán cấp bên ngoài phần mềm; hệ thống chặn trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu). **Khoảng trắng thừa giữa mã được gộp lúc lưu** `sửa 26/11`: hai dấu cách liền nhau, dấu cách chép từ Excel (NBSP), tab đều thành một dấu cách. **Sửa được** `sửa 28/09`: chỉ TDV phụ trách, chỉ khi khách **chưa có CSBH đang có hiệu lực**; mã cũ dùng lại được |
 | Tên khách hàng / hộ kinh doanh / công ty | Nhập tay, dùng tra cứu và lọc |
 | **Tên cơ sở y tế** `mới 15/11` | **Bắt buộc.** In trong dòng *Tên khách hàng* của tờ CSBH. Khách lập trước 15/11 chưa có thì hiện `—`, **lần sửa kế tiếp bắt buộc điền**, và **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền. Đóng băng vào hồ sơ lúc gửi duyệt |
 | **Tên người phụ trách** `mới 15/11`, `sửa 18/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
@@ -4181,3 +4181,9 @@ thứ tư, cùng loại *Hồ sơ mẫu rút gọn* (cùng sáu cột, cùng m�
 **Cỡ chữ bản mềm CSBH** (25/11) — *"tất cả các size chữ trong bản mềm đều về 12, trừ phần tiêu đề in hoa đối với cả 3
 văn bản mẫu của CSBH"* · ba mẫu mặc định: mọi chữ 12pt kể cả bảng sản phẩm và tên công ty; riêng dòng *GIẤY ĐỀ NGHỊ
 CHÍNH SÁCH KHÁCH HÀNG* giữ 16pt · hợp đồng và mẫu Quản trị tự tải không đổi cỡ chữ.
+
+**Khoảng trắng thừa trong mã khách hàng và mã hồ sơ** (26/11) — đo trên hệ thật: khách `BN 99 - ( test )` lưu 17 ký
+tự (một khoảng trắng thừa mà màn hình vẽ thành một), nên hộp *Xoá vĩnh viễn* — gõ lại đúng từng ký tự — báo *"chưa
+khớp"* ở mọi lượt gõ · chốt **sửa ở nguồn**: lúc lưu, mọi dãy khoảng trắng giữa mã (dấu cách đôi, NBSP chép từ Excel,
+tab ở mã khách) gộp thành **một dấu cách**; chữ hoa thường và dấu giữ nguyên · mã đã có được **dọn một lần khi nâng
+cấp** (dừng nếu dọn xong hai mã thành trùng) · mã đã in trên tờ CSBH đã gửi (ảnh chụp) **không đổi**.

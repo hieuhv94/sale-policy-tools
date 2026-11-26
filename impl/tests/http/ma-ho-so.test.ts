@@ -29,11 +29,21 @@ describe('`0198` mã hồ sơ — hình dạng', () => {
     expect(ma('CSBH-2026-000123')).toBe('CSBH-2026-000123');
   });
 
-  it('cắt khoảng trắng hai đầu, giữ nguyên phần giữa', () => {
+  it('cắt khoảng trắng hai đầu, giữ nguyên MỘT dấu cách giữa chuỗi', () => {
     expect(ma('  CSBH-2026-000123  ')).toBe('CSBH-2026-000123');
-    // KHÔNG bóp khoảng trắng giữa chuỗi: đó là thứ người dùng cố ý gõ, và sửa hộ
-    // là làm mã hiện ra khác mã họ vừa nhìn.
+    // Một dấu cách giữa chuỗi là thứ người dùng cố ý gõ — giữ.
     expect(ma('CSBH 2026 000123')).toBe('CSBH 2026 000123');
+  });
+
+  it('`0321` GỘP dấu cách đôi và NBSP — trình duyệt vẽ chúng thành một dấu cách', () => {
+    // `0198` từng giữ nguyên phần giữa với lý do "sửa hộ là làm mã hiện ra khác mã họ vừa nhìn". Với hai dấu cách thì
+    // NGƯỢC lại: thứ họ nhìn là MỘT dấu cách, và giữ chuỗi thô mới là làm mã khác thứ hiện ra — hộp *Xoá vĩnh viễn*
+    // (gõ lại đúng từng ký tự) không bao giờ khớp được.
+    expect(ma('CSBH  2026\u00a0000123')).toBe('CSBH 2026 000123');
+  });
+
+  it('`0321` tab vẫn là KY_TU — kiểm ký tự điều khiển TRƯỚC khi gộp', () => {
+    expect(loi('CSBH\t2026')).toBe('KY_TU');
   });
 
   it('KHÔNG viết hoa hộ, KHÔNG bỏ dấu hộ', () => {

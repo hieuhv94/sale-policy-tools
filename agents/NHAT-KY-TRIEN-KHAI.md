@@ -23699,3 +23699,33 @@ Bộ kiểm đầy đủ: 4260 xanh + 1 đỏ (`tai-lieu.test` — tài liệu g
 tệp ấy xanh.
 
 **4261/4261 xanh.**
+
+## P370 — `0321`: mã khách hàng và mã hồ sơ gộp khoảng trắng lúc lưu
+
+Báo lỗi trên production: Quản trị xoá vĩnh viễn khách `BN 99 - ( test )`, gõ lại đúng mã mà hộp báo *"chưa khớp"* ở mọi
+lượt. **Đo trên production** (`csbh psql`): mã dài **17** ký tự, chuỗi nhìn thấy dài 16 — một khoảng trắng thừa (hai dấu
+cách liền nhau hoặc NBSP chép từ Excel). Trình duyệt GỘP dãy khoảng trắng khi vẽ, nên `<code>{ma}</code>` trong hộp, câu
+lỗi máy chủ, và cả lượt chép-dán từ màn hình đều cho bản 16 ký tự; `0314` so ĐÚNG TỪNG KÝ TỰ nên không bao giờ khớp.
+Lỗ có từ đầu: `str()` và lượt sửa mã chỉ `trim()` hai đầu — vô hại tới khi có một phép so nghiêm ngặt.
+
+Sửa ở NGUỒN, không nới phép so (chốt hướng A): `gopKhoangTrang` ở `http-kit` (`\s+` → một dấu cách, cắt hai đầu; `\s`
+của JS phủ NBSP, U+2000–200A, U+3000, U+FEFF), gọi ở lượt lập + sửa mã khách và trong `chuanHoaMa` của mã hồ sơ. Ở
+`chuanHoaMa` **ký tự điều khiển kiểm TRƯỚC khi gộp** — gộp trước thì tab/xuống dòng thành dấu cách, lặng lẽ nhận một mã
+`0198` đã chọn báo lỗi (lượt phá 4 làm đỏ đúng hai ca ấy). Kiểm độ dài SAU khi gộp. Câu `0198` *"KHÔNG bóp khoảng trắng
+giữa chuỗi — sửa hộ là làm mã hiện ra khác mã họ vừa nhìn"*: với MỘT dấu cách vẫn đúng; với hai thì ngược lại — thứ họ
+nhìn là một dấu cách.
+
+Migration `0145`: hàm `public.gop_khoang_trang` (bản SQL — liệt kê ký tự TƯỜNG MINH, vì `[[:space:]]` theo `LC_CTYPE` và
+có thể không phủ NBSP ở locale `C`), dọn `cus.customer.code`, `pol.policy.code` và bản chép sống `rpt.policy_row`
+(`code`, `customer_code`). **Không đụng** `kh_ma_snap`, nhật ký, thông báo, tên tệp đã lưu. **DỪNG** nếu gộp xong hai mã
+thành trùng (khách: theo `upper()` như `uq_customer_code_norm`; hồ sơ: chính xác) — thử thật trong transaction: dọn
+`20 → 19` ký tự, và cặp `"… -  ( TEST )"`/`"… - ( test )"` làm nó dừng kèm danh sách. `04-TRIEN-KHAI` có lệnh kiểm trước.
+
+Ca kiểm: `tests/db/gop-khoang-trang.test.ts` (11 ca, bản SQL ↔ TS; + CSDL không còn mã bẩn), 2 ca HTTP khách hàng (ca đầu
+dựng lại đúng tình huống: lập với hai dấu cách + NBSP, Quản trị gõ bản nhìn thấy → xoá được), 1 ca HTTP + 2 ca thuần mã
+hồ sơ. Phá lại năm lượt, năm đỏ đúng tầng: lập khách không gộp · sửa mã chỉ `trim` · `chuanHoaMa` không gộp · gộp trước
+khi kiểm ký tự điều khiển · bản SQL thiếu NBSP (5/11 ca đối chiếu đỏ). Mốc đối chứng cùng bộ lọc `-t 0321`: xanh.
+Lượt đầy đủ: 2 đỏ đều là số đếm migration (`tai-lieu` 95→96, danh sách `nang-cap-giao-hang`), sửa rồi chạy lại hai tệp xanh.
+**Chưa dựng/đẩy ảnh, `VERSION` chưa nâng.** Trên production cần `cap-nhat` để `0145` dọn khách `BN 99`.
+
+**4279/4279 xanh.**

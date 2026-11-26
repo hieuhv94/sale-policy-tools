@@ -129,6 +129,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       '0143_xoa_vinh_vien.sql',
       // `0319` — vô hiệu hoá ba mẫu CSBH mặc định 11/2026.
       '0144_mau_csbh_chu_12.sql',
+      // `0321` — gộp khoảng trắng trong mã: dữ liệu mẫu ở đây mã sạch nên không dòng nào đổi; thêm một HÀM `public`.
+      '0145_gop_khoang_trang_ma.sql',
     ]);
   });
 

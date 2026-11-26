@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PG, paged, pgCode, type AuthUser, type Page, kemNguCanh } from '@csbh/http-kit';
+import { PG, paged, pgCode, type AuthUser, type Page, kemNguCanh, gopKhoangTrang } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { ScopeClient } from '../infra/scope.client.js';
 import { PolicyClient } from '../infra/policy.client.js';
@@ -320,7 +320,8 @@ export class CustomersService {
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$14,$15)
            RETURNING *`,
           [
-            input.code,
+            // Gộp khoảng trắng (`0321`): mã đi qua đây là mã người ta sẽ phải gõ lại đúng từng ký tự.
+            gopKhoangTrang(input.code),
             input.name,
             input.idNumber ?? null,
             input.customerType,
@@ -513,7 +514,8 @@ export class CustomersService {
      * coi hai chuỗi là một. Gửi lại ĐÚNG mã đang có thì không phải đổi, nên
      * không vướng khoá CSBH hiệu lực bên dưới.
      */
-    const maMoi = patch.code?.trim();
+    // Gộp khoảng trắng chứ không chỉ cắt hai đầu (`0321`) — xem `gopKhoangTrang`.
+    const maMoi = patch.code === undefined ? undefined : gopKhoangTrang(patch.code);
     if (maMoi !== undefined && maMoi === '') {
       throw new BadRequestException({
         code: 'CUSTOMER_CODE_REQUIRED',

@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 95 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 96 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -131,6 +131,11 @@ chi tiết), hộp **đợi danh sách bắt kịp** (read-model trễ ~0,9 giâ
 **P365 XONG** (`0317`, soát cuối độc lập): khoá dòng hồ sơ (`FOR UPDATE`) TRƯỚC khi xoá tệp — bản đầu xoá tệp
 ngoài khoá, phiên bản mới chen vào thì 409 mà tệp của hồ sơ còn sống đã mất; **outbox chưa gửi KHÔNG dọn** (nguồn của
 nhật ký, Q12). **4254/4254 xanh.**
+
+**XONG — MÃ GỘP KHOẢNG TRẮNG** (P370, `0321`, migration `0145`): mã khách hàng và mã hồ sơ gộp mọi dãy khoảng trắng
+(dấu cách đôi, NBSP, tab ở mã khách) thành một dấu cách lúc lưu — `gopKhoangTrang` (`http-kit`), bản SQL
+`public.gop_khoang_trang` có ca đối chiếu. Gốc: khách production `BN 99 - ( test )` lưu 17 ký tự, trình duyệt vẽ 16, hộp
+*Xoá vĩnh viễn* (đúng từng ký tự) không bao giờ khớp. Migration DỪNG nếu gộp xong thành trùng. **4279/4279 xanh.**
 
 **XONG — MẪU RÚT GỌN A4 DỌC** (P366, `0318`): mẫu mặc định thứ TƯ `ho-so-rut-gon-a4-doc.docx`, cùng loại `HO_SO_RUT_GON`;
 nội dung phải khớp XML với bản ngang (ca `0318` ở `bo-mau.test.ts`) — sửa một tệp thì sửa cả hai. **4256/4256 xanh.**

@@ -2678,6 +2678,17 @@ describe('`0198` mã hồ sơ do TDV đặt', () => {
     expect(r.body.code).toBe(ma);
   });
 
+  it('`0321` mã tự gõ có dấu cách đôi / NBSP thì lưu bản đã gộp', async () => {
+    const ma = maRieng();
+    const r = await post('/policies', {
+      customerId: await makeCustomer(),
+      code: `${ma}  -\u00a0A`,
+      lines: [line(await makeProduct())],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.code).toBe(`${ma} - A`);
+  });
+
   it('KHÔNG gửi mã thì máy chủ tự sinh — bốn chỗ gọi máy-với-máy vẫn chạy', async () => {
     const r = await post('/policies', {
       customerId: await makeCustomer(),

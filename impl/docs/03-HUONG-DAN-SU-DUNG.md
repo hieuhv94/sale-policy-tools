@@ -679,6 +679,9 @@ diện, **mã số thuế**, số điện thoại.
   sao; khách đang có CSBH hiệu lực thì ô mã cũng xám và ghi rõ mã CSBH ấy. Hồ sơ CSBH **đã gửi
   duyệt** vẫn giữ mã cũ — đó là mã in trên tờ giấy đã gửi. Mã cũ được giải phóng: khách hàng khác
   lập bằng đúng mã ấy được.
+- **Khoảng trắng thừa trong mã được gộp** `sửa 26/11` — gõ (hoặc dán từ Excel) mã có hai dấu cách liền
+  nhau thì phần mềm lưu thành một dấu cách, đúng như màn hình hiển thị. Mã hồ sơ CSBH cũng vậy. Nhờ đó
+  khi phải gõ lại mã để xác nhận (ví dụ *Xoá vĩnh viễn*), gõ đúng thứ nhìn thấy là khớp.
 - **Số điện thoại** `sửa 01/09` — không bắt buộc, và **không còn chặn lượt gửi duyệt**: hai mẫu hồ
   sơ mặc định thôi in số điện thoại nên không có ô trắng nào để lo. Trường vẫn ở đó, vẫn nên điền,
   và mẫu nào muốn in vẫn đặt ô trống được.

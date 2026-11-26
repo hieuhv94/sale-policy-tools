@@ -1920,3 +1920,28 @@ describe('`0315` soát cuối — M-4: xoá vĩnh viễn khách GIỮ sự kiệ
     expect(await khoa()).toEqual([...truoc, 'customer.purged']);
   });
 });
+
+/**
+ * `0321` — mã khách hàng GỘP khoảng trắng lúc lưu. Dựng lại đúng ca trên production 26/11/2026: khách lập với mã có hai
+ * dấu cách / NBSP, màn hình vẽ ra `… 99 - ( test )`, Quản trị gõ lại đúng thứ nhìn thấy mà hộp *Xoá vĩnh viễn* báo
+ * *"chưa khớp"* mãi.
+ */
+describe('`0321` mã khách hàng gộp khoảng trắng', () => {
+  it('lập với hai dấu cách + NBSP thì lưu mã ĐÚNG NHƯ HIỂN THỊ, và Quản trị gõ lại thứ nhìn thấy là xoá được', async () => {
+    const goc = code();
+    const c = await post('/customers', base({ code: `${goc}  99 - ( test )` }));
+    expect(c.status, JSON.stringify(c.body)).toBe(201);
+    const thay = `${goc} 99 - ( test )`;
+    expect(c.body.code).toBe(thay);
+    const r = await post(`/customers/${c.body.id}/xoa-vinh-vien`, { ma: thay }, 'admin01');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+  });
+
+  it('sửa mã với tab / dấu cách đôi thì lưu bản đã gộp', async () => {
+    const c = await post('/customers', base());
+    const goc = code();
+    const r = await patch(`/customers/${c.body.id}`, { code: `${goc}\t-  MOI` });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.code).toBe(`${goc} - MOI`);
+  });
+});

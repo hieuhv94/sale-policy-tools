@@ -382,6 +382,21 @@ hiện đúng một cột — cái tên — nên hai mẫu trùng tên là hai d
 phân biệt được. Hệ quả khi sửa một mẫu: tải bản mới lên phải đặt **tên khác**,
 rồi vô hiệu hoá bản cũ; tên cũ không dùng lại được.
 
+### Nâng cấp lên bản GỘP KHOẢNG TRẮNG TRONG MÃ `mới 26/11`
+
+Migration `0145` dọn mã khách hàng và mã hồ sơ đã lưu: mọi dãy khoảng trắng giữa mã (dấu cách đôi, NBSP chép
+từ Excel, tab) thành một dấu cách. **DỪNG nếu dọn xong hai mã thành trùng nhau** và in ra từng nhóm — hệ thống
+không chọn hộ mã nào giữ. Cách gỡ: sửa mã của một khách/hồ sơ trong mỗi nhóm, rồi chạy lại `./csbh cap-nhat`.
+Kiểm trước khi nâng cấp (chỉ đọc):
+
+```bash
+sudo csbh psql -c "SELECT 'khach' AS bang, code FROM cus.customer WHERE code ~ '\s\s|[\t ]' UNION ALL SELECT 'ho_so', code FROM pol.policy WHERE code ~ '\s\s|[\t ]';"
+```
+
+Mã đã in trên tờ CSBH đã gửi duyệt (ảnh chụp) không đổi.
+
+---
+
 ### Nâng cấp lên bản THÔNG TIN GIAO HÀNG CÓ DUYỆT `mới 15/11`
 
 Bốn migration chưa có trên máy chạy `1.5.1`: `0137` (bộ lọc tỉnh), `0138` (hai ô khách hàng mới), `0139`

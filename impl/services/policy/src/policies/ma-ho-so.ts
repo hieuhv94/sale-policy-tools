@@ -33,6 +33,8 @@
  * không cấm chữ tiếng Việt, không cấm khoảng trắng giữa chuỗi.
  */
 
+import { gopKhoangTrang } from '@csbh/http-kit';
+
 /**
  * Ký tự điều khiển (kể cả xuống dòng và tab) — chỗ chèn được một header mới.
  *
@@ -69,14 +71,19 @@ export const CAU_LOI_MA: Record<LoiMa, string> = {
  * Chuẩn hoá rồi kiểm. Trả `{ ma }` hoặc `{ loi }` — KHÔNG ném, để chỗ gọi quyết
  * định thành `400` hay thành một câu trên màn hình.
  *
- * CẮT KHOẢNG TRẮNG HAI ĐẦU và không làm gì thêm: viết hoa hộ hay bỏ dấu hộ là
- * đổi thứ người dùng vừa gõ mà không nói, và mã là thứ họ sẽ đối chiếu bằng mắt
- * với một tờ giấy.
+ * Cắt khoảng trắng hai đầu và GỘP khoảng trắng giữa chuỗi (`0321`), không làm gì
+ * thêm: viết hoa hộ hay bỏ dấu hộ là đổi thứ người dùng vừa gõ mà không nói, và mã
+ * là thứ họ sẽ đối chiếu bằng mắt với một tờ giấy — mà hai dấu cách liền nhau thì
+ * mắt KHÔNG đối chiếu được (trình duyệt vẽ chúng thành một).
+ *
+ * Ký tự điều khiển kiểm TRÊN CHUỖI CHƯA GỘP: `gopKhoangTrang` biến tab và xuống
+ * dòng thành dấu cách, gộp trước là lặng lẽ nhận một mã mà `0198` đã chọn báo lỗi.
  */
 export function chuanHoaMa(raw: string): { ma: string } | { loi: LoiMa } {
-  const ma = raw.trim();
-  if (ma === '') return { loi: 'RONG' };
+  const tho = raw.trim();
+  if (tho === '') return { loi: 'RONG' };
+  if (DIEU_KHIEN.test(tho) || CAM.test(tho)) return { loi: 'KY_TU' };
+  const ma = gopKhoangTrang(tho);
   if (ma.length > DAI_TOI_DA_MA) return { loi: 'DAI' };
-  if (DIEU_KHIEN.test(ma) || CAM.test(ma)) return { loi: 'KY_TU' };
   return { ma };
 }
