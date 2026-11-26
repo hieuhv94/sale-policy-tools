@@ -23735,3 +23735,5 @@ Lượt đầy đủ: 2 đỏ đều là số đếm migration (`tai-lieu` 95→
 `VERSION` → `1.7.2` (gói `P370`). **Một migration `0145`** từ `1.7.1`, dừng nếu gộp khoảng trắng làm hai mã trùng nhau.
 Không tệp nào của bộ cài đổi (`git diff 701b983 -- impl/deploy impl/scripts` rỗng). Bộ kiểm đầy đủ 4279/4279 ở P370; từ
 đó chỉ đổi `VERSION` và tài liệu.
+**Đã dựng và đẩy** ba ảnh `1.7.2` (thẻ số trước, `-latest` sau — cùng digest: service `cc1e76cb…`, web `42301184…`, ops
+`944802b5…`). Production lên bằng `sudo csbh cap-nhat`; `0145` dọn mã khách `BN 99 - ( test )`.
