@@ -18,8 +18,9 @@ import { kemNguCanh, xacNhanGoLai, type AuthUser } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { PolicyClient } from '../infra/policy.client.js';
 import { DocumentClient } from '../infra/document.client.js';
+import { DkkdService } from '../dkkd/dkkd.service.js';
 
-type DongKhach = { id: string; code: string; name: string; status: string };
+type DongKhach = { id: string; code: string; name: string; status: string; dkkd_id: string };
 
 @Injectable()
 export class XoaVinhVienKhachService {
@@ -27,12 +28,13 @@ export class XoaVinhVienKhachService {
     private readonly db: Db,
     private readonly policies: PolicyClient,
     private readonly documents: DocumentClient,
+    private readonly dkkd: DkkdService,
   ) {}
 
   private async dong(id: string): Promise<DongKhach> {
     const r = await this.db.one<DongKhach>(
       // `0322` — tên HKD ở ĐKKD.
-      `SELECT c.id, c.code, d.ten AS name, c.status::text AS status
+      `SELECT c.id, c.code, d.ten AS name, c.status::text AS status, c.dkkd_id
          FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE c.id = $1`,
       [id],
     );
@@ -67,6 +69,8 @@ export class XoaVinhVienKhachService {
       // Sự kiện CHƯA GỬI của khách GIỮ NGUYÊN (soát cuối, M-4): chúng là nguồn của dòng nhật ký (Q12), và relay gửi
       // theo `seq` nên `customer.purged` luôn tới sau chúng.
       await c.query(`DELETE FROM cus.customer WHERE id = $1`, [id]);
+      // `0323` — khách cuối cùng của ĐKKD thì ĐKKD (và ảnh) mất theo, cùng transaction, fail closed (D4).
+      await this.dkkd.xoaNeuHetKhach(c, k.dkkd_id, me);
       await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
         'customer.purged',
         JSON.stringify(

@@ -18,7 +18,8 @@ import { Db } from '../infra/db.js';
 import { Clients } from '../infra/clients.js';
 import { Storage, sha256 } from '../infra/storage.js';
 
-export type OwnerKind = 'POLICY' | 'CUSTOMER' | 'TEMPLATE';
+// `0323` — `DKKD`: ảnh giấy đăng ký kinh doanh (chủ là ĐKKD của `customer`, không phải một khách).
+export type OwnerKind = 'POLICY' | 'CUSTOMER' | 'TEMPLATE' | 'DKKD';
 /**
  * `BAN_CSBH` và `BAN_DA_KY` ĐÃ GỠ (`0103`) — hai mục đích của bản lưu ký số, thứ
  * không ai gọi bao giờ. Hai GIÁ TRỊ ENUM vẫn còn trong `doc.file_purpose`:
@@ -41,7 +42,7 @@ export type OwnerKind = 'POLICY' | 'CUSTOMER' | 'TEMPLATE';
  * (`ownerKind = POLICY`), nhưng quyền đọc KHÔNG theo bốn cột người như các tệp hồ sơ
  * khác: nó hỏi `policy` (xem `assertCanReadRow`).
  */
-export type Purpose = 'HO_SO' | 'SCAN' | 'PHAP_LY' | 'MAU_HD' | 'BAN_CSBH' | 'BINH_LUAN';
+export type Purpose = 'HO_SO' | 'SCAN' | 'PHAP_LY' | 'MAU_HD' | 'BAN_CSBH' | 'BINH_LUAN' | 'DKKD';
 
 export const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -75,6 +76,8 @@ const ALLOWED: Record<Purpose, string[]> = {
   HO_SO: ['application/pdf', 'image/jpeg', 'image/png'],
   SCAN: ['application/pdf', 'image/jpeg', 'image/png'],
   PHAP_LY: ['application/pdf', 'image/jpeg', 'image/png'],
+  // `0323` — ảnh giấy ĐKKD: cùng loại tệp với hồ sơ pháp lý (giấy tờ chụp hoặc quét).
+  DKKD: ['application/pdf', 'image/jpeg', 'image/png'],
   MAU_HD: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   // `0167` — bản mềm đã lưu. CHỈ PDF, và không phải vì thận trọng: nó do
   // Gotenberg dựng ra ngay trước lượt ghi, nên mọi giá trị khác ở đây sẽ là một
@@ -727,7 +730,7 @@ export class FilesService {
    * lượt sau làm lại được; S3 coi xoá một khoá đã mất là thành công nên lượt lặp không vấp. Bản chụp kho tệp trong sao
    * lưu (liên kết cứng, `0250`) không đụng tới (Q11).
    */
-  async xoaVinhVienTheoChu(ownerKind: 'POLICY' | 'CUSTOMER', ownerId: string): Promise<{ soTep: number }> {
+  async xoaVinhVienTheoChu(ownerKind: 'POLICY' | 'CUSTOMER' | 'DKKD', ownerId: string): Promise<{ soTep: number }> {
     const rows = await this.db.q<FileRow>(
       `SELECT * FROM doc.stored_file WHERE owner_kind = $1::doc.owner_kind AND owner_id = $2`,
       [ownerKind, ownerId],

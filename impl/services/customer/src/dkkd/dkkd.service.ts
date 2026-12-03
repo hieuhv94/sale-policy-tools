@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { PG, kemNguCanh, type AuthUser } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { IdentityClient } from '../infra/identity.client.js';
+import { DocumentClient } from '../infra/document.client.js';
 import type { DkkdVao } from './dkkd.vao.js';
 import { chuanMst, tenHienThi } from './ten-hien-thi.js';
 
@@ -45,7 +46,45 @@ export class DkkdService {
   constructor(
     private readonly db: Db,
     private readonly identity: IdentityClient,
+    private readonly documents: DocumentClient,
   ) {}
+
+  /**
+   * ĐKKD TỰ MẤT khi khách cuối cùng rời nó (luật 3.11) — gọi TRONG transaction vừa làm một khách rời ĐKKD (đổi ĐKKD,
+   * xoá hẳn, xoá vĩnh viễn). Trả `true` nếu đã xoá.
+   *
+   * Khoá dòng ĐKKD `FOR UPDATE` TRƯỚC khi đếm: lượt gắn khách mới giữ `FOR SHARE` (`khoaDeGan`), nên hoặc lượt gắn
+   * commit trước và lượt đếm thấy khách mới (giữ ĐKKD), hoặc ĐKKD mất trước và lượt gắn nhận 404 — không bao giờ
+   * một khách trỏ tới ĐKKD đã xoá (C10). Đếm MỌI trạng thái: khách đã xoá thường vẫn giữ ĐKKD (luật 3.11).
+   *
+   * Ảnh xoá trên kho TRƯỚC dòng và FAIL CLOSED (`0317`): kho lỗi thì cả transaction lăn ngược — khách chưa rời,
+   * bấm lại là xong (C3).
+   */
+  async xoaNeuHetKhach(c: PoolClient, dkkdId: string, me: AuthUser | null): Promise<boolean> {
+    const d = (await c.query<DongDkkd>(`SELECT * FROM cus.dang_ky_kinh_doanh WHERE id = $1 FOR UPDATE`, [dkkdId])).rows[0];
+    if (!d) return false;
+    const con = await c.query(`SELECT 1 FROM cus.customer WHERE dkkd_id = $1 LIMIT 1`, [dkkdId]);
+    if ((con.rowCount ?? 0) > 0) return false;
+    await this.documents.xoaTepDkkd(dkkdId);
+    await c.query(`DELETE FROM cus.dkkd_anh WHERE dkkd_id = $1`, [dkkdId]);
+    await c.query(`DELETE FROM cus.dang_ky_kinh_doanh WHERE id = $1`, [dkkdId]);
+    await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1, $2::jsonb)`, [
+      'dkkd.purged',
+      JSON.stringify(
+        kemNguCanh({
+          entity: 'dkkd',
+          id: dkkdId,
+          dkkdId,
+          customerIds: [],
+          action: 'PURGED',
+          actorId: me?.id ?? null,
+          before: tomTatDkkd(d),
+          at: new Date().toISOString(),
+        }),
+      ),
+    ]);
+    return true;
+  }
 
   async theoId(id: string): Promise<DongDkkd | null> {
     return (await this.db.one<DongDkkd>(`SELECT * FROM cus.dang_ky_kinh_doanh WHERE id = $1`, [id])) ?? null;

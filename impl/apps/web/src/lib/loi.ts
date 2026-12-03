@@ -656,6 +656,7 @@ export const BANG_LOI: Record<string, Muc> = {
   // `0323` — sửa ĐKKD dùng chung: người lưu sau nhận bản hiện tại để so (hộp *Sửa* bày bảng so sánh, `0325`).
   DKKD_CONCURRENT_UPDATE: { dang: 'hop-thoai', tuMayChu: true },
   NOT_DKKD_EDITOR: { dang: 'hop-thoai', tuMayChu: true },
+  DKKD_SAME: { dang: 'hop-thoai', tuMayChu: true },
   /*
    * `0223` — dưới ô số điện thoại. Biểu mẫu tự báo đỏ và làm xám nút Lưu trước
    * khi gửi, nên mã này canh lượt gọi API thẳng.

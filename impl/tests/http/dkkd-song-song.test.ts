@@ -9,6 +9,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createTestApp as createCustomerApp } from '@csbh/customer/testing';
 import {
   accessTokenFor,
+  bootDocumentListening,
   bootIdentityListening,
   clearAccountCache,
   clearScopeCache,
@@ -21,6 +22,8 @@ const P = 'ZZDKSS';
 let identity: INestApplication;
 let app: INestApplication;
 let restoreIdentity: () => void;
+let documentApp: INestApplication | undefined;
+let restoreDocument: (() => void) | undefined;
 const tok: Record<string, string> = {};
 
 let n = 0;
@@ -60,10 +63,16 @@ beforeAll(async () => {
   await clearAccountCache();
   await clearScopeCache();
   app = await createCustomerApp();
+  // ĐKKD hết khách xoá ảnh qua `document` (fail closed) — thiếu nó thì mọi lượt đổi khách cuối trả 500.
+  const dc = await bootDocumentListening();
+  documentApp = dc.app;
+  restoreDocument = dc.restore;
   for (const u of ['tdv01', 'tdv02']) tok[u] = await accessTokenFor(identity, u, 'Test@1234');
 });
 
 afterAll(async () => {
+  await documentApp?.close();
+  restoreDocument?.();
   await app?.close();
   await identity?.close();
   restoreIdentity?.();
@@ -99,5 +108,65 @@ describe('`0323` hai TDV cùng lưu một ĐKKD', () => {
       )).rows[0]!,
     );
     expect(sau).toEqual({ nguoi_dai_dien: thang, phien_ban: d.phienBan + 1 });
+  });
+});
+
+describe('`0323` đổi ĐKKD song song với các lượt khác', () => {
+  const lap = async (over: Record<string, unknown> = {}, who = 'tdv01') =>
+    (await http(app)).post('/customers').set('Authorization', `Bearer ${tok[who]}`).send(thanKhach(over));
+  const conDkkd = (id: string) =>
+    withAdminDb(async (c) => (await c.query(`SELECT 1 FROM cus.dang_ky_kinh_doanh WHERE id = $1`, [id])).rowCount === 1);
+
+  it('C9 hai khách cuối cùng của một ĐKKD CÙNG đổi đi → ĐKKD cũ xoá đúng một lần, cả hai 200', async () => {
+    const k1 = await lap();
+    const k2 = await lap({ dkkd: { id: k1.body.dkkdId } }, 'tdv02');
+    const dich = await lap();
+    const a1 = await http(app);
+    const a2 = await http(app);
+    const p1 = a1.post(`/customers/${k1.body.id}/doi-dkkd`).set('Authorization', `Bearer ${tok['tdv01']}`).send({ dkkdId: dich.body.dkkdId });
+    const p2 = a2.post(`/customers/${k2.body.id}/doi-dkkd`).set('Authorization', `Bearer ${tok['tdv02']}`).send({ dkkdId: dich.body.dkkdId });
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect([r1.status, r2.status]).toEqual([200, 200]);
+    expect([r1.body.dkkdCuDaXoa, r2.body.dkkdCuDaXoa].filter(Boolean)).toHaveLength(1);
+    expect(await conDkkd(k1.body.dkkdId)).toBe(false);
+  });
+
+  it('C10 khách cuối đổi đi SONG SONG với lượt gắn khách mới vào ĐKKD ấy → không bao giờ trỏ ĐKKD đã xoá', async () => {
+    const k1 = await lap();
+    const dich = await lap();
+    const a1 = await http(app);
+    const a2 = await http(app);
+    const pDoi = a1.post(`/customers/${k1.body.id}/doi-dkkd`).set('Authorization', `Bearer ${tok['tdv01']}`).send({ dkkdId: dich.body.dkkdId });
+    const pGan = a2.post('/customers').set('Authorization', `Bearer ${tok['tdv02']}`).send(thanKhach({ dkkd: { id: k1.body.dkkdId } }));
+    const [rDoi, rGan] = await Promise.all([pDoi, pGan]);
+    expect(rDoi.status).toBe(200);
+    expect([201, 404]).toContain(rGan.status);
+    if (rGan.status === 201) {
+      expect(await conDkkd(k1.body.dkkdId)).toBe(true);
+      expect(rDoi.body.dkkdCuDaXoa).toBe(false);
+    } else {
+      expect(rGan.body.code).toBe('DKKD_NOT_FOUND');
+      expect(await conDkkd(k1.body.dkkdId)).toBe(false);
+    }
+    const treo = await withAdminDb(async (c) =>
+      (await c.query(`SELECT 1 FROM cus.customer c LEFT JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE d.id IS NULL`)).rowCount,
+    );
+    expect(treo).toBe(0);
+  });
+
+  it('C11 khách cuối đổi đi SONG SONG với lượt sửa ĐKKD cũ → sửa 200 trước hoặc 404 sau, không bao giờ 500', async () => {
+    const k1 = await lap();
+    const dich = await lap();
+    const d = (await (await http(app)).get(`/customers/${k1.body.id}`).set('Authorization', `Bearer ${tok['tdv01']}`)).body.dkkd;
+    const a1 = await http(app);
+    const a2 = await http(app);
+    const pDoi = a1.post(`/customers/${k1.body.id}/doi-dkkd`).set('Authorization', `Bearer ${tok['tdv01']}`).send({ dkkdId: dich.body.dkkdId });
+    const pSua = a2.patch(`/customers/dkkd/${d.id}`).set('Authorization', `Bearer ${tok['tdv01']}`).send({
+      ten: d.ten, soNhaPhuongXa: d.soNhaPhuongXa, nguoiDaiDien: 'Sửa đúng lúc đổi', chucDanh: d.chucDanh,
+      dienThoai: d.dienThoai, maSoThue: d.maSoThue, phienBan: d.phienBan,
+    });
+    const [rDoi, rSua] = await Promise.all([pDoi, pSua]);
+    expect(rDoi.status).toBe(200);
+    expect([200, 403, 404]).toContain(rSua.status);
   });
 });

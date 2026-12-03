@@ -15,7 +15,7 @@ import { cauNo, loiDieuKhoan, type DieuKhoanNo } from './dieu-khoan.js';
 import { chuanTinhThanh } from './tinh-thanh.js';
 import { KHACH_COT, KHACH_TU, dieuKienTuKhoa } from '../dkkd/khach-sql.js';
 import { DkkdService } from '../dkkd/dkkd.service.js';
-import type { DkkdChon } from '../dkkd/dkkd.vao.js';
+import type { DkkdChon, DkkdVao } from '../dkkd/dkkd.vao.js';
 import { tenHienThi } from '../dkkd/ten-hien-thi.js';
 
 /**
@@ -542,6 +542,67 @@ export class CustomersService {
   }
 
   /**
+   * ĐỔI ĐKKD của một khách (luật 3.12) — sang ĐKKD đã có (`dkkdId`) hoặc tạo mới rồi đổi (`moi`), một transaction.
+   *
+   * Chỉ TDV phụ trách CHÍNH khách này (TDV khác dùng chung ĐKKD thì 403), khách đang hợp tác; đổi được cả khi khách
+   * có CSBH hiệu lực — CSBH đã chụp số. Thứ tự KHOÁ cố định ở mọi đường chạm hai ĐKKD: dòng khách trước, rồi các ĐKKD
+   * theo `id` tăng dần — hai khách cuối cùng của một ĐKKD cùng đổi đi song song thì không khoá chéo nhau (C9).
+   * Khách vừa rời là khách cuối của ĐKKD cũ thì ĐKKD ấy mất theo (`xoaNeuHetKhach`).
+   */
+  async doiDkkd(id: string, dich: { dkkdId: string } | { moi: DkkdVao }, me: AuthUser) {
+    const cur = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id]);
+    if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
+    await this.assertInScope(cur.tdv_user_id, me, id);
+    this.assertChinhTdv(cur, me);
+    if (cur.status === 'NGUNG_HOP_TAC') {
+      throw new ConflictException({
+        code: 'CUSTOMER_RETIRED',
+        message: 'Khách hàng đã xoá thì không đổi được đăng ký kinh doanh. Khôi phục khách hàng trước.',
+      });
+    }
+    if ('dkkdId' in dich && dich.dkkdId === cur.dkkd_id) {
+      throw new BadRequestException({ code: 'DKKD_SAME', message: 'Khách hàng đang gắn đúng đăng ký kinh doanh này.' });
+    }
+    const { dkkdMoi, cuDaXoa } = await this.db.tx(async (c) => {
+      const k = (await c.query<{ dkkd_id: string; status: string }>(
+        `SELECT dkkd_id, status::text AS status FROM cus.customer WHERE id = $1 FOR UPDATE`,
+        [id],
+      )).rows[0];
+      if (!k) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
+      const cu = k.dkkd_id;
+      let moi: string;
+      if ('moi' in dich) {
+        await c.query(`SELECT 1 FROM cus.dang_ky_kinh_doanh WHERE id = $1 FOR UPDATE`, [cu]);
+        moi = await this.dkkd.taoTrongGiaoDich(c, dich.moi, me);
+      } else {
+        moi = dich.dkkdId;
+        if (moi === cu) throw new BadRequestException({ code: 'DKKD_SAME', message: 'Khách hàng đang gắn đúng đăng ký kinh doanh này.' });
+        for (const x of [cu, moi].sort()) {
+          const r = await c.query(`SELECT 1 FROM cus.dang_ky_kinh_doanh WHERE id = $1 FOR UPDATE`, [x]);
+          if (x === moi && r.rowCount === 0) throw new NotFoundException({ code: 'DKKD_NOT_FOUND' });
+        }
+      }
+      await c.query(`UPDATE cus.customer SET dkkd_id = $2, updated_at = now() WHERE id = $1`, [id, moi]);
+      await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
+        'customer.changed',
+        JSON.stringify(kemNguCanh({
+          entity: 'customer',
+          id,
+          customerId: id,
+          actorId: me.id,
+          action: 'DKKD_CHANGED',
+          before: { dkkdId: cu },
+          after: { dkkdId: moi },
+          at: new Date().toISOString(),
+        })),
+      ]);
+      const xoa = await this.dkkd.xoaNeuHetKhach(c, cu, me);
+      return { dkkdMoi: moi, cuDaXoa: xoa };
+    });
+    return { id, dkkdId: dkkdMoi, dkkdCuDaXoa: cuDaXoa };
+  }
+
+  /**
    * Xem trước: bấm *Ngừng hợp tác* bây giờ thì chuyện gì xảy ra (`0034`).
    *
    * Màn hình phải nói được ba con số TRƯỚC khi người dùng bấm, vì ba kết cục
@@ -638,6 +699,8 @@ export class CustomersService {
             }
             throw e;
           });
+        // `0323` — khách xoá HẲN là khách cuối cùng của ĐKKD thì ĐKKD (và ảnh) mất theo, cùng transaction (D2).
+        await this.dkkd.xoaNeuHetKhach(c, cur.dkkd_id, me);
       });
       return { ok: true, deleted: true, expired: kq.expired.length };
     }

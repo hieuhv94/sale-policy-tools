@@ -44,6 +44,16 @@ export class DocumentClient {
     if (!res.ok) throw new Error(`document trả ${res.status} khi xoá vĩnh viễn tệp của khách ${customerId}`);
   }
 
+  /** `0323` — xoá vĩnh viễn mọi ảnh của một ĐKKD hết khách. FAIL CLOSED như `xoaTepVinhVien`. */
+  async xoaTepDkkd(dkkdId: string): Promise<void> {
+    const res = await fetch(`${documentUrl()}/internal/files/xoa-vinh-vien`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Service-Token': mintServiceToken('customer') },
+      body: JSON.stringify({ ownerKind: 'DKKD', ownerId: dkkdId }),
+    });
+    if (!res.ok) throw new Error(`document trả ${res.status} khi xoá ảnh của ĐKKD ${dkkdId}`);
+  }
+
   async goBoTep(objectKey: string, lyDo: string): Promise<void> {
     try {
       const res = await fetch(`${documentUrl()}/internal/files/go-bo`, {

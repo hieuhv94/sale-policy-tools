@@ -74,7 +74,8 @@ export class FilesInternalController {
   @Post('xoa-vinh-vien')
   @HttpCode(200)
   xoaVinhVien(@Body() body: unknown) {
-    const b = validate(body, { ownerKind: oneOf('POLICY', 'CUSTOMER'), ownerId: uuid() });
+    // `0323` — `DKKD`: ĐKKD hết khách bị xoá kéo theo ảnh của nó (fail closed ở phía `customer`).
+    const b = validate(body, { ownerKind: oneOf('POLICY', 'CUSTOMER', 'DKKD'), ownerId: uuid() });
     return this.files.xoaVinhVienTheoChu(b.ownerKind, b.ownerId.toLowerCase());
   }
 

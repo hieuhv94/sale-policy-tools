@@ -13,7 +13,7 @@ import {
 } from '@csbh/http-kit';
 import { CustomersService } from './customers.service.js';
 import { XoaVinhVienKhachService } from './xoa-vinh-vien.service.js';
-import { dkkdChon } from '../dkkd/dkkd.vao.js';
+import { dkkdChon, docDkkdVao, laIdDkkd } from '../dkkd/dkkd.vao.js';
 import { DIEU_KHOAN_NO } from './dieu-khoan.js';
 
 /** `0322` — trường của ĐKKD; `PATCH /customers/:id` gửi chúng thì 400 `CUSTOMER_FIELD_MOVED`. */
@@ -257,6 +257,19 @@ export class CustomersController {
    * KHÔI PHỤC một khách đã xoá (`0311`) — chiều ngược của `remove`, cùng người được bấm: chỉ TDV
    * phụ trách (`@Roles('TDV')` + `assertChinhTdv` trong service).
    */
+  /**
+   * `0323` — ĐỔI ĐKKD của khách (luật 3.12): `{ dkkdId }` sang ĐKKD đã có, hoặc `{ moi }` tạo mới rồi đổi. Chỉ TDV phụ
+   * trách CHÍNH khách này — `@Roles('TDV')` là cửa, `assertChinhTdv` ở service là phép kiểm thật.
+   */
+  @Roles('TDV')
+  @Post(':id/doi-dkkd')
+  @HttpCode(200)
+  doiDkkd(@CurrentUser() me: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    const o = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+    const dich = o['moi'] !== undefined ? { moi: docDkkdVao(o['moi'], 'dkkd') } : { dkkdId: laIdDkkd(o['dkkdId']) };
+    return this.customers.doiDkkd(laIdKhach(id), dich, me);
+  }
+
   @Roles('TDV')
   @Post(':id/khoi-phuc')
   @HttpCode(200)

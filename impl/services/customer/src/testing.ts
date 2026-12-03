@@ -18,3 +18,4 @@ export { XoaVinhVienKhachService } from './customers/xoa-vinh-vien.service.js';
 // `0322` — đăng ký kinh doanh: biểu thức tìm (ca `EXPLAIN`), tên chỉ mục MST (ca `pg_indexes`).
 export { dieuKienTuKhoa } from './dkkd/khach-sql.js';
 export { DkkdService, UQ_DKKD_MST } from './dkkd/dkkd.service.js';
+export { DocumentClient } from './infra/document.client.js';
