@@ -131,6 +131,9 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       '0144_mau_csbh_chu_12.sql',
       // `0321` — gộp khoảng trắng trong mã: dữ liệu mẫu ở đây mã sạch nên không dòng nào đổi; thêm một HÀM `public`.
       '0145_gop_khoang_trang_ma.sql',
+      // `0322` — đăng ký kinh doanh: thêm hai bảng, chép một ĐKKD mỗi khách, gắn `dkkd_id` (ca riêng: `nang-cap-dkkd.test.ts`).
+      '0146_dkkd_enum.sql',
+      '0147_dang_ky_kinh_doanh.sql',
     ]);
   });
 
@@ -143,7 +146,7 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       'sys.schema_migration', // tám dòng ghi nhận (bốn của giao hàng + `0141`–`0144`)
       'rpt.policy_row', // `0137` thêm cột tỉnh (read-model, dựng lại được)
     ]);
-    const MOI = new Set(['cus.giao_hang', 'cus.giao_hang_yeu_cau']);
+    const MOI = new Set(['cus.giao_hang', 'cus.giao_hang_yeu_cau', 'cus.dang_ky_kinh_doanh', 'cus.dkkd_anh']);
     const lech: string[] = [];
     for (const [ten, gt] of truoc) {
       if (DOI.has(ten)) continue;
@@ -153,7 +156,10 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
     const themBang = [...sau.keys()].filter((k) => !truoc.has(k));
     expect(themBang.sort()).toEqual([...MOI].sort());
     // Hai bảng mới RỖNG — nâng cấp không bịa thông tin giao hàng nào (chốt: xoá hết, TDV khai lại).
-    for (const t of MOI) expect(sau.get(t)!.split('|')[0], t).toBe('0');
+    for (const t of ['cus.giao_hang', 'cus.giao_hang_yeu_cau']) expect(sau.get(t)!.split('|')[0], t).toBe('0');
+    // `0322` — một ĐKKD mỗi khách (ba khách mẫu), không ảnh nào (mẫu không có hồ sơ pháp lý).
+    expect(sau.get('cus.dang_ky_kinh_doanh')!.split('|')[0]).toBe('3');
+    expect(sau.get('cus.dkkd_anh')!.split('|')[0]).toBe('0');
   });
 
   it('địa chỉ giao hàng tự do XOÁ HẾT; cột gộp về rỗng; địa chỉ đăng ký NGUYÊN', async () => {
