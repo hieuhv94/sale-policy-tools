@@ -226,6 +226,19 @@ export class FilesService {
         message: 'Hồ sơ này nằm ngoài phạm vi dữ liệu của bạn',
       });
     }
+    if (ownerKind === 'DKKD') {
+      /*
+       * `0323` — ảnh ĐKKD: đọc được nếu đọc được ÍT NHẤT MỘT khách gắn ĐKKD (TDV phụ trách, người có quyền qua
+       * `customer_access`); Quản trị như nhánh khách hàng. Không được thì 404 chứ không 403 (lối `0299`): ĐKKD của
+       * khách TDV khác không được lộ ra là có tồn tại.
+       */
+      if (!ownerId) throw new NotFoundException({ code: 'FILE_NOT_FOUND' });
+      if (me.role === 'QUAN_TRI') return;
+      const nguoi = await this.clients.dkkdViewers(ownerId);
+      const scope = await this.clients.scopeUserIds(me);
+      if (nguoi && nguoi.some((x) => scope.includes(x))) return;
+      throw new NotFoundException({ code: 'FILE_NOT_FOUND' });
+    }
     if (ownerKind === 'CUSTOMER') {
       if (!ownerId) throw new ForbiddenException({ code: 'OUT_OF_SCOPE' });
       /*
@@ -307,6 +320,17 @@ export class FilesService {
       return;
     }
     if (!ownerId) throw new ForbiddenException({ code: 'OUT_OF_SCOPE' });
+
+    // `0323` — ghi ảnh ĐKKD: chỉ người sửa được ĐKKD (dẫn xuất ở `customer`).
+    if (ownerKind === 'DKKD') {
+      if (!(await this.clients.dkkdEditors(ownerId)).includes(me.id)) {
+        throw new ForbiddenException({
+          code: 'NOT_DKKD_EDITOR',
+          message: 'Chỉ trình dược viên phụ trách một khách hàng đang dùng đăng ký kinh doanh này mới thêm, gỡ ảnh được.',
+        });
+      }
+      return;
+    }
 
     // Hồ sơ: id của tôi ở MỘT TRONG BỐN cột người (`0031`). Cùng phép so với
     // `assertPolicyInScope` bên policy — hai chỗ phải trả lời giống hệt nhau,

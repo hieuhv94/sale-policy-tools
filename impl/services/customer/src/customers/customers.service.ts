@@ -878,6 +878,16 @@ export class CustomersService {
      * đó về việc vì sao bù trừ ở máy chủ chứ không ở giao diện.
      */
     try {
+      /*
+       * `0323` — *Giấy đăng ký kinh doanh* là ảnh của ĐKKD (luật 3.7), không còn là một loại hồ sơ pháp lý: đính
+       * ở đây là nằm sai chỗ, và điểm bán khác dùng chung ĐKKD sẽ không thấy nó.
+       */
+      if (input.kind === 'GIAY_PHEP_KINH_DOANH') {
+        throw new BadRequestException({
+          code: 'DOCUMENT_KIND_MOVED',
+          message: 'Giấy đăng ký kinh doanh thêm ở phần ảnh của khối Đăng ký kinh doanh.',
+        });
+      }
       await this.assertTdvPhuTrach(customerId, me);
     } catch (e) {
       await this.documents.goBoTep(input.objectKey, 'khách hàng từ chối đính kèm');

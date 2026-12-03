@@ -5,6 +5,8 @@
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
 import { KHACH_COT, KHACH_TU } from './dkkd/khach-sql.js';
 import { tenHienThi } from './dkkd/ten-hien-thi.js';
+import { DkkdService } from './dkkd/dkkd.service.js';
+import { laIdDkkd } from './dkkd/dkkd.vao.js';
 import { ServiceOnly, kemNguCanh } from '@csbh/http-kit';
 import { Db } from './infra/db.js';
 import { PolicyClient } from './infra/policy.client.js';
@@ -16,6 +18,7 @@ export class CustomerInternalController {
   constructor(
     private readonly db: Db,
     private readonly policies: PolicyClient,
+    private readonly dkkd: DkkdService,
   ) {}
 
   /**
@@ -49,6 +52,28 @@ export class CustomerInternalController {
       [id, ids],
     );
     return { granted: ids.length };
+  }
+
+  /**
+   * `0323` — ai XEM được ảnh của một ĐKKD (`document` hỏi): TDV phụ trách + người có quyền qua `customer_access` của
+   * MỌI khách gắn ĐKKD. Khai TRƯỚC `:id/nguoi-xem`.
+   */
+  @Get('dkkd/:id/nguoi-xem')
+  async nguoiXemDkkd(@Param('id') id: string) {
+    const co = await this.db.one(`SELECT 1 FROM cus.dang_ky_kinh_doanh WHERE id = $1`, [laIdDkkd(id)]);
+    if (!co) throw new NotFoundException({ code: 'DKKD_NOT_FOUND' });
+    const r = await this.db.q<{ u: string }>(
+      `SELECT tdv_user_id AS u FROM cus.customer WHERE dkkd_id = $1
+       UNION SELECT a.user_id FROM cus.customer_access a JOIN cus.customer c ON c.id = a.customer_id WHERE c.dkkd_id = $1`,
+      [id],
+    );
+    return { userIds: r.map((x) => x.u) };
+  }
+
+  /** `0323` — ai SỬA được (tải/gỡ ảnh) một ĐKKD (`document` hỏi) — cùng luật `DkkdService.nguoiSuaDuoc`. */
+  @Get('dkkd/:id/nguoi-sua')
+  async nguoiSuaDkkd(@Param('id') id: string) {
+    return { userIds: await this.dkkd.nguoiSuaDuoc(laIdDkkd(id)) };
   }
 
   /**

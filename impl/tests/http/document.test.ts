@@ -843,7 +843,7 @@ describe('CUST-11 tải hồ sơ pháp lý của khách hàng', () => {
       .post(`/customers/${cus.id}/documents`)
       .set('Authorization', `Bearer ${tok['tdv01']}`)
       .send({
-        kind: 'GIAY_PHEP_KINH_DOANH',
+        kind: 'CHUNG_CHI_HANH_NGHE',
         fileName: up.body.fileName,
         objectKey: up.body.objectKey,
         sizeBytes: up.body.sizeBytes,
@@ -854,7 +854,7 @@ describe('CUST-11 tải hồ sơ pháp lý của khách hàng', () => {
       .get(`/customers/${cus.id}/documents`)
       .set('Authorization', `Bearer ${tok['tdv01']}`);
     expect(list.body).toHaveLength(1);
-    expect(list.body[0].kind).toBe('GIAY_PHEP_KINH_DOANH');
+    expect(list.body[0].kind).toBe('CHUNG_CHI_HANH_NGHE');
   }, 60_000);
 });
 
@@ -1841,7 +1841,7 @@ describe('`0149` gỡ đính kèm thì tệp mất khỏi kho', () => {
       .post(`/customers/${d.customerId}/documents`)
       .set('Authorization', `Bearer ${tok['tdv01']}`)
       .send({
-        kind: 'GIAY_PHEP_KINH_DOANH',
+        kind: 'CHUNG_CHI_HANH_NGHE',
         fileName: 'giay-phep.pdf',
         objectKey: khoa,
         sizeBytes: up.body.sizeBytes,

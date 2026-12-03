@@ -23797,3 +23797,33 @@ controller với gateway THEO ĐOẠN (đúng luật `resolveUpstream`) — `cus
 99. **Chưa dựng/đẩy ảnh, `VERSION` chưa nâng.**
 
 **4338/4338 xanh.**
+
+## P373 — `0323`: đổi ĐKKD, ĐKKD hết khách tự xoá, ảnh giấy ĐKKD
+
+Việc 6–7 của kế hoạch ĐKKD (sửa ĐKKD — việc 5 — đã vào P372).
+
+**Đổi ĐKKD** (`POST /customers/:id/doi-dkkd`, `{ dkkdId }` hoặc `{ moi }`): chỉ TDV phụ trách CHÍNH khách này, khách
+đang hợp tác, `DKKD_SAME` khi đổi sang chính nó. Một transaction: khoá dòng khách → khoá các ĐKKD theo `id` TĂNG DẦN
+(thứ tự cố định ở mọi đường chạm hai ĐKKD) → gắn → `customer.changed` → `xoaNeuHetKhach(ĐKKD cũ)`.
+
+**ĐKKD tự mất khi khách cuối cùng rời nó** (`DkkdService.xoaNeuHetKhach`, gọi trong transaction của ba lối rời: đổi
+ĐKKD, xoá hẳn khách chưa có hồ sơ `0034`, xoá vĩnh viễn `0315`). Khoá ĐKKD `FOR UPDATE` rồi mới đếm khách (mọi trạng
+thái — khách đã xoá thường vẫn giữ ĐKKD); hết thì xoá ảnh qua `document` (`POST /internal/files/xoa-vinh-vien` nhận
+thêm chủ `DKKD`) TRƯỚC dòng, fail closed — kho lỗi thì cả lượt lăn ngược, khách chưa rời, bấm lại là xong (C3). Lượt
+gắn khách mới giữ `FOR SHARE` trên ĐKKD nên hai lượt tuần tự: hoặc gắn trước (ĐKKD còn), hoặc ĐKKD mất trước (gắn nhận
+404) — không khách nào trỏ ĐKKD đã xoá (C10). **Lượt phá C10 (bỏ `FOR SHARE`) XANH 3/3**: khoá ngoại của câu `INSERT`
+khách vẫn giữ `KEY SHARE` trên dòng ĐKKD — `FOR SHARE` chỉ đổi một khe hẹp từ 500 thành 404, ba lượt không chạm tới.
+Hai ca song song C9/C11 đỏ ở lượt đầu với `fetch failed`: tệp kiểm thiếu `document` — đúng hành vi fail closed.
+
+**Ảnh giấy ĐKKD**: tải lên `document` với `ownerKind=DKKD&purpose=DKKD` (mục đích `DKKD` CHỈ đi với chủ `DKKD`),
+rồi gắn ở `POST /customers/dkkd/:id/anh` (hai bước như hồ sơ pháp lý; bị từ chối thì gỡ tệp). `document` hỏi ngược
+`customer` qua hai đường nội bộ `dkkd/:id/nguoi-xem` (TDV + `customer_access` của MỌI khách gắn) và `dkkd/:id/nguoi-sua`
+(cùng luật `nguoiSuaDuoc`). Đọc không được → **404, không 403** (lối `0299`; phá *trả 403* → E2 đỏ; phá *bỏ
+`customer_access`* → E2 đỏ ở Kế toán có quyền qua khách THỨ HAI). Hồ sơ pháp lý thôi nhận `GIAY_PHEP_KINH_DOANH`
+(`400 DOCUMENT_KIND_MOVED`); năm ca cũ đính đúng loại ấy chuyển sang GPP. Tệp kiểm ĐKKD dựng `customer` MỞ CỔNG
+(`bootCustomerListening`) — `document` hỏi ngược nó qua `CUSTOMER_URL`.
+
+**Không làm** (ghi sổ): E5 — tải ảnh đúng khe giữa lúc ĐKKD bị xoá để lại một tệp mồ côi, cùng lớp XVV-3 đã hoãn. C8
+(đổi ĐKKD khi có CSBH) dời sang chặng tên hiển thị, nơi ca kiểm chạy luồng hồ sơ thật.
+
+**4355/4355 xanh.**

@@ -196,6 +196,24 @@ export class Clients implements OnModuleDestroy {
     return Array.isArray(b.userIds) ? (b.userIds as string[]) : [];
   }
 
+  /** `0323` — ai xem được ảnh của một ĐKKD: TDV + người có quyền ở MỌI khách gắn. 404 thì ĐKKD không còn. */
+  async dkkdViewers(id: string): Promise<string[] | null> {
+    const r = await fetch(`${customerUrl()}/internal/customers/dkkd/${encodeURIComponent(id)}/nguoi-xem`, { headers: svc() });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`customer trả ${r.status} khi hỏi người xem ĐKKD`);
+    const b = (await r.json()) as { userIds?: unknown };
+    return Array.isArray(b.userIds) ? (b.userIds as string[]) : [];
+  }
+
+  /** `0323` — ai sửa được (tải/gỡ ảnh) một ĐKKD: TDV phụ trách ít nhất một khách ĐANG HỢP TÁC gắn với nó. */
+  async dkkdEditors(id: string): Promise<string[]> {
+    const r = await fetch(`${customerUrl()}/internal/customers/dkkd/${encodeURIComponent(id)}/nguoi-sua`, { headers: svc() });
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error(`customer trả ${r.status} khi hỏi người sửa ĐKKD`);
+    const b = (await r.json()) as { userIds?: unknown };
+    return Array.isArray(b.userIds) ? (b.userIds as string[]) : [];
+  }
+
   async customer(id: string): Promise<CustomerFull> {
     const r = await fetch(`${customerUrl()}/internal/customers/${encodeURIComponent(id)}`, {
       headers: svc(),

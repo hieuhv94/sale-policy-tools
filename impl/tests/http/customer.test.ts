@@ -1423,7 +1423,7 @@ describe('`0069` hồ sơ pháp lý chỉ của TDV phụ trách', () => {
    * thống đến từ đâu.
    */
   const giayTo = (i: number) => ({
-    kind: 'GIAY_PHEP_KINH_DOANH',
+    kind: 'CHUNG_CHI_HANH_NGHE',
     fileName: `giay-phep-${i}.pdf`,
     objectKey: `phap_ly/0069-${i}-${Date.now()}.pdf`,
     sizeBytes: '2048',

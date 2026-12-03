@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
-import { CurrentUser, Roles, type AuthUser } from '@csbh/http-kit';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { CurrentUser, Roles, money, str, validate, type AuthUser } from '@csbh/http-kit';
 import { DkkdService } from './dkkd.service.js';
 import { docDkkdVao, docPhienBan, laIdDkkd } from './dkkd.vao.js';
 
@@ -32,5 +32,25 @@ export class DkkdController {
     const v = docDkkdVao(body, 'dkkd');
     const phienBan = docPhienBan((body as Record<string, unknown> | null)?.['phienBan']);
     return this.dkkd.sua(dkkdId, v, phienBan, me);
+  }
+
+  /** `0323` — ảnh giấy ĐKKD. Đọc: ai đọc được một khách gắn (404 nếu không); thêm/gỡ: người sửa được ĐKKD. */
+  @Get(':id/anh')
+  dsAnh(@CurrentUser() me: AuthUser, @Param('id') id: string) {
+    return this.dkkd.dsAnh(laIdDkkd(id), me);
+  }
+
+  @Roles('TDV')
+  @Post(':id/anh')
+  @HttpCode(201)
+  themAnh(@CurrentUser() me: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    const b = validate(body, { fileName: str(1, 300), objectKey: str(1, 500), sizeBytes: money() });
+    return this.dkkd.themAnh(laIdDkkd(id), b, me);
+  }
+
+  @Roles('TDV')
+  @Delete(':id/anh/:anhId')
+  xoaAnh(@CurrentUser() me: AuthUser, @Param('id') id: string, @Param('anhId') anhId: string) {
+    return this.dkkd.xoaAnh(laIdDkkd(id), laIdDkkd(anhId), me);
   }
 }

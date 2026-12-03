@@ -85,7 +85,8 @@ export class FilesController {
       throw new BadRequestException({ code: 'FILE_MISSING', message: 'Thiếu phần file' });
     }
     const b = validate(q, {
-      ownerKind: oneOf('POLICY', 'CUSTOMER', 'TEMPLATE'),
+      // `0323` — `DKKD`: ảnh giấy đăng ký kinh doanh.
+      ownerKind: oneOf('POLICY', 'CUSTOMER', 'TEMPLATE', 'DKKD'),
       ownerId: opt(str(36, 36)),
       /*
        * `BAN_CSBH` CỐ Ý ĐỨNG NGOÀI danh sách này (`0167`).
@@ -95,9 +96,17 @@ export class FilesController {
        * ở đây là mở một đường để đính bất kỳ tệp PDF nào vào hồ sơ dưới nhãn
        * *bản mềm*, tức là đúng thứ mà việc dựng-từ-mẫu sinh ra để bảo đảm.
        */
-      purpose: oneOf('HO_SO', 'SCAN', 'PHAP_LY', 'MAU_HD', 'BINH_LUAN'),
+      purpose: oneOf('HO_SO', 'SCAN', 'PHAP_LY', 'MAU_HD', 'BINH_LUAN', 'DKKD'),
       fileName: opt(str(1, 300)),
     });
+    // `0323` — mục đích `DKKD` ĐI ĐÔI với chủ `DKKD`: không đính ảnh ĐKKD vào khách/hồ sơ, không đính tệp khác vào ĐKKD.
+    if ((b.purpose === 'DKKD') !== (b.ownerKind === 'DKKD')) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        field: 'purpose',
+        message: 'purpose: ảnh đăng ký kinh doanh chỉ đi với ownerKind=DKKD',
+      });
+    }
     if (me.role === 'BAN_LANH_DAO' && b.purpose !== 'BINH_LUAN') {
       throw new ForbiddenException({ code: 'ROLE_FORBIDDEN' });
     }
@@ -208,7 +217,7 @@ export class FilesController {
   @Get()
   async list(@CurrentUser() me: AuthUser, @Query() q: Record<string, string>) {
     const b = validate(q, {
-      ownerKind: oneOf('POLICY', 'CUSTOMER', 'TEMPLATE'),
+      ownerKind: oneOf('POLICY', 'CUSTOMER', 'TEMPLATE', 'DKKD'),
       ownerId: str(36, 36),
     });
     const rows = await this.files.listFor(b.ownerKind as OwnerKind, b.ownerId, me);

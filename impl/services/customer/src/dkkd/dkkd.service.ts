@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ScopeClient } from '../infra/scope.client.js';
 import type { PoolClient } from 'pg';
 import { PG, kemNguCanh, type AuthUser } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
@@ -47,7 +48,94 @@ export class DkkdService {
     private readonly db: Db,
     private readonly identity: IdentityClient,
     private readonly documents: DocumentClient,
+    private readonly scope: ScopeClient,
   ) {}
+
+  // --- Ảnh giấy ĐKKD (`0323`, luật 3.1) -------------------------------------------------------------------------
+
+  /**
+   * Đọc được ĐKKD (và ảnh của nó) nếu đọc được ÍT NHẤT MỘT khách gắn — cùng hai nguồn quyền của `assertInScope`
+   * (`customers.service`): TDV phụ trách trong phạm vi, hoặc `customer_access`. Quản trị luôn được. Không được thì
+   * 404, không 403 (lối `0299`).
+   */
+  private async assertDocDuoc(dkkdId: string, me: AuthUser): Promise<void> {
+    if (me.role === 'QUAN_TRI' && (await this.theoId(dkkdId))) return;
+    const ids = await this.scope.userIdsFor(me);
+    const r = await this.db.one(
+      `SELECT 1 FROM cus.customer c
+        WHERE c.dkkd_id = $1
+          AND (c.tdv_user_id = ANY($2::uuid[])
+               OR EXISTS (SELECT 1 FROM cus.customer_access a WHERE a.customer_id = c.id AND a.user_id = ANY($2::uuid[])))
+        LIMIT 1`,
+      [dkkdId, ids],
+    );
+    if (!r) throw new NotFoundException({ code: 'DKKD_NOT_FOUND' });
+  }
+
+  private async assertSuaDuoc(dkkdId: string, me: AuthUser): Promise<void> {
+    if (!(await this.theoId(dkkdId))) throw new NotFoundException({ code: 'DKKD_NOT_FOUND' });
+    if (!(await this.nguoiSuaDuoc(dkkdId)).includes(me.id)) {
+      throw new ForbiddenException({
+        code: 'NOT_DKKD_EDITOR',
+        message: 'Chỉ trình dược viên phụ trách một khách hàng đang dùng đăng ký kinh doanh này mới thêm, gỡ ảnh được.',
+      });
+    }
+  }
+
+  async dsAnh(dkkdId: string, me: AuthUser) {
+    await this.assertDocDuoc(dkkdId, me);
+    const rows = await this.db.q<{ id: string; file_name: string; object_key: string; size_bytes: string; uploaded_by: string; uploaded_at: Date }>(
+      `SELECT id, file_name, object_key, size_bytes::text, uploaded_by, uploaded_at
+         FROM cus.dkkd_anh WHERE dkkd_id = $1 ORDER BY uploaded_at DESC, id`,
+      [dkkdId],
+    );
+    const ten = rows.length === 0 ? {} : await this.identity.ten([...new Set(rows.map((r) => r.uploaded_by))]).catch(() => ({}));
+    return rows.map((r) => ({
+      id: r.id,
+      fileName: r.file_name,
+      objectKey: r.object_key,
+      sizeBytes: r.size_bytes,
+      uploadedBy: r.uploaded_by,
+      uploadedByTen: (ten as Record<string, string | undefined>)[r.uploaded_by] ?? null,
+      uploadedAt: r.uploaded_at,
+    }));
+  }
+
+  /** Gắn một ảnh vừa tải lên `document` (hai bước như hồ sơ pháp lý). Bị từ chối thì gỡ tệp khỏi kho. */
+  async themAnh(dkkdId: string, v: { fileName: string; objectKey: string; sizeBytes: bigint }, me: AuthUser) {
+    try {
+      await this.assertSuaDuoc(dkkdId, me);
+    } catch (e) {
+      await this.documents.goBoTep(v.objectKey, 'đăng ký kinh doanh từ chối đính kèm');
+      throw e;
+    }
+    const r = await this.db.one<{ id: string }>(
+      `INSERT INTO cus.dkkd_anh (dkkd_id, file_name, object_key, size_bytes, uploaded_by)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [dkkdId, v.fileName, v.objectKey, v.sizeBytes.toString(), me.id],
+    );
+    await this.db.q(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1, $2::jsonb)`, [
+      'dkkd.anh',
+      JSON.stringify(kemNguCanh({ entity: 'dkkd', id: dkkdId, dkkdId, action: 'ANH_THEM', actorId: me.id, after: { fileName: v.fileName }, at: new Date().toISOString() })),
+    ]);
+    return { id: r!.id, fileName: v.fileName, objectKey: v.objectKey, sizeBytes: v.sizeBytes.toString() };
+  }
+
+  async xoaAnh(dkkdId: string, anhId: string, me: AuthUser) {
+    await this.assertSuaDuoc(dkkdId, me);
+    const r = await this.db.q<{ object_key: string; file_name: string }>(
+      `DELETE FROM cus.dkkd_anh WHERE id = $1 AND dkkd_id = $2 RETURNING object_key, file_name`,
+      [anhId, dkkdId],
+    );
+    if (r.length === 0) throw new NotFoundException({ code: 'DOCUMENT_NOT_FOUND' });
+    await this.db.q(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1, $2::jsonb)`, [
+      'dkkd.anh',
+      JSON.stringify(kemNguCanh({ entity: 'dkkd', id: dkkdId, dkkdId, action: 'ANH_GO', actorId: me.id, before: { fileName: r[0]!.file_name }, at: new Date().toISOString() })),
+    ]);
+    // Gỡ tệp SAU khi dòng đã đi (nuốt lỗi như hồ sơ pháp lý — `goBoTep`): tệp sót lại chỉ tốn chỗ, không lộ ra đâu.
+    await this.documents.goBoTep(r[0]!.object_key, 'gỡ ảnh đăng ký kinh doanh');
+    return { ok: true };
+  }
 
   /**
    * ĐKKD TỰ MẤT khi khách cuối cùng rời nó (luật 3.11) — gọi TRONG transaction vừa làm một khách rời ĐKKD (đổi ĐKKD,

@@ -9,13 +9,14 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import { createTestApp as createCustomerApp, DkkdService, DocumentClient, dieuKienTuKhoa } from '@csbh/customer/testing';
+import { DkkdService, DocumentClient, dieuKienTuKhoa } from '@csbh/customer/testing';
 import { ANH_CHUP_KHACH } from '@csbh/policy/testing';
 import {
   accessTokenFor,
   bootIdentityListening,
   clearAccountCache,
   clearScopeCache,
+  bootCustomerListening,
   bootDocumentListening,
   bootPolicyListening,
   http,
@@ -29,6 +30,7 @@ const P = 'ZZDKKD';
 let identity: INestApplication;
 let app: INestApplication;
 let restoreIdentity: () => void;
+let restoreCustomer: (() => void) | undefined;
 let policyApp: INestApplication | undefined;
 let restorePolicy: (() => void) | undefined;
 let documentApp: INestApplication | undefined;
@@ -95,7 +97,10 @@ beforeAll(async () => {
   restoreIdentity = idn.restore;
   await clearAccountCache();
   await clearScopeCache();
-  app = await createCustomerApp();
+  // `customer` MỞ CỔNG: `document` hỏi ngược nó ai xem/sửa được ảnh ĐKKD (`0323`, nhóm E).
+  const cu = await bootCustomerListening();
+  app = cu.app;
+  restoreCustomer = cu.restore;
   // Đổi TDV phụ trách hỏi `policy` chuyển hồ sơ theo (`0085`) — D5 cần nó.
   const po = await bootPolicyListening();
   policyApp = po.app;
@@ -120,6 +125,7 @@ afterAll(async () => {
   await policyApp?.close();
   restorePolicy?.();
   await app?.close();
+  restoreCustomer?.();
   await identity?.close();
   restoreIdentity?.();
   await cleanup();
@@ -704,5 +710,79 @@ describe('`0323` đổi ĐKKD và xoá ĐKKD khi hết khách', () => {
     expect((await goi('post', `/customers/${a.id}/xoa-vinh-vien`, { ma: (await goi('get', `/customers/${a.id}`)).body.code }, 'admin01')).status).toBe(200);
     expect(await conDkkd(a.dkkdId)).toBe(true);
     expect(await dkkdCuaKhach(b.id)).toBe(a.dkkdId);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// `0323` — ẢNH GIẤY ĐKKD (luật 3.1, 3.7) và hồ sơ pháp lý còn ba loại
+// ---------------------------------------------------------------------------------------------------------------
+
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+const taiLen = async (dkkdId: string, who = 'tdv01', q: Record<string, string> = {}) =>
+  (await http(documentApp!))
+    .post(`/files?${new URLSearchParams({ ownerKind: 'DKKD', ownerId: dkkdId, purpose: 'DKKD', ...q }).toString()}`)
+    .set('Authorization', `Bearer ${tok[who]}`)
+    .attach('file', PDF, { filename: 'giay-dkkd.pdf', contentType: 'application/pdf' });
+const ganAnh = (dkkdId: string, tep: { objectKey: string; fileName: string; sizeBytes: string }, who = 'tdv01') =>
+  goi('post', `/customers/dkkd/${dkkdId}/anh`, { fileName: tep.fileName, objectKey: tep.objectKey, sizeBytes: tep.sizeBytes }, who);
+const docTep = async (fileId: string, who: string) =>
+  (await http(documentApp!)).get(`/files/${fileId}/link`).set('Authorization', `Bearer ${tok[who]}`);
+
+describe('`0323` ảnh giấy ĐKKD', () => {
+  it('E1 người sửa được tải + gắn ảnh → 201; người khác 403 ở cả hai bước; mục đích DKKD chỉ đi với chủ DKKD', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const tep = await taiLen(a.body.dkkdId);
+    expect(tep.status, JSON.stringify(tep.body)).toBe(201);
+    const gan = await ganAnh(a.body.dkkdId, tep.body);
+    expect(gan.status, JSON.stringify(gan.body)).toBe(201);
+    expect((await taiLen(a.body.dkkdId, 'tdv02')).status).toBe(403);
+    expect((await ganAnh(a.body.dkkdId, tep.body, 'tdv02')).status).toBe(403);
+    const lech = await (await http(documentApp!))
+      .post(`/files?${new URLSearchParams({ ownerKind: 'CUSTOMER', ownerId: a.body.id, purpose: 'DKKD' }).toString()}`)
+      .set('Authorization', `Bearer ${tok['tdv01']}`)
+      .attach('file', PDF, { filename: 'x.pdf', contentType: 'application/pdf' });
+    expect(lech.status).toBe(400);
+  });
+
+  it('E2 + E4 đọc ảnh: TDV dùng chung · Kế toán có quyền ở MỘT khách gắn · BLĐ · QT → được; người ngoài → 404', async () => {
+    const { a, b } = await dungChung();
+    const tep = await taiLen(a.dkkdId);
+    expect((await ganAnh(a.dkkdId, tep.body)).status).toBe(201);
+    const ds = await goi('get', `/customers/dkkd/${a.dkkdId}/anh`, undefined, 'tdv02');
+    expect(ds.status).toBe(200);
+    expect(ds.body.map((x: { objectKey: string }) => x.objectKey)).toEqual([tep.body.objectKey]);
+    expect(typeof ds.body[0].uploadedByTen).toBe('string');
+    await withAdminDb((c) =>
+      c.query(`INSERT INTO cus.customer_access (customer_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [b.id, uid['kt01']]),
+    );
+    for (const ai of ['tdv02', 'kt01', 'bld01', 'admin01']) expect((await docTep(tep.body.id, ai)).status, ai).toBe(200);
+    const ngoai = await goi('post', '/customers', thanKhach());
+    const tepNgoai = await taiLen(ngoai.body.dkkdId);
+    expect((await docTep(tepNgoai.body.id, 'tdv02')).status).toBe(404);
+    expect((await goi('get', `/customers/dkkd/${ngoai.body.dkkdId}/anh`, undefined, 'tdv02')).status).toBe(404);
+  });
+
+  it('E3 gỡ ảnh: người sửa được → dòng mất, tệp gỡ khỏi kho; người khác → 403', async () => {
+    const { a } = await dungChung();
+    const tep = await taiLen(a.dkkdId);
+    const gan = await ganAnh(a.dkkdId, tep.body);
+    const go = (who: string) =>
+      (async () => (await http(app)).delete(`/customers/dkkd/${a.dkkdId}/anh/${gan.body.id}`).set('Authorization', `Bearer ${tok[who]}`))();
+    expect((await go('kt01')).status).toBe(403);
+    expect((await go('tdv02')).status).toBe(200);
+    expect((await goi('get', `/customers/dkkd/${a.dkkdId}/anh`)).body).toEqual([]);
+    const conTep = await withAdminDb(async (c) =>
+      (await c.query(`SELECT 1 FROM doc.stored_file WHERE id = $1 AND deleted_at IS NULL`, [tep.body.id])).rowCount,
+    );
+    expect(conTep).toBe(0);
+  });
+
+  it('F7 hồ sơ pháp lý THÔI nhận loại *Giấy đăng ký kinh doanh* → 400 DOCUMENT_KIND_MOVED', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const r = await goi('post', `/customers/${a.body.id}/documents`, {
+      kind: 'GIAY_PHEP_KINH_DOANH', fileName: 'x.pdf', objectKey: 'khong-co/x.pdf', sizeBytes: '10',
+    });
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('DOCUMENT_KIND_MOVED');
   });
 });
