@@ -87,7 +87,8 @@ export const BUS = {
      * cũng lại rơi vào im lặng y hệt. Đồng bộ lại một hồ sơ không đổi gì là một
      * lượt ghi thừa vô hại — rẻ hơn nhiều so với một con số sai không ai báo.
      */
-    reporting: ['policy.#', 'customer.#', 'sla.#'],
+    // `dkkd.#` (`0323`) — sửa một ĐKKD dùng chung đổi tên/MST/địa chỉ của MỌI khách gắn; đồng bộ lại từng khách.
+    reporting: ['policy.#', 'customer.#', 'sla.#', 'dkkd.#'],
   },
 } as const;
 

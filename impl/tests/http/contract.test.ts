@@ -52,6 +52,8 @@ import {
   withAdminDb,
   phanCongMacDinh,
   mstDuyNhat,
+  voiDkkd,
+  suaKhachVaDkkd,
 } from './app.js';
 
 
@@ -242,7 +244,7 @@ const makeCustomer = async (over: Record<string, unknown> = {}) => {
   const r = await (await http(customer))
     .post('/customers')
     .set('Authorization', `Bearer ${tok['tdv01']}`)
-    .send({
+    .send(voiDkkd({
       code,
       name: CUSTOMER_NAME,
       customerType: 1,
@@ -255,7 +257,7 @@ const makeCustomer = async (over: Record<string, unknown> = {}) => {
       ownerTitle: 'Chu ho',
       idNumber: mstDuyNhat(),
       debtTerm: 'SAU_NHAN_HANG',
-      ...over, phone: '0900000000' });
+      ...over, phone: '0900000000' }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return { id: r.body.id as string, code };
 };
@@ -1061,10 +1063,7 @@ describe('DOC-27 xuất, đổi địa chỉ khách hàng, xuất lại', () => 
     // `0227` — người đổi địa chỉ là TDV PHỤ TRÁCH; tới `0226` ca này dùng `sa01`,
     // quyền mà không yêu cầu nghiệp vụ nào cấp. Điều ca kiểm (bản xuất sau mang
     // địa chỉ mới) không đổi.
-    const upd = await (await http(customer))
-      .patch(`/customers/${d.customerId}`)
-      .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({ province: TINH_2, streetWard: SO_NHA_2 });
+    const upd = await suaKhachVaDkkd(customer, tok['tdv01']!, d.customerId, { province: TINH_2, streetWard: SO_NHA_2 });
     expect(upd.status).toBe(200);
 
     const second = await pdfText((await pdfOf(`/policies/${d.id}/contract.pdf?mauId=${await mauHD()}`, 'kt01')).body as Buffer);
@@ -2823,12 +2822,9 @@ const anhChup = (id: string): Promise<AnhChup> =>
     return r.rows[0]!;
   });
 
-/** Sửa khách hàng — đúng đường mà TDV dùng trên màn hình. */
+/** Sửa khách hàng — đúng hai đường mà TDV dùng trên màn hình (`0322`: trường pháp nhân sửa ở ĐKKD). */
 const suaKhach = async (id: string, than: Record<string, unknown>) => {
-  const r = await (await http(customer))
-    .patch(`/customers/${id}`)
-    .set('Authorization', `Bearer ${tok['tdv01']}`)
-    .send(than);
+  const r = await suaKhachVaDkkd(customer, tok['tdv01']!, id, than);
   if (r.status !== 200) throw new Error(`sửa khách hàng hỏng: ${JSON.stringify(r.body)}`);
 };
 

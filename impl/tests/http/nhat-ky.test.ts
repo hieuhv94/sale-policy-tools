@@ -20,6 +20,7 @@ import {
   http,
   withAdminDb,
   mstDuyNhat,
+  voiDkkd,
 } from './app.js';
 
 
@@ -222,7 +223,7 @@ describe('`0090` tên người đi TỪ NGỮ CẢNH vào sự kiện', () => {
     const r = await (await http(customer))
       .post('/customers')
       .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({
+      .send(voiDkkd({
         code: ma,
         customerType: 1,
         name: 'Nha thuoc kiem thu 0090',
@@ -233,7 +234,7 @@ describe('`0090` tên người đi TỪ NGỮ CẢNH vào sự kiện', () => {
         // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
         // của bộ test phải giống khách hàng thật.
         ownerTitle: 'Chu ho',
-        idNumber: mstDuyNhat(), phone: '0900000000' });
+        idNumber: mstDuyNhat(), phone: '0900000000' }));
     expect(r.status, JSON.stringify(r.body)).toBe(201);
 
     const payload = await withAdminDb(async (c) => {

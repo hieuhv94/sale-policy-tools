@@ -1,0 +1,469 @@
+/**
+ * `0322`–`0323` — ĐĂNG KÝ KINH DOANH (ĐKKD) dùng chung giữa nhiều khách hàng (điểm bán) của nhiều TDV.
+ *
+ * Mã ca (A1…, B1…, F…, G…) là mã ở §10 của `agents/KE-HOACH-DANG-KY-KINH-DOANH.md`. Ca song song ở
+ * `dkkd-song-song.test.ts`; ca nâng cấp ở `tests/db/nang-cap-dkkd.test.ts`.
+ *
+ * Mọi ĐKKD của tệp mang tên bắt đầu bằng `P`, mọi khách mang mã bắt đầu bằng `P` — dọn được cả hai, kể cả
+ * ĐKKD đã mồ côi (khách bị xoá dòng thì ĐKKD còn lại).
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { INestApplication } from '@nestjs/common';
+import { createTestApp as createCustomerApp, dieuKienTuKhoa } from '@csbh/customer/testing';
+import { ANH_CHUP_KHACH } from '@csbh/policy/testing';
+import {
+  accessTokenFor,
+  bootIdentityListening,
+  clearAccountCache,
+  clearScopeCache,
+  bootPolicyListening,
+  http,
+  mstDuyNhat,
+  withAdminDb,
+} from './app.js';
+
+const SEED_PW = 'Test@1234';
+const P = 'ZZDKKD';
+
+let identity: INestApplication;
+let app: INestApplication;
+let restoreIdentity: () => void;
+let policyApp: INestApplication | undefined;
+let restorePolicy: (() => void) | undefined;
+const tok: Record<string, string> = {};
+const uid: Record<string, string> = {};
+
+const goi = async (method: 'get' | 'post' | 'patch', path: string, body?: object, who = 'tdv01') => {
+  const r = (await http(app))[method](path).set('Authorization', `Bearer ${tok[who]}`);
+  return body === undefined ? r : r.send(body);
+};
+
+let n = 0;
+const ma = () => `${P}-${++n}-${Date.now() % 100000}`;
+
+const dkkdMoi = (over: Record<string, unknown> = {}) => ({
+  ten: `${P} Hộ kinh doanh Minh Châu ${n}`,
+  soNhaPhuongXa: 'Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà',
+  nguoiDaiDien: 'Nguyễn Minh Châu',
+  chucDanh: 'Chủ hộ kinh doanh',
+  dienThoai: '0912888123',
+  maSoThue: mstDuyNhat(),
+  ...over,
+});
+
+const thanKhach = (over: Record<string, unknown> = {}) => ({
+  code: ma(),
+  customerType: 2,
+  province: 'Hà Nội',
+  nguoiPhuTrachMaHang: 'Phạm Thu Hà',
+  coSoYTe: 'Nhà thuốc Minh Châu – Long Biên',
+  dkkd: { moi: dkkdMoi() },
+  ...over,
+});
+
+const demDkkd = () =>
+  withAdminDb(async (c) =>
+    Number((await c.query<{ n: string }>(`SELECT count(*) AS n FROM cus.dang_ky_kinh_doanh`)).rows[0]!.n),
+  );
+const demKhach = () =>
+  withAdminDb(async (c) =>
+    Number((await c.query<{ n: string }>(`SELECT count(*) AS n FROM cus.customer`)).rows[0]!.n),
+  );
+
+const cleanup = () =>
+  withAdminDb(async (c) => {
+    await c.query(`DELETE FROM cus.outbox`);
+    await c.query(`DELETE FROM cus.customer WHERE code LIKE $1`, [`${P}%`]);
+    await c.query(
+      `DELETE FROM cus.dkkd_anh a USING cus.dang_ky_kinh_doanh d WHERE a.dkkd_id = d.id AND d.ten LIKE $1`,
+      [`${P}%`],
+    );
+    await c.query(
+      `DELETE FROM cus.dang_ky_kinh_doanh d
+        WHERE d.ten LIKE $1 AND NOT EXISTS (SELECT 1 FROM cus.customer c WHERE c.dkkd_id = d.id)`,
+      [`${P}%`],
+    );
+  });
+
+beforeAll(async () => {
+  await cleanup();
+  const idn = await bootIdentityListening();
+  identity = idn.app;
+  restoreIdentity = idn.restore;
+  await clearAccountCache();
+  await clearScopeCache();
+  app = await createCustomerApp();
+  // Đổi TDV phụ trách hỏi `policy` chuyển hồ sơ theo (`0085`) — D5 cần nó.
+  const po = await bootPolicyListening();
+  policyApp = po.app;
+  restorePolicy = po.restore;
+  for (const u of ['tdv01', 'tdv02', 'tbp01', 'kt01', 'sa01', 'admin01', 'bld01']) {
+    tok[u] = await accessTokenFor(identity, u, SEED_PW);
+  }
+  await withAdminDb(async (c) => {
+    for (const r of (await c.query<{ id: string; username: string }>(`SELECT id, username FROM idn.app_user`)).rows) {
+      uid[r.username] = r.id;
+    }
+  });
+});
+
+afterAll(async () => {
+  await policyApp?.close();
+  restorePolicy?.();
+  await app?.close();
+  await identity?.close();
+  restoreIdentity?.();
+  await cleanup();
+});
+
+describe('`0322` tạo và gắn ĐKKD', () => {
+  it('A1 lập khách kèm ĐKKD MỚI → đúng 1 ĐKKD + 1 khách gắn; người tạo/sửa = TDV', async () => {
+    const truoc = await demDkkd();
+    const than = thanKhach();
+    const r = await goi('post', '/customers', than);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(await demDkkd()).toBe(truoc + 1);
+    const d = await withAdminDb(async (c) =>
+      (
+        await c.query(
+          `SELECT d.* FROM cus.dang_ky_kinh_doanh d JOIN cus.customer k ON k.dkkd_id = d.id WHERE k.id = $1`,
+          [r.body.id],
+        )
+      ).rows[0],
+    );
+    expect(d).toMatchObject({
+      ten: than.dkkd.moi.ten,
+      so_nha_phuong_xa: than.dkkd.moi.soNhaPhuongXa,
+      nguoi_dai_dien: 'Nguyễn Minh Châu',
+      chuc_danh: 'Chủ hộ kinh doanh',
+      dien_thoai: '0912888123',
+      ma_so_thue: than.dkkd.moi.maSoThue,
+      tao_boi: uid['tdv01'],
+      sua_boi: uid['tdv01'],
+      phien_ban: 1,
+    });
+    expect(r.body.tenHienThi).toBe(`${than.dkkd.moi.ten} (Phạm Thu Hà - Nhà thuốc Minh Châu – Long Biên)`);
+  });
+
+  it('A2 lập khách gắn ĐKKD ĐÃ CÓ → không tạo bản thứ hai; soKhach = 2', async () => {
+    const dau = await goi('post', '/customers', thanKhach());
+    const dkkdId = dau.body.dkkdId as string;
+    const truoc = await demDkkd();
+    const hai = await goi('post', '/customers', thanKhach({ dkkd: { id: dkkdId }, coSoYTe: 'Điểm bán thứ hai' }));
+    expect(hai.status, JSON.stringify(hai.body)).toBe(201);
+    expect(hai.body.dkkdId).toBe(dkkdId);
+    expect(await demDkkd()).toBe(truoc);
+    const xem = await goi('get', `/customers/${hai.body.id}`);
+    expect(xem.body.dkkd).toMatchObject({ id: dkkdId, soKhach: 2, soKhachTdvKhac: 0, suaDuoc: true });
+  });
+
+  it('A3 gửi ĐKKD MỚI với MST đã có → 409 DKKD_MST_DUPLICATE kèm tóm tắt; không gắn lặng lẽ', async () => {
+    const dau = await goi('post', '/customers', thanKhach());
+    const mst = (await goi('get', `/customers/${dau.body.id}`)).body.dkkd.maSoThue as string;
+    const [dTruoc, kTruoc] = [await demDkkd(), await demKhach()];
+    const r = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ maSoThue: mst }) } }));
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('DKKD_MST_DUPLICATE');
+    expect(r.body.dkkd).toMatchObject({ id: dau.body.dkkdId, maSoThue: mst });
+    expect([await demDkkd(), await demKhach()]).toEqual([dTruoc, kTruoc]);
+  });
+
+  it('A4 MST chuẩn hoá: lưu chỉ chữ số; cách viết khác của cùng MST vẫn là trùng', async () => {
+    const mst = mstDuyNhat();
+    const viet = `${mst.slice(0, 4)} ${mst.slice(4, 7)}.${mst.slice(7)}`;
+    const r = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ maSoThue: viet }) } }));
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect((await goi('get', `/customers/${r.body.id}`)).body.dkkd.maSoThue).toBe(mst);
+    const lai = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ maSoThue: mst }) } }));
+    expect(lai.body.code).toBe('DKKD_MST_DUPLICATE');
+  });
+
+  it.each([
+    ['ten', 'DKKD_TEN_REQUIRED'],
+    ['soNhaPhuongXa', 'DKKD_SO_NHA_REQUIRED'],
+    ['nguoiDaiDien', 'DKKD_NGUOI_DAI_DIEN_REQUIRED'],
+    ['maSoThue', 'DKKD_MST_REQUIRED'],
+  ])('A5 ĐKKD mới thiếu %s → 400 %s, không ghi dòng nào', async (truong, maLoi) => {
+    const [dTruoc, kTruoc] = [await demDkkd(), await demKhach()];
+    const r = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ [truong]: '   ' }) } }));
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe(maLoi);
+    expect([await demDkkd(), await demKhach()]).toEqual([dTruoc, kTruoc]);
+  });
+
+  it('A5 MST không đủ 10/12/13 chữ số → 400 DKKD_MST_INVALID', async () => {
+    const r = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ maSoThue: '0108 456' }) } }));
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('DKKD_MST_INVALID');
+  });
+
+  it('A6 SĐT ĐKKD không đủ 10 chữ số → 400; chức danh lưu câu chữ', async () => {
+    const r = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ dienThoai: '0912 888' }) } }));
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('CUSTOMER_PHONE_INVALID');
+    const ok = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ chucDanh: 'Quản lý cửa hàng' }) } }));
+    expect(ok.status).toBe(201);
+    expect((await goi('get', `/customers/${ok.body.id}`)).body.dkkd.chucDanh).toBe('Quản lý cửa hàng');
+  });
+
+  it('A7 không kèm ĐKKD → 400 CUSTOMER_DKKD_REQUIRED; ĐKKD không tồn tại → 404 DKKD_NOT_FOUND', async () => {
+    const { dkkd: _bo, ...khongDkkd } = thanKhach();
+    const r = await goi('post', '/customers', khongDkkd);
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('CUSTOMER_DKKD_REQUIRED');
+    const sai = await goi('post', '/customers', thanKhach({ dkkd: { id: '00000000-0000-0000-0000-0000000000ff' } }));
+    expect(sai.status).toBe(404);
+    expect(sai.body.code).toBe('DKKD_NOT_FOUND');
+  });
+
+  it('PATCH khách mang trường pháp nhân cũ → 400 CUSTOMER_FIELD_MOVED (không lặng lẽ bỏ qua)', async () => {
+    const k = await goi('post', '/customers', thanKhach());
+    for (const truong of ['name', 'idNumber', 'streetWard', 'ownerName', 'ownerTitle', 'phone']) {
+      const r = await goi('patch', `/customers/${k.body.id}`, { [truong]: 'x' });
+      expect(r.status, truong).toBe(400);
+      expect(r.body.code, truong).toBe('CUSTOMER_FIELD_MOVED');
+    }
+  });
+});
+
+describe('`0322` internal API giữ HÌNH DẠNG cũ (bẫy `0128`)', () => {
+  const noiBo = async (id: string) => {
+    const { mintServiceToken } = await import('@csbh/http-kit');
+    return (await http(app)).get(`/internal/customers/${id}`).set('X-Service-Token', mintServiceToken('policy'));
+  };
+
+  it('G1 mọi trường mà ẢNH CHỤP hồ sơ đọc đều có mặt (khác undefined)', async () => {
+    const k = await goi('post', '/customers', thanKhach());
+    const r = await noiBo(k.body.id);
+    expect(r.status).toBe(200);
+    // Đọc tên trường từ CHÍNH hàm lấy giá trị của `policy` — cột ảnh chụp thêm sau này tự vào phép kiểm.
+    const thieu = ANH_CHUP_KHACH.map(([cot, lay]) => [cot, /c\.(\w+)/.exec(String(lay))?.[1]] as const)
+      .filter(([, truong]) => truong === undefined || r.body[truong] === undefined)
+      .map(([cot]) => cot);
+    expect(thieu).toEqual([]);
+    expect(r.body).toMatchObject({
+      ownerTitle: 'Chủ hộ kinh doanh',
+      phone: '0912888123',
+      ownerName: 'Nguyễn Minh Châu',
+      tenHienThi: expect.stringContaining('(Phạm Thu Hà - Nhà thuốc Minh Châu – Long Biên)'),
+    });
+  });
+
+  it('G2 registeredAddress = <số nhà của ĐKKD>, <tỉnh của điểm bán>', async () => {
+    const k = await goi('post', '/customers', thanKhach({ province: 'Bắc Ninh' }));
+    expect((await noiBo(k.body.id)).body.registeredAddress).toBe(
+      'Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà, Bắc Ninh',
+    );
+  });
+});
+
+describe('`0322` tìm kiếm và phạm vi', () => {
+  it('F2 + F4 tìm theo tên HKD, tên cơ sở y tế, MST; chỉ trong phạm vi người tìm', async () => {
+    const dau = `${P}tim${Date.now() % 100000}`;
+    const moi = dkkdMoi({ ten: `${P} HKD ${dau}` });
+    const a = await goi('post', '/customers', thanKhach({ dkkd: { moi }, coSoYTe: `CSYT-A ${dau}` }));
+    const b = await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId }, coSoYTe: `CSYT-B ${dau}` }));
+    const c2 = await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId }, coSoYTe: `CSYT-C ${dau}` }), 'tdv02');
+    expect([a.status, b.status, c2.status]).toEqual([201, 201, 201]);
+    const tim = async (q: string, who = 'tdv01') =>
+      ((await goi('get', `/customers?q=${encodeURIComponent(q)}&limit=50`, undefined, who)).body.items as { id: string }[])
+        .map((x) => x.id)
+        .sort();
+    expect(await tim(`HKD ${dau}`)).toEqual([a.body.id, b.body.id].sort());
+    expect(await tim(`CSYT-B ${dau}`)).toEqual([b.body.id]);
+    expect(await tim(moi.maSoThue)).toEqual([a.body.id, b.body.id].sort());
+    expect(await tim(moi.maSoThue, 'tdv02')).toEqual([c2.body.id]);
+  });
+
+  it('F3 câu tìm đi CHỈ MỤC trigram trên cả hai bảng', async () => {
+    const ke = await withAdminDb(async (c) => {
+      await c.query('BEGIN');
+      try {
+        await c.query('SET LOCAL enable_seqscan = off');
+        const r = await c.query<{ 'QUERY PLAN': string }>(
+          `EXPLAIN SELECT c.id FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id
+            WHERE ${dieuKienTuKhoa('$1')}`,
+          ['%minh%'],
+        );
+        return r.rows.map((x) => x['QUERY PLAN']).join('\n');
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    });
+    expect(ke).toMatch(/ix_customer_search/);
+    expect(ke).toMatch(/ix_dkkd_search/);
+  });
+
+  it('F5 soKhach đếm khách ĐANG hợp tác; soKhachTdvKhac đếm khách của TDV khác TDV phụ trách khách này', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const mot = (await goi('get', `/customers/${a.body.id}`)).body.dkkd;
+    expect([mot.soKhach, mot.soKhachTdvKhac]).toEqual([1, 0]);
+    const b = await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId } }), 'tdv02');
+    await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId } }), 'tdv02').then(async (x) =>
+      withAdminDb((c) => c.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC' WHERE id = $1`, [x.body.id])),
+    );
+    expect(b.status).toBe(201);
+    const ba = (await goi('get', `/customers/${a.body.id}`)).body.dkkd;
+    expect([ba.soKhach, ba.soKhachTdvKhac]).toEqual([2, 1]);
+  });
+
+  it('danh sách mang tenHienThi, tỉnh, MST, dkkdId', async () => {
+    const csyt = `${P} DS ${Date.now() % 100000}`;
+    const k = await goi('post', '/customers', thanKhach({ coSoYTe: csyt }));
+    const r = await goi('get', `/customers?q=${encodeURIComponent(csyt)}`);
+    expect(r.body.items[0]).toMatchObject({
+      id: k.body.id,
+      tenHienThi: k.body.tenHienThi,
+      province: 'Hà Nội',
+      maSoThue: expect.stringMatching(/^\d+$/),
+      dkkdId: k.body.dkkdId,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// `0323` — SỬA ĐKKD DÙNG CHUNG (luật 3.6, 3.13; §6 phân quyền)
+// ---------------------------------------------------------------------------------------------------------------
+
+type DongDk = { ten: string; so_nha_phuong_xa: string; nguoi_dai_dien: string; chuc_danh: string | null;
+  dien_thoai: string | null; ma_so_thue: string | null; phien_ban: number; sua_luc: Date; sua_boi: string };
+const dongDk = (id: string) =>
+  withAdminDb(async (c) => (await c.query<DongDk>(`SELECT * FROM cus.dang_ky_kinh_doanh WHERE id = $1`, [id])).rows[0]!);
+
+/** PATCH ĐKKD với giá trị HIỆN TẠI đè bằng `doi`; `phienBan` mặc định là phiên bản vừa đọc. */
+const suaDk = async (id: string, doi: Record<string, unknown>, who = 'tdv01', phienBan?: number) => {
+  const d = await dongDk(id);
+  return goi('patch', `/customers/dkkd/${id}`, {
+    ten: d.ten,
+    soNhaPhuongXa: d.so_nha_phuong_xa,
+    nguoiDaiDien: d.nguoi_dai_dien,
+    chucDanh: d.chuc_danh,
+    dienThoai: d.dien_thoai,
+    maSoThue: d.ma_so_thue,
+    phienBan: phienBan ?? d.phien_ban,
+    ...doi,
+  }, who);
+};
+
+/** Một ĐKKD dùng chung: khách A của tdv01 + khách B của tdv02. */
+const dungChung = async () => {
+  const a = await goi('post', '/customers', thanKhach());
+  const b = await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId } }), 'tdv02');
+  expect([a.status, b.status]).toEqual([201, 201]);
+  return { a: a.body as { id: string; dkkdId: string }, b: b.body as { id: string } };
+};
+
+describe('`0323` sửa ĐKKD dùng chung', () => {
+  it('B1 TDV có khách gắn sửa được → MỌI khách gắn (của cả TDV khác) thấy giá trị mới', async () => {
+    const { a, b } = await dungChung();
+    const r = await suaDk(a.dkkdId, { nguoiDaiDien: 'Nguyễn Minh Tâm' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.phienBan).toBe(2);
+    expect((await goi('get', `/customers/${a.id}`)).body.dkkd.nguoiDaiDien).toBe('Nguyễn Minh Tâm');
+    expect((await goi('get', `/customers/${b.id}`, undefined, 'tdv02')).body.dkkd.nguoiDaiDien).toBe('Nguyễn Minh Tâm');
+  });
+
+  it('B2 TDV không có khách nào gắn → 403 NOT_DKKD_EDITOR', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const r = await suaDk(a.body.dkkdId, { nguoiDaiDien: 'X' }, 'tdv02');
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('NOT_DKKD_EDITOR');
+  });
+
+  it('B3 TDV chỉ có khách ĐÃ XOÁ gắn → 403', async () => {
+    const { a, b } = await dungChung();
+    await withAdminDb((c) => c.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC' WHERE id = $1`, [b.id]));
+    const r = await suaDk(a.dkkdId, { nguoiDaiDien: 'X' }, 'tdv02');
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('NOT_DKKD_EDITOR');
+  });
+
+  it.each(['tbp01', 'kt01', 'sa01', 'bld01', 'admin01'])('B4 %s → 403', async (ai) => {
+    const a = await goi('post', '/customers', thanKhach());
+    expect((await suaDk(a.body.dkkdId, { nguoiDaiDien: 'X' }, ai)).status).toBe(403);
+  });
+
+  it('B5 sửa MST sang số chưa dùng → được; sang MST của ĐKKD khác → 409 DKKD_MST_DUPLICATE', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const khac = await goi('post', '/customers', thanKhach());
+    const moi = mstDuyNhat();
+    expect((await suaDk(a.body.dkkdId, { maSoThue: moi })).status).toBe(200);
+    expect((await dongDk(a.body.dkkdId)).ma_so_thue).toBe(moi);
+    const mstKhac = (await dongDk(khac.body.dkkdId)).ma_so_thue;
+    const r = await suaDk(a.body.dkkdId, { maSoThue: mstKhac });
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('DKKD_MST_DUPLICATE');
+    expect(r.body.dkkd.id).toBe(khac.body.dkkdId);
+  });
+
+  it('B6 khoá lạc quan: người lưu SAU với phiên bản cũ → 409 kèm bản hiện tại; gửi lại phiên bản mới → được', async () => {
+    const { a } = await dungChung();
+    const cu = (await dongDk(a.dkkdId)).phien_ban;
+    expect((await suaDk(a.dkkdId, { nguoiDaiDien: 'Người của tdv02' }, 'tdv02', cu)).status).toBe(200);
+    const sau = await suaDk(a.dkkdId, { dienThoai: '0912000999' }, 'tdv01', cu);
+    expect(sau.status).toBe(409);
+    expect(sau.body.code).toBe('DKKD_CONCURRENT_UPDATE');
+    expect(sau.body.hienTai).toMatchObject({ phienBan: cu + 1, nguoiDaiDien: 'Người của tdv02' });
+    expect(typeof sau.body.hienTai.suaBoiTen).toBe('string');
+    expect((await dongDk(a.dkkdId)).dien_thoai).not.toBe('0912000999');
+    expect((await suaDk(a.dkkdId, { dienThoai: '0912000999' }, 'tdv01')).status).toBe(200);
+  });
+
+  it('B8 lưu KHÔNG đổi gì → 200, không tăng phiên bản, không đổi *Sửa lần cuối*', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const truoc = await dongDk(a.body.dkkdId);
+    expect((await suaDk(a.body.dkkdId, {})).status).toBe(200);
+    const sau = await dongDk(a.body.dkkdId);
+    expect([sau.phien_ban, sau.sua_luc.getTime()]).toEqual([truoc.phien_ban, truoc.sua_luc.getTime()]);
+  });
+
+  it('B9 *Sửa lần cuối* đúng người (tên lấy từ tài khoản) sau lượt đổi thật', async () => {
+    const { a, b } = await dungChung();
+    expect((await suaDk(a.dkkdId, { chucDanh: 'Giám đốc' }, 'tdv02')).status).toBe(200);
+    expect((await dongDk(a.dkkdId)).sua_boi).toBe(uid['tdv02']);
+    const ten = await withAdminDb(async (c) =>
+      (await c.query<{ full_name: string }>(`SELECT full_name FROM idn.app_user WHERE username = 'tdv02'`)).rows[0]!.full_name,
+    );
+    expect((await goi('get', `/customers/${b.id}`, undefined, 'tdv02')).body.dkkd.suaBoiTen).toBe(ten);
+  });
+
+  it('B14 khách ĐÃ XOÁ vẫn chặn sửa trường điểm bán, nhưng ĐKKD của nó vẫn sửa được bởi TDV có khách đang hợp tác', async () => {
+    const { a, b } = await dungChung();
+    await withAdminDb((c) => c.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC' WHERE id = $1`, [a.id]));
+    const sk = await goi('patch', `/customers/${a.id}`, { coSoYTe: 'Đổi sau khi xoá' });
+    expect(sk.body.code).toBe('CUSTOMER_RETIRED');
+    expect((await suaDk(a.dkkdId, { nguoiDaiDien: 'Vẫn sửa được' }, 'tdv02')).status).toBe(200);
+    expect(b.id).toBeTruthy();
+  });
+
+  it('F6 cờ `suaDuoc` của MÁY CHỦ: đúng người có, Ban lãnh đạo không', async () => {
+    const { a, b } = await dungChung();
+    expect((await goi('get', `/customers/${a.id}`)).body.dkkd.suaDuoc).toBe(true);
+    expect((await goi('get', `/customers/${b.id}`, undefined, 'tdv02')).body.dkkd.suaDuoc).toBe(true);
+    expect((await goi('get', `/customers/${a.id}`, undefined, 'bld01')).body.dkkd.suaDuoc).toBe(false);
+  });
+
+  it('D5 Quản trị đổi TDV phụ trách → TDV mới sửa được ĐKKD, TDV cũ (hết khách gắn) thì không', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const doi = await goi('patch', `/customers/${a.body.id}`, { tdvUserId: uid['tdv02'] }, 'admin01');
+    expect(doi.status, JSON.stringify(doi.body)).toBe(200);
+    expect((await suaDk(a.body.dkkdId, { nguoiDaiDien: 'TDV mới sửa' }, 'tdv02')).status).toBe(200);
+    expect((await suaDk(a.body.dkkdId, { nguoiDaiDien: 'TDV cũ sửa' }, 'tdv01')).status).toBe(403);
+  });
+
+  it('A8 lập khách GẮN-VÀ-SỬA: một transaction — mã khách trùng thì ĐKKD KHÔNG đổi; hợp lệ thì đổi', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const d = await dongDk(a.body.dkkdId);
+    const sua = {
+      ten: d.ten, soNhaPhuongXa: d.so_nha_phuong_xa, nguoiDaiDien: 'Người sửa kèm lập', chucDanh: d.chuc_danh,
+      dienThoai: d.dien_thoai, maSoThue: d.ma_so_thue, phienBan: d.phien_ban,
+    };
+    const trung = await goi('post', '/customers', thanKhach({ code: a.body.code, dkkd: { id: a.body.dkkdId, sua } }), 'tdv02');
+    expect(trung.body.code).toBe('CUSTOMER_CODE_DUPLICATE');
+    expect((await dongDk(a.body.dkkdId)).nguoi_dai_dien).toBe('Nguyễn Minh Châu');
+    // tdv02 chưa có khách nào gắn ĐKKD này — lượt lập-và-sửa vẫn được (người lập là TDV phụ trách khách sắp gắn).
+    const ok = await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId, sua } }), 'tdv02');
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect((await dongDk(a.body.dkkdId)).nguoi_dai_dien).toBe('Người sửa kèm lập');
+  });
+});

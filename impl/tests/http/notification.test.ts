@@ -44,6 +44,7 @@ import {
   withAdminDb,
   phanCongMacDinh,
   mstDuyNhat,
+  voiDkkd,
 } from './app.js';
 
 
@@ -214,7 +215,7 @@ const makeCustomer = async (): Promise<{ id: string; code: string }> => {
   const r = await c
     .post('/customers')
     .set('Authorization', `Bearer ${tok['tdv01']}`)
-    .send({
+    .send(voiDkkd({
       code,
       name: CUSTOMER_NAME,
       customerType: 1,
@@ -225,7 +226,7 @@ const makeCustomer = async (): Promise<{ id: string; code: string }> => {
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
-      idNumber: mstDuyNhat(), phone: '0900000000' });
+      idNumber: mstDuyNhat(), phone: '0900000000' }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return { id: r.body.id as string, code };
 };
@@ -1742,10 +1743,13 @@ describe('`0085` thư bàn giao khách hàng', () => {
     const ma = [uniq('KHA'), uniq('KHB')];
     await withAdminDb(async (c) => {
       for (const code of ma) {
+        // `0322` — tên HKD và người đại diện ở ĐKKD; khách trỏ tới nó.
         await c.query(
-          `INSERT INTO cus.customer (code, name, customer_type, registered_address,
-                                     owner_name, tdv_user_id, created_by)
-           VALUES ($1, $2, 1, 'Hà Nội', 'Chu ho', $3, $3)`,
+          `WITH d AS (
+             INSERT INTO cus.dang_ky_kinh_doanh (ten, so_nha_phuong_xa, nguoi_dai_dien, tao_boi, sua_boi)
+             VALUES ($2, 'Số 1', 'Chu ho', $3, $3) RETURNING id)
+           INSERT INTO cus.customer (code, customer_type, province, tdv_user_id, created_by, dkkd_id)
+           SELECT $1, 1, 'Hà Nội', $3, $3, d.id FROM d`,
           [code, `Nha thuoc ${code}`, nghi],
         );
       }

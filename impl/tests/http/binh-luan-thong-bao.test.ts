@@ -30,6 +30,7 @@ import {
   mstDuyNhat,
   phanCongMacDinh,
   withAdminDb,
+  voiDkkd,
 } from './app.js';
 
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
@@ -110,11 +111,11 @@ const nt = async (method: 'get' | 'post', path: string, who: string, body?: obje
 
 const hoSoDaGui = async () => {
   const c = await http(customer);
-  const kh = await c.post('/customers').set('Authorization', `Bearer ${tok['tdv01']}`).send({
+  const kh = await c.post('/customers').set('Authorization', `Bearer ${tok['tdv01']}`).send(voiDkkd({
     code: uniq('KH'), name: 'Nha thuoc thong bao', customerType: 1, province: 'Hà Nội', streetWard: 'Hà Nội',
     ownerName: 'Chu ho', ownerTitle: 'Chu ho', idNumber: mstDuyNhat(), phone: '0900000000',
     nguoiPhuTrachMaHang: 'Người phụ trách', coSoYTe: 'Cơ sở y tế',
-  });
+  }));
   const sp = await (await http(catalog)).post('/catalog/products').set('Authorization', `Bearer ${tok['admin01']}`)
     .send({ code: uniq('SP'), name: 'Nutricare Gold', groupCode, price: '100000' });
   const r = await pg('post', '/policies', 'tdv01', {

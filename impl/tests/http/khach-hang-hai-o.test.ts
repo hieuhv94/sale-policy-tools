@@ -19,6 +19,7 @@ import {
   idNguoiDung,
   mstDuyNhat,
   withAdminDb,
+  voiDkkd,
 } from './app.js';
 
 const P = 'ZZHAIO';
@@ -35,7 +36,7 @@ const goi = async (method: 'post' | 'patch' | 'get', path: string, body?: object
 };
 
 let n = 0;
-const than = (over: Record<string, unknown> = {}) => ({
+const than = (over: Record<string, unknown> = {}) => voiDkkd({
   code: `${P}-${++n}-${Date.now() % 100000}`,
   name: 'Nhà thuốc Hai Ô',
   customerType: 1,
@@ -115,9 +116,10 @@ describe('`0297` lập khách hàng — hai ô bắt buộc', () => {
 });
 
 describe('`0297` sửa khách hàng — khách cũ bị buộc điền', () => {
-  it('khách cũ: sửa CHỈ số điện thoại mà chưa điền hai ô thì 400, đúng ô đầu tiên', async () => {
+  // `0322` — số điện thoại rời sang ĐKKD; "sửa một ô khác" giờ là điều khoản công nợ (trường của điểm bán).
+  it('khách cũ: sửa CHỈ điều khoản công nợ mà chưa điền hai ô thì 400, đúng ô đầu tiên', async () => {
     const id = await khachCu();
-    const r = await goi('patch', `/customers/${id}`, { phone: '0911222333' });
+    const r = await goi('patch', `/customers/${id}`, { debtTerm: 'GOI_DON_90' });
     expect(r.status).toBe(400);
     expect(r.body.code).toBe('CUSTOMER_NGUOI_PHU_TRACH_REQUIRED');
     expect(r.body.field).toBe('nguoiPhuTrachMaHang');
@@ -141,7 +143,7 @@ describe('`0297` sửa khách hàng — khách cũ bị buộc điền', () => {
 
   it('khách đã đủ: lượt sửa không gửi hai ô thì GIỮ NGUYÊN', async () => {
     const r0 = await goi('post', '/customers', than());
-    const r = await goi('patch', `/customers/${r0.body.id}`, { phone: '0911222444' });
+    const r = await goi('patch', `/customers/${r0.body.id}`, { debtTerm: 'GOI_DON_90' });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.nguoiPhuTrachMaHang).toBe('Nguyễn Văn Phúc');
     expect(r.body.coSoYTe).toBe('Phòng khám Đa khoa Minh Châu');

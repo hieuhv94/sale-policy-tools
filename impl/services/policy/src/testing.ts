@@ -14,6 +14,8 @@ export { PolicyOutbox } from './infra/outbox.relay.js';
 export { CatalogImpactConsumer } from './consumers/catalog-impact.consumer.js';
 export { Clients } from './infra/clients.js';
 export {
+  // `0322` — ca G1 đọc tên trường từ chính hàm lấy giá trị của ảnh chụp.
+  ANH_CHUP_KHACH,
   COT_ANH_CHUP_KHACH,
   RECIPIENTS,
   TRUONG_CHAN_LUC_GUI,

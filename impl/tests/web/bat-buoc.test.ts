@@ -143,14 +143,11 @@ describe('bảng trường bắt buộc khớp DTO của máy chủ', () => {
 describe('thiếu trường bắt buộc thì không gửi được', () => {
   const dayDu = {
     code: 'KH001',
-    name: 'Nha thuoc A',
     customerType: 1,
     province: 'Hà Nội',
-    streetWard: '12 Ly Thuong Kiet',
-    idNumber: '0101234567',
-    ownerName: 'Nguyen Van A',
     nguoiPhuTrachMaHang: 'Nguyễn Văn Phúc',
     coSoYTe: 'Phòng khám Minh Châu',
+    dkkd: 'gan',
   };
 
   it('điền đủ thì không thiếu gì', () => {
@@ -158,36 +155,23 @@ describe('thiếu trường bắt buộc thì không gửi được', () => {
   });
 
   it('bỏ trống một ô thì đúng ô đó bị nêu tên', () => {
-    expect(thieuTruong('khach-hang', { ...dayDu, ownerName: '' })).toEqual(['ownerName']);
+    expect(thieuTruong('khach-hang', { ...dayDu, coSoYTe: '' })).toEqual(['coSoYTe']);
   });
 
   it('chuỗi chỉ có khoảng trắng KHÔNG tính là đã điền', () => {
     // Máy chủ `str()` cắt khoảng trắng rồi mới đo độ dài, nên "   " ở đây gửi đi
     // là chắc chắn nhận 400 — chặn ngay tại chỗ thay vì đi một vòng mạng.
-    expect(thieuTruong('khach-hang', { ...dayDu, name: '   ' })).toEqual(['name']);
+    expect(thieuTruong('khach-hang', { ...dayDu, nguoiPhuTrachMaHang: '   ' })).toEqual(['nguoiPhuTrachMaHang']);
   });
 
   it('thiếu hẳn khoá cũng tính là trống', () => {
     expect(thieuTruong('khach-hang', {})).toEqual([...BAT_BUOC['khach-hang']]);
   });
 
-  it('`0175` thiếu MỘT trong hai ô địa chỉ thì đúng ô đó bị nêu tên', () => {
-    /*
-     * `0154` để địa chỉ đăng ký là một MẢNG, và nhánh mảng của `trong()` sinh ra
-     * để đo nó. `0175` tách thành hai ô chuỗi thường, nên phép đo quay về nhánh
-     * chuỗi — điều đáng canh giờ là *"đúng ô nào bị nêu tên"*.
-     *
-     * Nhánh mảng KHÔNG bỏ: `deliveryAddresses` vẫn là danh sách, và một biểu mẫu
-     * khác về sau vẫn có thể cần nó. Ca canh chính nhánh ấy ở ngay dưới.
-     */
+  it('`0322` thiếu tỉnh/thành hoặc chưa gắn ĐKKD thì đúng ô đó bị nêu tên', () => {
+    // Số nhà và MST rời sang khối ĐKKD (`0322`); hai ca `0175` cũ về chúng thôi thuộc bảng này.
     expect(thieuTruong('khach-hang', { ...dayDu, province: '' })).toEqual(['province']);
-    expect(thieuTruong('khach-hang', { ...dayDu, streetWard: '   ' })).toEqual(['streetWard']);
-  });
-
-  it('`0175` MÃ SỐ THUẾ thôi là ô tuỳ chọn', () => {
-    // Đảo hẳn `CUST-05`: trước lượt này ô ấy để trống vẫn lưu được, và chốt duy
-    // nhất nằm ở lượt gửi duyệt.
-    expect(thieuTruong('khach-hang', { ...dayDu, idNumber: '' })).toEqual(['idNumber']);
+    expect(thieuTruong('khach-hang', { ...dayDu, dkkd: undefined })).toEqual(['dkkd']);
   });
 
   it('nhánh MẢNG của `trong()` vẫn còn, và vẫn đúng', () => {

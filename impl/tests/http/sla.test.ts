@@ -29,6 +29,7 @@ import {
   phanCongMacDinh,
   idNguoiDung,
   mstDuyNhat,
+  voiDkkd,
 } from './app.js';
 
 
@@ -127,7 +128,7 @@ const makeCustomer = async (who = 'tdv01') => {
   const r = await (await http(customer))
     .post('/customers')
     .set('Authorization', `Bearer ${tok[who]}`)
-    .send({
+    .send(voiDkkd({
       code: uniq('KH'),
       name: 'Nhà thuốc Minh Châu',
       customerType: 1,
@@ -138,7 +139,7 @@ const makeCustomer = async (who = 'tdv01') => {
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
-      idNumber: mstDuyNhat(), phone: '0900000000' });
+      idNumber: mstDuyNhat(), phone: '0900000000' }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return r.body.id as string;
 };

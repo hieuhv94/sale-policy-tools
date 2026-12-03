@@ -13,9 +13,11 @@ import {
 } from '@csbh/http-kit';
 import { CustomersService } from './customers.service.js';
 import { XoaVinhVienKhachService } from './xoa-vinh-vien.service.js';
-import { taxId } from './tax-id.js';
-import { soDienThoai } from './so-dien-thoai.js';
+import { dkkdChon } from '../dkkd/dkkd.vao.js';
 import { DIEU_KHOAN_NO } from './dieu-khoan.js';
+
+/** `0322` — trường của ĐKKD; `PATCH /customers/:id` gửi chúng thì 400 `CUSTOMER_FIELD_MOVED`. */
+const TRUONG_DA_DOI = ['name', 'idNumber', 'streetWard', 'ownerName', 'ownerTitle', 'phone'] as const;
 
 /** Ban lãnh đạo chỉ đọc; mọi endpoint ghi ở đây đều loại vai trò đó ra (AUTH-13). */
 const WRITERS = ['TDV', 'TBP', 'KE_TOAN', 'SALE_ADMIN', 'QUAN_TRI'];
@@ -59,24 +61,9 @@ export class CustomersController {
     });
   }
 
-  /**
-   * Ô mã số thuế hỏi NGAY LÚC GÕ, chưa ghi gì (`0175`).
-   *
-   * PHẢI KHAI TRƯỚC `@Get(':id')`. Nest khớp route theo THỨ TỰ KHAI BÁO, nên đặt
-   * sau thì `kiem-tra-mst` rơi vào `:id` và thành một lượt tra khách hàng theo
-   * một uuid không hợp lệ — 404, chứ không phải một lỗi nói ra chuyện gì.
-   *
-   * `tru` = id khách đang sửa: lượt sửa nào cũng gửi lại chính mã số thuế đang
-   * có, và không trừ ra thì màn hình báo trùng với chính nó.
+  /*
+   * `GET kiem-tra-mst` (`0175`) GỠ ở `0322` — thay bằng `GET /customers/dkkd/tra-mst` (`DkkdController`).
    */
-  @Get('kiem-tra-mst')
-  kiemTraMst(@Query('mst') mst: string, @Query('tru') tru?: string) {
-    const b = validate({ mst, ...(tru === undefined ? {} : { tru }) }, {
-      mst: taxId(),
-      tru: opt(str(36, 36)),
-    });
-    return this.customers.kiemTraMst(b.mst, b.tru);
-  }
 
   @Get(':id')
   byId(@CurrentUser() me: AuthUser, @Param('id') id: string) {
@@ -124,47 +111,25 @@ export class CustomersController {
   create(@CurrentUser() me: AuthUser, @Body() body: unknown) {
     const b = validate(body, {
       code: str(1, 60),
-      name: str(1, 300),
       // Loại khách hàng chỉ có ba giá trị (CUST-06).
       customerType: int(1, 3),
       /*
-       * ĐỊA CHỈ ĐĂNG KÝ: HAI Ô, CHỈ MỘT (`0175`, chốt 05/09) — trước là một
-       * danh sách (`0154`).
-       *
-       * `str(1, …)` chứ không `str(0, …)`: hai ô này bắt buộc, và ô trống không
-       * còn là một trạng thái trung gian hợp lệ của biểu mẫu — không có nút
-       * *Thêm* nào sinh ra chúng nữa. Câu lỗi tiếng Việt nói rõ ô nào vẫn ở
-       * service (`assertDiaChiDangKy`), vì nó là chỗ duy nhất phân biệt được
-       * *"vắng mặt"* với *"gửi lên chuỗi rỗng"*.
+       * TỈNH/THÀNH PHỐ của ĐIỂM BÁN (luật 3.2 của `0322`). Năm trường pháp nhân còn lại của địa chỉ/đại diện/MST
+       * đi trong khối `dkkd` — `dkkdChon()`.
        */
       province: str(1, 200),
-      streetWard: str(1, 500),
-      ownerName: str(1, 200),
-      /*
-       * MÃ SỐ THUẾ BẮT BUỘC từ `0175` — trước là `opt(taxId())`.
-       *
-       * Khách hàng cũ chưa khai thì cột vẫn `NULL` ở CSDL; chốt này chỉ áp cho
-       * lượt LẬP MỚI. Lượt sửa vẫn `opt`, vì `PATCH` không gửi kèm thì nghĩa là
-       * không đụng tới — nhưng biểu mẫu khai ô ấy bắt buộc, nên bất kỳ lượt sửa
-       * nào cũng lấp chỗ trống của một khách hàng cũ.
-       */
-      idNumber: taxId(),
-      ownerTitle: opt(str(1, 120)),
-      // `0223` — đúng 10 chữ số; trả về bản chuẩn (bỏ dấu cách, chấm, gạch).
-      phone: opt(soDienThoai()),
       ownerIdNumber: opt(str(1, 60)),
       /*
-       * ĐIỀU KHOẢN thanh toán (`0138`) — thay cho `debt: opt(moneyKhongAm())`.
-       *
-       * `debtNote` khai `str(1, 500)` chứ không bắt buộc: ràng buộc thật là
-       * *"bắt buộc KHI VÀ CHỈ KHI chọn Khác"*, một luật hai chiều mà bộ kiểm
-       * theo từng trường không phát biểu được. Nó nằm ở `assertDieuKhoan`.
+       * ĐIỀU KHOẢN thanh toán (`0138`). `debtNote` bắt buộc KHI VÀ CHỈ KHI chọn Khác — luật hai chiều ở
+       * `assertDieuKhoan`.
        */
       debtTerm: opt(oneOf(...DIEU_KHOAN_NO)),
       debtNote: opt(str(1, 500)),
-      // `0297` — hai ô bắt buộc mới, in trên dòng *Tên khách hàng* của tờ CSBH.
+      // `0297` — hai ô bắt buộc, in trên dòng *Tên khách hàng* của tờ CSBH; cùng tên HKD dựng tên hiển thị.
       nguoiPhuTrachMaHang: str(1, 200),
       coSoYTe: str(1, 300),
+      // `0322` — tạo ĐKKD mới (`{ moi }`) hoặc gắn ĐKKD đã có (`{ id }`).
+      dkkd: dkkdChon(),
     });
     return this.customers.create(b, me);
   }
@@ -172,6 +137,20 @@ export class CustomersController {
   @Roles(...WRITERS)
   @Patch(':id')
   update(@CurrentUser() me: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    /*
+     * `0322` — sáu trường pháp nhân rời sang ĐKKD. Thân còn mang chúng thì 400, KHÔNG lặng lẽ bỏ qua: một trình
+     * duyệt còn chạy bản cũ sẽ tưởng đã lưu.
+     */
+    if (typeof body === 'object' && body !== null) {
+      const doi = TRUONG_DA_DOI.filter((k) => (body as Record<string, unknown>)[k] !== undefined);
+      if (doi.length > 0) {
+        throw new BadRequestException({
+          code: 'CUSTOMER_FIELD_MOVED',
+          field: doi[0],
+          message: 'Thông tin này thuộc đăng ký kinh doanh — sửa ở khối Đăng ký kinh doanh.',
+        });
+      }
+    }
     const b = validate(body, {
       /*
        * MÃ KHÁCH HÀNG SỬA ĐƯỢC (`0226`, khách hàng chốt 28/09) — tới `0225` trường
@@ -187,7 +166,6 @@ export class CustomersController {
        * `0226` bắt đúng chỗ ấy.
        */
       code: opt(str(0, 60)),
-      name: opt(str(1, 300)),
       /*
        * Loại khách hàng SỬA ĐƯỢC (`0023`).
        *
@@ -210,13 +188,7 @@ export class CustomersController {
        * *"phải có tối thiểu 1 ký tự"*, một câu về độ dài chuỗi.
        */
       province: opt(str(0, 200)),
-      streetWard: opt(str(0, 500)),
-      ownerName: opt(str(1, 200)),
-      ownerTitle: opt(str(1, 120)),
-      // `0223` — đúng 10 chữ số; trả về bản chuẩn (bỏ dấu cách, chấm, gạch).
-      phone: opt(soDienThoai()),
       ownerIdNumber: opt(str(1, 60)),
-      idNumber: opt(taxId()),
       /*
        * ĐIỀU KHOẢN thanh toán (`0138`) — thay cho `debt: opt(moneyKhongAm())`.
        *

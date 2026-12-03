@@ -170,10 +170,12 @@ describe('OPS-05 · index cho tìm kiếm và cho việc dọn', () => {
         for (let i = 0; i < 60; i++) await mkCustomer(c, `PLAN${i}`);
         await c.query('ANALYZE cus.customer');
 
+        // `0322` — biểu thức tìm của khách hàng (điểm bán); biểu thức của ĐKKD có ca `EXPLAIN` riêng ở
+        // `tests/http/dkkd.test.ts` (F3).
         const plan = (
           await c.query<{ 'QUERY PLAN': string }>(
             `EXPLAIN SELECT * FROM cus.customer
-              WHERE (name || ' ' || registered_address || ' ' || coalesce(id_number, ''))
+              WHERE (code || ' ' || coalesce(co_so_y_te, '') || ' ' || coalesce(nguoi_phu_trach_ma_hang, ''))
                     ILIKE '%Khach hang%'`,
           )
         ).rows

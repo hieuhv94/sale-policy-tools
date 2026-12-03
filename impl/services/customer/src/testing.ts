@@ -15,3 +15,6 @@ export { CustomersService, UQ_MA_KHACH } from './customers/customers.service.js'
 export { buocDuyet, duocDuyet, nguoiNhan, chuanDiaChi, DANG_CHO, LOAI_YC, TRANG_THAI_GH } from './giao-hang/luong.js';
 export { UQ_MOT_YEU_CAU_CHO } from './giao-hang/giao-hang.service.js';
 export { XoaVinhVienKhachService } from './customers/xoa-vinh-vien.service.js';
+// `0322` — đăng ký kinh doanh: biểu thức tìm (ca `EXPLAIN`), tên chỉ mục MST (ca `pg_indexes`).
+export { dieuKienTuKhoa } from './dkkd/khach-sql.js';
+export { UQ_DKKD_MST } from './dkkd/dkkd.service.js';

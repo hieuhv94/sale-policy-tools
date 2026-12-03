@@ -32,6 +32,7 @@ import {
   serviceToken,
   withAdminDb,
   mstDuyNhat,
+  voiDkkd,
 } from './app.js';
 
 
@@ -219,7 +220,13 @@ describe('SEC-01 gateway chỉ chuyển tiếp những gì được liệt kê',
 
     expect(tienTo.size).toBeGreaterThan(5);
     const cua = new Set(UPSTREAMS.map((u) => u.prefix));
-    const thieu = [...tienTo].filter((p) => !cua.has(p));
+    /*
+     * Có đường = khớp một tiền tố của gateway THEO ĐOẠN, đúng luật `resolveUpstream` (`routes.ts`): bằng hẳn, hoặc
+     * bắt đầu bằng tiền tố + `/`. `0322` mở `@Controller('customers/dkkd')` — đi qua `/customers` như mọi đường
+     * của `customer`; so bằng chữ thì ca này đòi một dòng định tuyến thừa.
+     */
+    const coDuong = (p: string) => [...cua].some((c) => p === c || p.startsWith(`${c}/`));
+    const thieu = [...tienTo].filter((p) => !coDuong(p));
     expect(thieu, `tiền tố không có đường qua gateway: ${thieu.join(', ')}`).toEqual([]);
   });
 
@@ -621,7 +628,7 @@ describe('AUD-08 thao tác vượt quyền bị từ chối', () => {
     );
     const cus = await gpost(
       '/customers',
-      {
+      voiDkkd({
         code: uniq('KH'),
         name: 'Nhà thuốc Minh Châu',
         customerType: 1,
@@ -632,7 +639,7 @@ describe('AUD-08 thao tác vượt quyền bị từ chối', () => {
         // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
         // của bộ test phải giống khách hàng thật.
         ownerTitle: 'Chu ho',
-        idNumber: mstDuyNhat(), phone: '0900000000' },
+        idNumber: mstDuyNhat(), phone: '0900000000' }),
       'tdv01',
     );
     const p = await gpost(

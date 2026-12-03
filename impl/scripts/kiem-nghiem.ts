@@ -242,11 +242,16 @@ async function main(): Promise<void> {
   await ca('Khách hàng', 'TDV lập khách hàng; mã số thuế trùng bị nhận ra', [TK], async () => {
     const mst = `0${soNgauNhien(9)}`;
     const kh = await goi<{ id: string }>('POST', '/customers', 'kn-tdv', {
-      code: `KH-KN${soNgauNhien(5)}`, name: 'Nhà thuốc Kiểm Nghiệm', customerType: 1,
-      province: 'Hà Nội', streetWard: 'Số 1 Phố Kiểm, Phường Thử', deliveryAddresses: [],
-      ownerName: 'Nguyễn Văn Kiểm', ownerTitle: 'Giám đốc', idNumber: mst, phone: '0912345678',
+      code: `KH-KN${soNgauNhien(5)}`, customerType: 1, province: 'Hà Nội',
       nguoiPhuTrachMaHang: 'Trần Thị Kiểm', coSoYTe: 'Phòng khám Kiểm nghiệm',
       debtTerm: 'SAU_NHAN_HANG',
+      // `0322` — sáu trường pháp nhân đi trong khối ĐĂNG KÝ KINH DOANH.
+      dkkd: {
+        moi: {
+          ten: 'Nhà thuốc Kiểm Nghiệm', soNhaPhuongXa: 'Số 1 Phố Kiểm, Phường Thử',
+          nguoiDaiDien: 'Nguyễn Văn Kiểm', chucDanh: 'Giám đốc', dienThoai: '0912345678', maSoThue: mst,
+        },
+      },
     });
     S.kh = kh.id;
     const kt = await goi<{ trung: boolean }>('GET', `/customers/kiem-tra-mst?mst=${mst}`, 'kn-tdv');

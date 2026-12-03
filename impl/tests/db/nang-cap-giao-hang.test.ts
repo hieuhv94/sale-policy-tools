@@ -134,6 +134,7 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       // `0322` — đăng ký kinh doanh: thêm hai bảng, chép một ĐKKD mỗi khách, gắn `dkkd_id` (ca riêng: `nang-cap-dkkd.test.ts`).
       '0146_dkkd_enum.sql',
       '0147_dang_ky_kinh_doanh.sql',
+      '0148_khach_bo_cot_phap_nhan.sql',
     ]);
   });
 
@@ -165,7 +166,11 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
   it('địa chỉ giao hàng tự do XOÁ HẾT; cột gộp về rỗng; địa chỉ đăng ký NGUYÊN', async () => {
     expect(await psql(`SELECT count(*) FROM cus.customer_address`)).toBe('0');
     expect(await psql(`SELECT count(*) FROM cus.customer WHERE coalesce(delivery_address, '') <> ''`)).toBe('0');
-    expect(await psql(`SELECT registered_address FROM cus.customer WHERE code = 'NC-1'`)).toBe('Số 1 Láng Hạ, Hà Nội');
+    // `0322` — địa chỉ đăng ký thôi là cột (`0148`): số nhà ở ĐKKD, tỉnh ở điểm bán — đọc ghép như service đọc.
+    expect(
+      await psql(`SELECT d.so_nha_phuong_xa || ', ' || c.province FROM cus.customer c
+                    JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE c.code = 'NC-1'`),
+    ).toBe('Số 1 Láng Hạ, Hà Nội');
   });
 
   it('ẢNH CHỤP trên hồ sơ đã gửi GIỮ NGUYÊN nơi nhận hàng lúc gửi', async () => {
@@ -177,7 +182,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
 
   it('khách cũ: hai ô mới NULL (lần sửa kế tiếp buộc điền), mọi trường khác nguyên', async () => {
     expect(await psql(`SELECT count(*) FROM cus.customer WHERE nguoi_phu_trach_ma_hang IS NULL AND co_so_y_te IS NULL`)).toBe('3');
-    expect(await psql(`SELECT string_agg(code || ':' || name || ':' || id_number, ',' ORDER BY code) FROM cus.customer`)).toBe(
+    expect(await psql(`SELECT string_agg(c.code || ':' || d.ten || ':' || d.ma_so_thue, ',' ORDER BY c.code)
+                         FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id`)).toBe(
       'NC-1:Nhà thuốc Hai Kho:0100000001,NC-2:Nhà thuốc Một Kho:0100000002,NC-3:Nhà thuốc Không Kho:0100000003',
     );
   });

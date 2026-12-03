@@ -13,6 +13,10 @@ import { DocumentClient } from '../infra/document.client.js';
 import { IdentityClient } from '../infra/identity.client.js';
 import { cauNo, loiDieuKhoan, type DieuKhoanNo } from './dieu-khoan.js';
 import { chuanTinhThanh } from './tinh-thanh.js';
+import { KHACH_COT, KHACH_TU, dieuKienTuKhoa } from '../dkkd/khach-sql.js';
+import { DkkdService } from '../dkkd/dkkd.service.js';
+import type { DkkdChon } from '../dkkd/dkkd.vao.js';
+import { tenHienThi } from '../dkkd/ten-hien-thi.js';
 
 /**
  * Ngăn cách giữa các địa chỉ trong hai cột GỘP (`0154`).
@@ -28,35 +32,16 @@ const NGAN_DIA_CHI = '\n';
 export const tachDiaChi = (gop: string | null): string[] =>
   gop === null || gop.trim() === '' ? [] : gop.split(NGAN_DIA_CHI);
 
+/**
+ * Thân lập khách hàng (ĐIỂM BÁN). Sáu trường pháp nhân — tên HKD/Công ty, số nhà, người đại diện, chức danh,
+ * điện thoại, mã số thuế — rời sang ĐĂNG KÝ KINH DOANH (`0322`) và đi trong khối `dkkd`.
+ */
 export type CustomerInput = {
   code: string;
-  name: string;
   customerType: number;
-  /**
-   * Địa chỉ đăng ký — HAI Ô, và CHỈ MỘT địa chỉ (`0175`, chốt 05/09).
-   *
-   * `0154` cho nó là một MẢNG, để một chủ hộ nhiều điểm bán khai đủ. Khách hàng
-   * thu lại: địa chỉ đăng ký theo giấy đăng ký kinh doanh, mà một pháp nhân chỉ
-   * có một tờ giấy ấy. Nhiều điểm bán vẫn khai được — bằng địa chỉ GIAO HÀNG,
-   * thứ vẫn là danh sách.
-   *
-   * Hai ô chứ không một chuỗi vì khách hàng nêu đích danh hai mục, và tách ra
-   * thì tỉnh/thành trở thành một giá trị lọc và đối chiếu được — chuỗi tự do thì
-   * không.
-   */
+  /** Tỉnh/Thành phố của ĐIỂM BÁN (luật 3.2 của `0322`) — 63 tên, `0205`. */
   province: string;
-  streetWard: string;
-  ownerName: string;
-  /**
-   * Mã số thuế — **BẮT BUỘC** từ `0175`, và **DUY NHẤT** giữa các khách đang
-   * hợp tác. Đảo hẳn `0006`; xem `db/migrations/0114_…` để biết vì sao lượt đảo
-   * ấy phải đi sau `0154`.
-   */
-  idNumber: string;
-  ownerTitle?: string | undefined;
   ownerIdNumber?: string | undefined;
-  /** Số điện thoại liên hệ (`0128`). `undefined` được — khách cũ chưa ai khai. */
-  phone?: string | undefined;
   /**
    * Điều khoản thanh toán (`0138`) — thay cho `debt: bigint` trước đó.
    *
@@ -65,16 +50,17 @@ export type CustomerInput = {
    */
   debtTerm?: DieuKhoanNo | undefined;
   debtNote?: string | undefined;
-  /**
-   * Hai ô BẮT BUỘC từ `0297` (chốt 15/11/2026) — in trên dòng *Tên khách hàng* của tờ CSBH.
-   *
-   * Bắt buộc ở lượt LẬP (controller `str(1, …)`) và ở MỌI lượt sửa thông tin của TDV
-   * (`assertHaiOMoi` — khách cũ chưa khai bị buộc điền ở lần sửa kế tiếp). Cột ở CSDL vẫn
-   * NULL được: khách lập trước bản này chưa ai khai.
-   */
+  /** Hai ô BẮT BUỘC từ `0297` — của điểm bán; cùng Tên HKD dựng nên tên hiển thị (`0324`). */
   nguoiPhuTrachMaHang: string;
   coSoYTe: string;
+  /** `0322` — tạo ĐKKD mới, hoặc gắn ĐKKD đã có. */
+  dkkd: DkkdChon;
 };
+
+/** Trường của khách hàng sửa được qua `PATCH /customers/:id` (ĐKKD sửa ở đường riêng, `0323`). */
+export type CustomerPatch = {
+  [K in Exclude<keyof CustomerInput, 'dkkd'>]?: CustomerInput[K] | undefined;
+} & { tdvUserId?: string | undefined };
 
 type Row = {
   id: string;
@@ -98,6 +84,11 @@ type Row = {
   /** `0034` — ngừng hợp tác thì khách biến khỏi ô chọn lúc lập hồ sơ. */
   status: string;
   retired_at: Date | null;
+  /** `0322` — sáu trường trên kia (name … phone, registered_address) là BÍ DANH của ĐKKD (`khach-sql.ts`). */
+  dkkd_id: string;
+  dkkd_phien_ban: number;
+  dkkd_sua_luc: Date;
+  dkkd_sua_boi: string;
 };
 
 /**
@@ -131,6 +122,7 @@ export class CustomersService {
     private readonly policies: PolicyClient,
     private readonly documents: DocumentClient,
     private readonly identity: IdentityClient,
+    private readonly dkkd: DkkdService,
   ) {}
 
   /**
@@ -149,15 +141,9 @@ export class CustomersService {
    * bộ kiểm của controller đã bảo đảm là có: `POST` khai `province: str(1, …)`
    * nên nó không bao giờ `undefined`, còn `PATCH` thì có.
    */
-  private chotDiaChiDangKy(province: string, streetWard: string | undefined): string;
-  private chotDiaChiDangKy(
-    province: string | undefined,
-    streetWard: string | undefined,
-  ): string | undefined;
-  private chotDiaChiDangKy(
-    province: string | undefined,
-    streetWard: string | undefined,
-  ): string | undefined {
+  private chotDiaChiDangKy(province: string): string;
+  private chotDiaChiDangKy(province: string | undefined): string | undefined;
+  private chotDiaChiDangKy(province: string | undefined): string | undefined {
     /*
      * `undefined` thì bỏ qua — lượt `PATCH` không nói tới địa chỉ thì không đụng
      * tới nó. Nhưng CHUỖI RỖNG thì không: gửi `''` là cố ý xoá, và ô này bắt
@@ -167,17 +153,11 @@ export class CustomersService {
     if (province !== undefined && province.trim() === '') {
       throw new BadRequestException({
         code: 'CUSTOMER_PROVINCE_REQUIRED',
-        message: 'Phải điền Tỉnh/Thành phố theo đăng ký kinh doanh.',
+        message: 'Phải điền Tỉnh/Thành phố.',
         field: 'province',
       });
     }
-    if (streetWard !== undefined && streetWard.trim() === '') {
-      throw new BadRequestException({
-        code: 'CUSTOMER_STREET_REQUIRED',
-        message: 'Phải điền Số nhà, Phường xã theo đăng ký kinh doanh.',
-        field: 'streetWard',
-      });
-    }
+    // `streetWard` rời sang ĐKKD (`0322`): bắt buộc ở `docDkkdVao` (`DKKD_SO_NHA_REQUIRED`).
     /*
      * TỈNH/THÀNH PHẢI NẰM TRONG 63 TÊN (`0205`).
      *
@@ -204,72 +184,11 @@ export class CustomersService {
     return chuan;
   }
 
-  /**
-   * MÃ SỐ THUẾ DUY NHẤT trên MỌI khách hàng, kể cả khách đã xoá (`0175`, nới ở `0311`).
-   *
-   * Kiểm ở đây **và** ở chỉ mục `uq_customer_id_number`. Hai chỗ, và cả hai đều
-   * cần: chỉ mục là chốt thật — nó đúng cả khi hai lượt lập chạy song song —
-   * còn phép kiểm này là chỗ duy nhất trả được một câu tiếng Việt nói ra khách
-   * hàng nào đang giữ mã ấy. Bắt `23505` rồi đoán ngược lại là đoán, vì dòng
-   * khách hàng còn một chỉ mục duy nhất nữa: mã khách hàng.
-   *
-   * Khách giữ mã đã xoá thì câu nói ra điều đó (`daXoa`) và ai phụ trách họ (`tdvUserId` · `tdvTen`):
-   * việc phải làm là KHÔI PHỤC khách ấy, không phải lập khách mới — và chỉ người phụ trách khôi phục
-   * được, nên người vừa bị chặn cần biết hỏi ai.
+  /*
+   * `assertMstChuaDung` / `khachGiuMst` (`0175`, `0311`) GỠ ở `0322`: MÃ SỐ THUẾ thôi là thuộc tính của khách hàng —
+   * nó thuộc ĐĂNG KÝ KINH DOANH, duy nhất ở `uq_dkkd_mst`, và nhiều khách dùng chung một ĐKKD là hợp lệ. Lượt lập
+   * với MST đã có trả `DKKD_MST_DUPLICATE` kèm ĐKKD ấy (`DkkdService.taoTrongGiaoDich`).
    */
-  private async assertMstChuaDung(idNumber: string | undefined, tru?: string): Promise<void> {
-    if (idNumber === undefined) return;
-    const k = await this.khachGiuMst(idNumber, tru);
-    if (!k) return;
-    /*
-     * HAI lệnh `throw`, mỗi lệnh một mã VIẾT THẲNG — không gộp bằng biểu thức ba ngôi: `tests/web/loi.test.tsx`
-     * tìm mã lỗi của máy chủ bằng khuôn `code: '…'`, và một `code: a ? 'X' : 'Y'` làm nó mù cả hai mã (đo được
-     * ở lượt chạy đầu của `0311`).
-     */
-    if (k.daXoa) {
-      throw new ConflictException({
-        code: 'CUSTOMER_ID_NUMBER_RETIRED',
-        message:
-          `Mã số thuế này thuộc khách hàng đã xoá ${k.code} — ${k.name}` +
-          (k.tdvTen ? `, do ${k.tdvTen} phụ trách` : '') +
-          '. Khôi phục khách hàng ấy thay vì lập mới.',
-        field: 'idNumber',
-        khachHang: k,
-      });
-    }
-    throw new ConflictException({
-      code: 'CUSTOMER_ID_NUMBER_DUPLICATE',
-      message: `Mã số thuế này đã thuộc về khách hàng ${k.code} — ${k.name}.`,
-      field: 'idNumber',
-      khachHang: k,
-    });
-  }
-
-  /** Khách đang giữ mã số thuế (trừ `tru`), kèm cờ đã xoá và tên TDV phụ trách khi đã xoá. */
-  private async khachGiuMst(idNumber: string, tru?: string) {
-    const [k] = await this.findByIdNumber(idNumber, tru);
-    if (!k) return null;
-    const daXoa = k.status === 'NGUNG_HOP_TAC';
-    /*
-     * Tên chỉ tra khi ĐÃ XOÁ — câu báo cho khách đang hợp tác không cần nó. Tra hỏng thì bỏ tên chứ
-     * không ném: thiếu một cái tên trong câu báo trùng tốt hơn chặn cả lượt kiểm vì identity chậm.
-     */
-    let tdvTen: string | undefined;
-    if (daXoa) {
-      tdvTen = await this.identity
-        .ten([k.tdv_user_id])
-        .then((m) => m[k.tdv_user_id])
-        .catch(() => undefined);
-    }
-    return {
-      id: k.id,
-      code: k.code,
-      name: k.name,
-      daXoa,
-      tdvUserId: k.tdv_user_id,
-      ...(tdvTen ? { tdvTen } : {}),
-    };
-  }
 
   /** Luật ở `dieu-khoan.ts`, cạnh chính bảng từ vựng nó kiểm (`0138`). */
   private assertDieuKhoan(term: string | undefined, note: string | undefined): void {
@@ -285,59 +204,44 @@ export class CustomersService {
 
   async create(input: CustomerInput, me: AuthUser) {
     this.assertDieuKhoan(input.debtTerm, input.debtNote);
-    const tinhThanh = this.chotDiaChiDangKy(input.province, input.streetWard);
-    /*
-     * TRÙNG MÃ SỐ THUẾ THÌ KHÔNG LẬP ĐƯỢC (`0175`) — đảo hẳn `CUST-05`.
-     *
-     * Tới `0174` chỗ này chỉ cảnh báo, với lý do *"một chủ hộ mở nhiều điểm bán
-     * là nghiệp vụ có thật"*. Nhu cầu ấy giờ có đường riêng — nhiều địa chỉ giao
-     * hàng trên CÙNG một khách (`0154`) — nên hai khách cùng mã số thuế thôi là
-     * một cách khai hợp lệ.
-     */
-    await this.assertMstChuaDung(input.idNumber);
+    const tinhThanh = this.chotDiaChiDangKy(input.province);
 
-    // Ghi khách hàng và ghi sự kiện trong CÙNG transaction. Trước P7b bước này
-    // không phát sự kiện nào, và hậu quả rộng hơn báo cáo: nhật ký cũng không có
-    // dòng nào cho việc lập khách hàng, tức là mục 10 hở đúng ở thao tác mở đầu
-    // mọi hồ sơ.
+    // Ghi ĐKKD (nếu mới), khách hàng và sự kiện trong CÙNG transaction (`0322`: một lượt *Lưu* không để lại nửa
+    // việc). Trước P7b bước này không phát sự kiện nào, và nhật ký hở đúng ở thao tác mở đầu mọi hồ sơ.
     const row = await this.db.tx(async (c) => {
+      let dkkdId: string;
+      if ('moi' in input.dkkd) {
+        dkkdId = await this.dkkd.taoTrongGiaoDich(c, input.dkkd.moi, me);
+      } else if ('sua' in input.dkkd) {
+        // A8 — gắn VÀ sửa trong CÙNG transaction: khách lỗi (mã trùng…) thì ĐKKD không đổi.
+        dkkdId = input.dkkd.id;
+        await this.dkkd.suaTrongGiaoDich(c, dkkdId, input.dkkd.sua, input.dkkd.sua.phienBan, me, { boQuaQuyen: true });
+      } else {
+        dkkdId = input.dkkd.id;
+        await this.dkkd.khoaDeGan(c, dkkdId);
+      }
       const r = await c
-        .query<Row>(
-          /*
-           * `registered_address` và `delivery_address` KHÔNG nằm trong câu này
-           * nữa (`0154`) — chúng là cột dẫn xuất, do trigger dựng từ
-           * `cus.customer_address` ngay dưới. Cột đầu là `NOT NULL` nên nó nhận
-           * mặc định `''` của lược đồ trong khoảnh khắc giữa hai câu lệnh; cả
-           * hai nằm trong CÙNG transaction nên không lượt đọc nào thấy khoảng
-           * giữa ấy.
-           */
+        .query<{ id: string }>(
           `INSERT INTO cus.customer
-             (code, name, id_number, customer_type,
-              owner_name, owner_title, owner_id_number, phone, debt_term, debt_note,
-              province, street_ward,
-              tdv_user_id, created_by,
-              nguoi_phu_trach_ma_hang, co_so_y_te)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$14,$15)
-           RETURNING *`,
+             (code, customer_type, owner_id_number, debt_term, debt_note,
+              province, tdv_user_id, created_by,
+              nguoi_phu_trach_ma_hang, co_so_y_te, dkkd_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10)
+           RETURNING id`,
           [
             // Gộp khoảng trắng (`0321`): mã đi qua đây là mã người ta sẽ phải gõ lại đúng từng ký tự.
             gopKhoangTrang(input.code),
-            input.name,
-            input.idNumber ?? null,
             input.customerType,
-            input.ownerName,
-            input.ownerTitle ?? null,
             input.ownerIdNumber ?? null,
-            input.phone ?? null,
             input.debtTerm ?? 'SAU_NHAN_HANG',
             input.debtNote ?? null,
             // Tên của BẢNG, không phải chuỗi gửi lên (`0205` — chuẩn hoá NFC).
             tinhThanh,
-            input.streetWard.trim(),
             // TDV phụ trách mặc định là người tạo (CUST-01).
             me.id,
             input.nguoiPhuTrachMaHang.trim(),
             input.coSoYTe.trim(),
+            dkkdId,
           ],
         )
         .catch((e: unknown) => {
@@ -346,17 +250,7 @@ export class CustomersService {
           }
           throw e;
         });
-      const created = r.rows[0]!;
-
-      /*
-       * Địa chỉ ghi NGAY SAU dòng khách hàng, trong cùng transaction (`0154`).
-       *
-       * Trigger dựng lại hai cột gộp, nên `created` trong tay đã CŨ — nó là bản
-       * `RETURNING *` chụp trước lượt ghi địa chỉ, và hai cột gộp của nó còn
-       * rỗng. Phải đọc lại dòng, nếu không thì `after` trong nhật ký và giá trị
-       * trả về cho màn hình đều nói rằng khách hàng vừa lập không có địa chỉ nào.
-       */
-      const sau = (await c.query<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [created.id]))
+      const sau = (await c.query<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [r.rows[0]!.id]))
         .rows[0]!;
 
       await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
@@ -365,6 +259,7 @@ export class CustomersService {
           entity: 'customer',
           id: sau.id,
           customerId: sau.id,
+          dkkdId,
           actorId: me.id,
           after: toDto(sau),
           at: new Date().toISOString(),
@@ -377,10 +272,11 @@ export class CustomersService {
   }
 
   async byId(id: string, me: AuthUser) {
-    const row = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id]);
+    const row = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id]);
     if (!row) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     await this.assertInScope(row.tdv_user_id, me, id);
-    return toDto(row);
+    // `0322` — khối ĐKKD: sáu trường + số khách dùng chung + *Sửa lần cuối*.
+    return { ...toDto(row), dkkd: await this.dkkd.khoiCuaKhach(row, me) };
   }
 
   /**
@@ -409,19 +305,19 @@ export class CustomersService {
     const anDaXoa = opts.forNewPolicy === true || opts.xemTatCa !== true;
     // Chuỗi ghép giống hệt biểu thức của index GIN trigram ix_customer_search —
     // lệch một ký tự là Postgres không dùng index và quay về quét toàn bảng.
+    // `0322` — tìm trên HAI bảng (tên cơ sở y tế/người phụ trách/mã ở khách, tên HKD/số nhà/MST ở ĐKKD), mỗi bảng
+    // một câu con đi đúng chỉ mục GIN trigram của nó (`dieuKienTuKhoa`).
     const PHAM_VI_VA_TU_KHOA = `($4::boolean
                OR c.tdv_user_id = ANY($1::uuid[])
                OR EXISTS (SELECT 1 FROM cus.customer_access a
                            WHERE a.customer_id = c.id AND a.user_id = ANY($1::uuid[])))
-          AND ($2::text IS NULL
-               OR (name || ' ' || registered_address || ' ' || coalesce(id_number, ''))
-                  ILIKE $2)`;
+          AND ($2::text IS NULL OR ${dieuKienTuKhoa('$2')})`;
     const rows = await this.db.q<Row & { total_count: string }>(
       // Hai nguồn quyền xem, gộp bằng `OR` (`0031`): khách mình phụ trách, và
       // khách của những CSBH mình đã xử lý. `$4` là cờ "Quản trị thấy tất cả" —
       // đưa vào câu lệnh thay vì dựng hai câu, để chỉ có một hình dạng truy vấn
       // phải đọc và phải tối ưu.
-      `SELECT *, count(*) OVER() AS total_count FROM cus.customer c
+      `SELECT ${KHACH_COT}, count(*) OVER() AS total_count FROM ${KHACH_TU}
         WHERE ${PHAM_VI_VA_TU_KHOA}
           AND (NOT $3::boolean OR c.status = 'DANG_HOP_TAC')
         -- Cột id là KHOÁ PHÁ HOÀ, không phải trang trí. Hai khách hàng trùng tên
@@ -430,7 +326,9 @@ export class CustomersService {
         -- gọi LIMIT/OFFSET liên tiếp cho ra hai thứ tự khác nhau, nên trang 2
         -- lặp lại một dòng của trang 1 và bỏ mất một dòng khác. Không có thông
         -- báo lỗi nào; người dùng chỉ thấy một khách hàng hiện hai lần.
-        ORDER BY name, id
+        -- 0322: sắp theo TÊN HIỂN THỊ (không dấu backtick: cả câu nằm trong template literal) (tên HKD, rồi người phụ trách, rồi cơ sở y tế) — điểm bán của cùng một ĐKKD
+        -- đứng cạnh nhau.
+        ORDER BY d.ten, c.nguoi_phu_trach_ma_hang NULLS FIRST, c.co_so_y_te NULLS FIRST, c.id
         LIMIT $5 OFFSET $6`,
       [ids, like, anDaXoa, me.role === 'QUAN_TRI', page.limit, page.offset],
     );
@@ -442,7 +340,7 @@ export class CustomersService {
     let soAn = 0;
     if (anDaXoa && opts.forNewPolicy !== true) {
       const r = await this.db.one<{ n: string }>(
-        `SELECT count(*) AS n FROM cus.customer c
+        `SELECT count(*) AS n FROM ${KHACH_TU}
           WHERE ${PHAM_VI_VA_TU_KHOA} AND c.status = 'NGUNG_HOP_TAC' AND $3::boolean`,
         [ids, like, true, me.role === 'QUAN_TRI'],
       );
@@ -457,14 +355,12 @@ export class CustomersService {
     // Mọi trường đều `| undefined` tường minh: với exactOptionalPropertyTypes,
     // "vắng mặt" và "có mặt nhưng undefined" là hai kiểu khác nhau, mà bộ kiểm
     // dữ liệu vào luôn trả về dạng thứ hai.
-    patch: { [K in keyof CustomerInput]?: CustomerInput[K] | undefined } & {
-      tdvUserId?: string | undefined;
-    },
+    patch: CustomerPatch,
     me: AuthUser,
   ) {
     this.assertDieuKhoan(patch.debtTerm, patch.debtNote);
-    const tinhThanh = this.chotDiaChiDangKy(patch.province, patch.streetWard);
-    const cur = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id]);
+    const tinhThanh = this.chotDiaChiDangKy(patch.province);
+    const cur = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id]);
     if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     await this.assertInScope(cur.tdv_user_id, me, id);
     /*
@@ -500,10 +396,6 @@ export class CustomersService {
       }
       this.assertHaiOMoi(patch, cur);
     }
-
-    // TRỪ CHÍNH MÌNH: lượt sửa nào cũng gửi lại mã số thuế đang có, và không trừ
-    // ra thì không khách hàng nào sửa được gì nữa.
-    await this.assertMstChuaDung(patch.idNumber, id);
 
     /*
      * ĐỔI MÃ KHÁCH HÀNG (`0226`). Ai đổi được đã chốt ngay trên (`0227`: mọi
@@ -585,69 +477,45 @@ export class CustomersService {
       // dưới làm trigger dựng lại hai cột gộp, nên bản chụp ở đây đã cũ.
       await c.query<Row>(
         `UPDATE cus.customer SET
-            customer_type      = coalesce($9, customer_type),
-            name               = coalesce($2, name),
-            id_number          = coalesce($3, id_number),
-            -- registered_address / delivery_address KHONG con o day (0154):
-            -- chung la cot dan xuat, ghi qua ghiDiaChi roi trigger dung lai.
-            --
-            -- Da DANH SO LAI ca danh sach, khong bo trong $4/$5: Postgres dem
-            -- theo tham so cao nhat duoc tham chieu, nen gui 13 gia tri cho mot
-            -- cau chi dung 11 la loi bind — moi luot PATCH tra 500.
-            --
-            -- (Khong dau backtick trong khoi nay: ca cau SQL nam trong mot
-            --  template literal, va mot backtick cat dut chuoi — bay da ghi o
-            --  CLAUDE.md, va vua dinh lai o dung luot nay.)
-            owner_name         = coalesce($4, owner_name),
-            owner_title        = coalesce($5, owner_title),
-            owner_id_number    = coalesce($6, owner_id_number),
-            debt_term          = coalesce($7, debt_term),
-            tdv_user_id        = coalesce($8, tdv_user_id),
-            phone              = coalesce($10, phone),
-            province           = coalesce($12, province),
-            street_ward        = coalesce($13, street_ward),
+            customer_type      = coalesce($2, customer_type),
+            -- 0322: name, id_number, owner_name, owner_title, phone, street_ward ROI sang
+            -- cus.dang_ky_kinh_doanh (sua o duong rieng). Danh so lai CA danh sach, khong
+            -- bo trong tham so: Postgres dem theo tham so cao nhat, gui thua la loi bind (0154).
+            owner_id_number    = coalesce($3, owner_id_number),
+            debt_term          = coalesce($4, debt_term),
+            tdv_user_id        = coalesce($5, tdv_user_id),
+            province           = coalesce($7, province),
             -- 0226: ma khach hang sua duoc (chi TDV phu trach, kiem o tren).
-            code               = coalesce($14, code),
+            code               = coalesce($8, code),
             -- 0297: hai o bat buoc moi; rong da bi chan o assertHaiOMoi.
-            nguoi_phu_trach_ma_hang = coalesce($15, nguoi_phu_trach_ma_hang),
-            co_so_y_te         = coalesce($16, co_so_y_te),
+            nguoi_phu_trach_ma_hang = coalesce($9, nguoi_phu_trach_ma_hang),
+            co_so_y_te         = coalesce($10, co_so_y_te),
             -- debt_note KHONG dung coalesce (0138). Doi tu *Khac* sang phuong an
-            -- 1 hay 2 thi phan go tay phai BIEN MAT; coalesce giu no lai, va no
-            -- nam im trong CSDL cho toi ngay ai do doi nguoc ve *Khac* va thay
-            -- noi dung cua lan truoc hien ra nhu the vua go.
+            -- 1 hay 2 thi phan go tay phai BIEN MAT; coalesce giu no lai.
             --   ''  = luot sua khong dung toi dieu khoan, giu nguyen
             --   '-' = xoa
-            -- (Chu thich nay khong dung dau backtick: ca khoi SQL nam trong mot
-            --  template literal cua TypeScript, va mot dau backtick o day cat
-            --  dut chuoi — da dinh mot lan.)
-            debt_note          = CASE WHEN $11 = '' THEN debt_note
-                                      WHEN $11 = '-' THEN NULL
-                                      ELSE $11 END,
+            -- (Khong dau backtick trong khoi nay: ca cau SQL nam trong mot template literal.)
+            debt_note          = CASE WHEN $6 = '' THEN debt_note
+                                      WHEN $6 = '-' THEN NULL
+                                      ELSE $6 END,
             updated_at         = now()
-          WHERE id = $1 RETURNING *`,
+          WHERE id = $1`,
         [
           id,
-          patch.name ?? null,
-          patch.idNumber ?? null,
-          patch.ownerName ?? null,
-          patch.ownerTitle ?? null,
+          patch.customerType ?? null,
           patch.ownerIdNumber ?? null,
           patch.debtTerm ?? null,
           patch.tdvUserId ?? null,
-          patch.customerType ?? null,
-          patch.phone ?? null,
           // '' = không đụng tới · '-' = xoá · còn lại = nội dung mới.
           patch.debtTerm === undefined ? '' : (patch.debtNote ?? '-'),
           // Tên của BẢNG, không phải chuỗi gửi lên (`0205` — chuẩn hoá NFC).
           tinhThanh ?? null,
-          patch.streetWard?.trim() ?? null,
           doiMa ? maMoi : null,
           patch.nguoiPhuTrachMaHang?.trim() ?? null,
           patch.coSoYTe?.trim() ?? null,
         ],
       ).catch((e: unknown) => {
-        // Đối chiếu TÊN chỉ mục, không chỉ mã lỗi: dòng khách hàng còn chỉ mục
-        // duy nhất thứ hai (`uq_customer_id_number`, `0175`).
+        // Đối chiếu TÊN chỉ mục, không chỉ mã lỗi (`0226`).
         const loi = e as { code?: string; constraint?: string } | null;
         if (loi?.code === PG.uniqueViolation && loi.constraint === UQ_MA_KHACH) {
           throw new ConflictException({ code: 'CUSTOMER_CODE_DUPLICATE' });
@@ -655,7 +523,7 @@ export class CustomersService {
         throw e;
       });
       // Đọc lại: trigger vừa dựng lại hai cột gộp, nên `RETURNING *` ở trên đã cũ.
-      const after = (await c.query<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id])).rows[0]!;
+      const after = (await c.query<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id])).rows[0]!;
       // Nhật ký ghi giá trị trước và sau (CUST-15). Đi qua outbox vì role
       // csbh_cus không có quyền ghi vào schema aud.
       await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
@@ -680,7 +548,7 @@ export class CustomersService {
    * khác hẳn nhau: chặn lại, xoá hẳn, hay giữ lại và cho hết hiệu lực.
    */
   async xemTruocNgung(id: string, me: AuthUser) {
-    const cur = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id]);
+    const cur = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id]);
     if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     this.assertChinhTdv(cur, me);
     const hs = await this.policies.hoSoCua(id);
@@ -721,7 +589,7 @@ export class CustomersService {
    * không màn hình nào cho thấy sự mâu thuẫn ấy.
    */
   async ngungHopTac(id: string, me: AuthUser) {
-    const cur = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id]);
+    const cur = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id]);
     if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     this.assertChinhTdv(cur, me);
 
@@ -776,9 +644,11 @@ export class CustomersService {
 
     await this.db.tx(async (c) => {
       const r = await c.query<Row>(
-        `UPDATE cus.customer
+        // `0322` — trả dòng KÈM ĐKKD (bí danh `KHACH_COT`): `toDto` đọc tên HKD để dựng tên hiển thị.
+        `UPDATE cus.customer c
             SET status = 'NGUNG_HOP_TAC', retired_at = now(), updated_at = now()
-          WHERE id = $1 RETURNING *`,
+           FROM cus.dang_ky_kinh_doanh d
+          WHERE c.id = $1 AND d.id = c.dkkd_id RETURNING ${KHACH_COT}`,
         [id],
       );
       await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1,$2::jsonb)`, [
@@ -815,7 +685,7 @@ export class CustomersService {
    * thêm một dòng nhật ký thứ hai.
    */
   async khoiPhuc(id: string, me: AuthUser) {
-    const cur = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [id]);
+    const cur = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [id]);
     if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     this.assertChinhTdv(cur, me);
     const chuaXoa = () =>
@@ -827,9 +697,11 @@ export class CustomersService {
 
     return this.db.tx(async (c) => {
       const r = await c.query<Row>(
-        `UPDATE cus.customer
+        // `0322` — trả dòng KÈM ĐKKD (bí danh `KHACH_COT`).
+        `UPDATE cus.customer c
             SET status = 'DANG_HOP_TAC', retired_at = NULL, updated_at = now()
-          WHERE id = $1 AND status = 'NGUNG_HOP_TAC' RETURNING *`,
+           FROM cus.dang_ky_kinh_doanh d
+          WHERE c.id = $1 AND c.status = 'NGUNG_HOP_TAC' AND d.id = c.dkkd_id RETURNING ${KHACH_COT}`,
         [id],
       );
       if (r.rowCount === 0) throw chuaXoa();
@@ -1000,7 +872,7 @@ export class CustomersService {
    * nó trả về đúng mã lỗi `NOT_OWNING_TDV` mà giao diện đã biết đọc.
    */
   private async assertTdvPhuTrach(customerId: string, me: AuthUser): Promise<void> {
-    const cur = await this.db.one<Row>(`SELECT * FROM cus.customer WHERE id = $1`, [customerId]);
+    const cur = await this.db.one<Row>(`SELECT ${KHACH_COT} FROM ${KHACH_TU} WHERE c.id = $1`, [customerId]);
     if (!cur) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     await this.assertInScope(cur.tdv_user_id, me, customerId);
     this.assertChinhTdv(cur, me);
@@ -1008,38 +880,11 @@ export class CustomersService {
 
   // --- Trợ giúp -------------------------------------------------------------
 
-  /**
-   * Khách đang giữ mã số thuế này, trừ `tru` ra (`0175`).
-   *
-   * TÍNH CẢ khách đã xoá từ `0311` (chốt 23/11: *"cùng mã số thuế là cùng một pháp nhân"*), cùng
-   * phạm vi với chỉ mục `uq_customer_id_number`: hai chỗ trả lời khác nhau thì một trong hai luôn
-   * sai, và cái sai sẽ là cái nói *"lập được"* rồi để CSDL trả `23505`. Khách bị xoá HẲN (chưa có
-   * hồ sơ nào) thì không còn dòng, nên mã số thuế của họ tự trả lại.
+  /*
+   * `findByIdNumber` + `kiemTraMst` (đường `GET /customers/kiem-tra-mst`, `0175`) GỠ ở `0322` — thay bằng
+   * `GET /customers/dkkd/tra-mst` (`0322`, việc 4): MST giờ dẫn tới một ĐĂNG KÝ KINH DOANH để dùng lại, không còn là
+   * câu *"trùng với khách khác"*.
    */
-  private async findByIdNumber(idNumber: string | undefined, tru?: string) {
-    if (!idNumber) return [];
-    return this.db.q<{ id: string; code: string; name: string; status: string; tdv_user_id: string }>(
-      `SELECT id, code, name, status, tdv_user_id FROM cus.customer
-        WHERE id_number = $1 AND ($2::uuid IS NULL OR id <> $2)`,
-      [idNumber, tru ?? null],
-    );
-  }
-
-  /**
-   * Ô MÃ SỐ THUẾ hỏi NGAY LÚC GÕ (`0175`).
-   *
-   * Khách hàng: *"nếu trùng cảnh báo bên dưới ngay lúc nhập và không cho phép
-   * tạo"*. Hai vế, hai chỗ: chỗ chặn là `assertMstChuaDung` ở lượt ghi, chỗ báo
-   * là đây — và đường này KHÔNG ghi gì, nên nó gọi được ở mỗi lượt gõ.
-   *
-   * Trả về MÃ và TÊN của khách đang giữ, không phải một chữ *"đã tồn tại"* trần:
-   * người vừa bị chặn cần biết hỏi ai. Đây cũng đúng những gì `create` vẫn trả
-   * về ở `duplicateIdNumberWith` tới `0174`, nên không mở rộng thứ gì đang kín.
-   */
-  async kiemTraMst(mst: string, tru: string | undefined) {
-    const k = await this.khachGiuMst(mst, tru);
-    return { trung: k !== null, ...(k ? { khachHang: k } : {}) };
-  }
 
   /**
    * Ai xem được một khách hàng (`0031`, CUST-14).
@@ -1076,8 +921,13 @@ const toDto = (r: Row) => ({
   id: r.id,
   status: r.status,
   code: r.code,
+  /** `0322` — tên hiển thị (luật 3.8): MỘT chỗ ghép, `dkkd/ten-hien-thi.ts`. */
+  tenHienThi: tenHienThi({ ten: r.name, nguoiPhuTrach: r.nguoi_phu_trach_ma_hang, coSoYTe: r.co_so_y_te }),
+  dkkdId: r.dkkd_id,
+  /** Tên HKD/Công ty — của ĐKKD (`0322`); giữ khoá cũ vì `policy`/`document` đọc nó. */
   name: r.name,
   idNumber: r.id_number,
+  maSoThue: r.id_number,
   customerType: r.customer_type,
   /*
    * HAI DẠNG của cùng một dữ liệu, và cả hai đều có người dùng thật (`0154`).

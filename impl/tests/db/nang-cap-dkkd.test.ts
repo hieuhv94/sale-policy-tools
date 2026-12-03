@@ -120,7 +120,7 @@ afterAll(async () => {
 describe('`0322` nâng cấp lên đăng ký kinh doanh', () => {
   it('áp ĐÚNG các migration mới, theo thứ tự', () => {
     const ap = [...lanDau.matchAll(/áp dụng (\S+\.sql)/g)].map((m) => m[1]);
-    expect(ap).toEqual(['0146_dkkd_enum.sql', '0147_dang_ky_kinh_doanh.sql']);
+    expect(ap).toEqual(['0146_dkkd_enum.sql', '0147_dang_ky_kinh_doanh.sql', '0148_khach_bo_cot_phap_nhan.sql']);
   });
 
   it('bảng kê: CHỈ những bảng đã chốt đổi; mọi bảng và sequence khác KHỚP từng byte', () => {
@@ -155,6 +155,21 @@ describe('`0322` nâng cấp lên đăng ký kinh doanh', () => {
       'NC-3:Nhà thuốc Đã Xoá:Số 3 Lạch Tray:Chủ C:Giám đốc:0900000003:0100000003:true:1',
       'NC-4:Quầy thuốc Không MST:Thôn 4:Chủ D:-:-:-:true:1',
     ]);
+  });
+
+  it('`0148` dkkd_id BẮT BUỘC; sáu cột pháp nhân + địa chỉ gộp + chỉ mục MST cũ ĐÃ GỠ khỏi khách hàng', async () => {
+    expect(
+      await psql(`SELECT is_nullable FROM information_schema.columns
+                   WHERE table_schema = 'cus' AND table_name = 'customer' AND column_name = 'dkkd_id'`),
+    ).toBe('NO');
+    expect(
+      await psql(`SELECT count(*) FROM information_schema.columns
+                   WHERE table_schema = 'cus' AND table_name = 'customer'
+                     AND column_name IN ('name', 'id_number', 'street_ward', 'owner_name', 'owner_title', 'phone',
+                                         'registered_address')`),
+    ).toBe('0');
+    expect(await psql(`SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_customer_id_number'`)).toBe('0');
+    expect(await psql(`SELECT count(*) FROM pg_trigger WHERE tgname = 'tr_dung_dia_chi_dang_ky'`)).toBe('0');
   });
 
   it('MST duy nhất ở ĐKKD bằng chỉ mục uq_dkkd_mst', async () => {

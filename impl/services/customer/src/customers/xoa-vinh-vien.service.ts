@@ -31,7 +31,9 @@ export class XoaVinhVienKhachService {
 
   private async dong(id: string): Promise<DongKhach> {
     const r = await this.db.one<DongKhach>(
-      `SELECT id, code, name, status::text AS status FROM cus.customer WHERE id = $1`,
+      // `0322` — tên HKD ở ĐKKD.
+      `SELECT c.id, c.code, d.ten AS name, c.status::text AS status
+         FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE c.id = $1`,
       [id],
     );
     if (!r) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });

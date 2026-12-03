@@ -629,7 +629,6 @@ export const BANG_LOI: Record<string, Muc> = {
    * mã dưới thay chỗ nó, mỗi ô một mã — câu lỗi chỉ đúng vào ô phải điền.
    */
   CUSTOMER_PROVINCE_REQUIRED: { dang: 'o-nhap', truong: 'province', tuMayChu: true },
-  CUSTOMER_STREET_REQUIRED: { dang: 'o-nhap', truong: 'streetWard', tuMayChu: true },
   /*
    * `0205` — dưới ĐÚNG ô chọn tỉnh/thành.
    *
@@ -641,16 +640,22 @@ export const BANG_LOI: Record<string, Muc> = {
    */
   CUSTOMER_PROVINCE_UNKNOWN: { dang: 'o-nhap', truong: 'province', tuMayChu: true },
   /*
-   * `0175` — dưới Ô mã số thuế, không phải hộp thoại.
-   *
-   * Người dùng gần như không bao giờ tới được đây: biểu mẫu hỏi máy chủ ngay lúc
-   * gõ và làm xám nút Lưu. Mã này là chốt cho hai lượt lập CHẠY SONG SONG cùng
-   * một mã số thuế — chỗ mà phép hỏi trước không thể đúng — nên câu của nó vẫn
-   * phải rơi đúng vào ô ấy.
+   * `0322` — ĐĂNG KÝ KINH DOANH. `CUSTOMER_ID_NUMBER_DUPLICATE` / `_RETIRED` (`0175`/`0311`) GỠ: MST thuộc ĐKKD,
+   * trùng thì `DKKD_MST_DUPLICATE` kèm ĐKKD ấy để biểu mẫu gợi ý *Dùng ĐKKD này*. Câu của máy chủ đi xuống đúng ô
+   * trong khối ĐKKD (`truong` là đường dẫn ô của thân gửi lên).
    */
-  CUSTOMER_ID_NUMBER_DUPLICATE: { dang: 'o-nhap', truong: 'idNumber', tuMayChu: true },
-  // `0311` — mã số thuế đang thuộc một khách ĐÃ XOÁ: câu của máy chủ bảo khôi phục khách ấy.
-  CUSTOMER_ID_NUMBER_RETIRED: { dang: 'o-nhap', truong: 'idNumber', tuMayChu: true },
+  CUSTOMER_DKKD_REQUIRED: { dang: 'o-nhap', truong: 'dkkd', tuMayChu: true },
+  CUSTOMER_FIELD_MOVED: { dang: 'hop-thoai', tuMayChu: true },
+  DKKD_MST_DUPLICATE: { dang: 'o-nhap', truong: 'dkkd.maSoThue', tuMayChu: true },
+  DKKD_MST_REQUIRED: { dang: 'o-nhap', truong: 'dkkd.maSoThue', tuMayChu: true },
+  DKKD_MST_INVALID: { dang: 'o-nhap', truong: 'dkkd.maSoThue', tuMayChu: true },
+  DKKD_TEN_REQUIRED: { dang: 'o-nhap', truong: 'dkkd.ten', tuMayChu: true },
+  DKKD_SO_NHA_REQUIRED: { dang: 'o-nhap', truong: 'dkkd.soNhaPhuongXa', tuMayChu: true },
+  DKKD_NGUOI_DAI_DIEN_REQUIRED: { dang: 'o-nhap', truong: 'dkkd.nguoiDaiDien', tuMayChu: true },
+  DKKD_NOT_FOUND: { dang: 'hop-thoai', cau: 'Không tìm thấy đăng ký kinh doanh này — có thể nó vừa bị xoá.' },
+  // `0323` — sửa ĐKKD dùng chung: người lưu sau nhận bản hiện tại để so (hộp *Sửa* bày bảng so sánh, `0325`).
+  DKKD_CONCURRENT_UPDATE: { dang: 'hop-thoai', tuMayChu: true },
+  NOT_DKKD_EDITOR: { dang: 'hop-thoai', tuMayChu: true },
   /*
    * `0223` — dưới ô số điện thoại. Biểu mẫu tự báo đỏ và làm xám nút Lưu trước
    * khi gửi, nên mã này canh lượt gọi API thẳng.

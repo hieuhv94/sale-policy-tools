@@ -150,7 +150,7 @@ export class GiaoHangService {
   async viec(me: AuthUser, page: Page) {
     if (!['TDV', 'TBP', 'KE_TOAN'].includes(me.role)) return paged([], page);
     const rows = await this.db.q<Record<string, unknown> & { total_count: string }>(
-      `SELECT g.id, g.customer_id AS "customerId", c.code AS "customerCode", c.name AS "customerName",
+      `SELECT g.id, g.customer_id AS "customerId", c.code AS "customerCode", d.ten AS "customerName",
               g.dia_chi AS "diaChi", g.ten_nguoi_nhan AS "tenNguoiNhan", g.sdt_nguoi_nhan AS "sdtNguoiNhan",
               g.trang_thai AS "trangThaiGh",
               y.id AS "yeuCauId", y.loai, y.trang_thai AS "trangThaiYc", y.gui_luc AS "guiLuc",
@@ -160,6 +160,7 @@ export class GiaoHangService {
               count(*) OVER() AS total_count
          FROM cus.giao_hang g
          JOIN cus.customer c ON c.id = g.customer_id
+         JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id
          LEFT JOIN cus.giao_hang_yeu_cau y
                 ON y.giao_hang_id = g.id AND y.trang_thai IN ('CHO_TBP', 'CHO_KT')
         WHERE g.da_xoa_luc IS NULL
@@ -376,7 +377,9 @@ export class GiaoHangService {
   }
 
   private async khach(id: string, c?: Q): Promise<Khach> {
-    const sql = `SELECT id, code, name, tdv_user_id, status::text AS status FROM cus.customer WHERE id = $1`;
+    // `0322` — tên HKD ở ĐKKD.
+    const sql = `SELECT c.id, c.code, d.ten AS name, c.tdv_user_id, c.status::text AS status
+                   FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE c.id = $1`;
     const r = c ? (await c.query<Khach>(sql, [id])).rows[0] : await this.db.one<Khach>(sql, [id]);
     if (!r) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
     return r;

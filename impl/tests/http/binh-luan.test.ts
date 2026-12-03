@@ -27,6 +27,7 @@ import {
   mstDuyNhat,
   phanCongMacDinh,
   withAdminDb,
+  voiDkkd,
 } from './app.js';
 
 const SEED_PW = 'Test@1234';
@@ -66,7 +67,7 @@ const makeCustomer = async () => {
   const r = await (await http(customer))
     .post('/customers')
     .set('Authorization', `Bearer ${tok['tdv01']}`)
-    .send({
+    .send(voiDkkd({
       code: uniq('KH'),
       name: 'Nha thuoc binh luan',
       customerType: 1,
@@ -77,7 +78,7 @@ const makeCustomer = async () => {
       ownerTitle: 'Chu ho',
       idNumber: mstDuyNhat(),
       phone: '0900000000',
-    });
+    }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return r.body.id as string;
 };

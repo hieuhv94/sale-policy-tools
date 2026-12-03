@@ -104,11 +104,17 @@ export default async function donRacTruocLuot(): Promise<void> {
     );
     const hs = await c.query(`DELETE FROM pol.policy p WHERE ${khachKiem}`, [`${TIEN_TO_KIEM}%`]);
     const kh = await c.query(`DELETE FROM cus.customer WHERE code LIKE $1`, [`${TIEN_TO_KIEM}%`]);
+    // `0322` — ĐKKD không còn khách nào gắn là rác (khách vừa xoá dòng ở trên, hoặc lượt trước hỏng giữa chừng).
+    await c.query(`DELETE FROM cus.dkkd_anh a WHERE NOT EXISTS (SELECT 1 FROM cus.customer k WHERE k.dkkd_id = a.dkkd_id)`);
+    const dk = await c.query(
+      `DELETE FROM cus.dang_ky_kinh_doanh d WHERE NOT EXISTS (SELECT 1 FROM cus.customer k WHERE k.dkkd_id = d.id)`,
+    );
 
     const phan = [
       sp.rowCount ? `${sp.rowCount} sản phẩm` : '',
       hs.rowCount ? `${hs.rowCount} hồ sơ` : '',
       kh.rowCount ? `${kh.rowCount} khách hàng` : '',
+      dk.rowCount ? `${dk.rowCount} đăng ký kinh doanh` : '',
     ].filter(Boolean);
     if (phan.length) {
       console.log(`bộ kiểm: dọn ${phan.join(' · ')} còn lại của lượt chạy trước`);

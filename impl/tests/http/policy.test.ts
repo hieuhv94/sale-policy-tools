@@ -38,6 +38,8 @@ import {
   phanCongMacDinh,
   idNguoiDung,
   mstDuyNhat,
+  voiDkkd,
+  suaKhachVaDkkd,
 } from './app.js';
 
 
@@ -97,7 +99,7 @@ const makeCustomer = async (who = 'tdv01'): Promise<string> => {
   const r = await c
     .post('/customers')
     .set('Authorization', `Bearer ${tok[who]}`)
-    .send({
+    .send(voiDkkd({
       code: uniq('KH'),
       name: 'Nha thuoc thu nghiem',
       customerType: 1,
@@ -108,7 +110,7 @@ const makeCustomer = async (who = 'tdv01'): Promise<string> => {
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
-      idNumber: mstDuyNhat(), phone: '0900000000' });
+      idNumber: mstDuyNhat(), phone: '0900000000' }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return r.body.id as string;
 };
@@ -6251,21 +6253,23 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
      * `0297` — hai ô mới cũng KHÔNG bỏ được qua API (bắt buộc lúc lập), nên khách thiếu chúng
      * dựng đúng như khách cũ trên VPS: lập hợp lệ rồi đặt cột về NULL bằng SQL.
      */
+    // `0322` — MST ở ĐKKD: câu đặt NULL đi qua `dkkd_id` của khách. Câu đầy đủ, `$1` = id khách.
     const COT_SQL: Partial<Record<typeof bo, string>> = {
-      idNumber: 'id_number = NULL',
-      nguoiPhuTrachMaHang: 'nguoi_phu_trach_ma_hang = NULL',
-      coSoYTe: 'co_so_y_te = NULL',
-      haiOMoi: 'nguoi_phu_trach_ma_hang = NULL, co_so_y_te = NULL',
+      idNumber:
+        'UPDATE cus.dang_ky_kinh_doanh SET ma_so_thue = NULL WHERE id = (SELECT dkkd_id FROM cus.customer WHERE id = $1)',
+      nguoiPhuTrachMaHang: 'UPDATE cus.customer SET nguoi_phu_trach_ma_hang = NULL WHERE id = $1',
+      coSoYTe: 'UPDATE cus.customer SET co_so_y_te = NULL WHERE id = $1',
+      haiOMoi: 'UPDATE cus.customer SET nguoi_phu_trach_ma_hang = NULL, co_so_y_te = NULL WHERE id = $1',
     };
     const cot = COT_SQL[bo];
     if (cot) {
       const r = await (await http(customer))
         .post('/customers')
         .set('Authorization', `Bearer ${tok['tdv01']}`)
-        .send(than);
+        .send(voiDkkd(than));
       expect(r.status, JSON.stringify(r.body)).toBe(201);
       await withAdminDb((c) =>
-        c.query(`UPDATE cus.customer SET ${cot} WHERE id = $1`, [r.body.id]),
+        c.query(cot, [r.body.id]),
       );
       return r.body.id as string;
     }
@@ -6273,7 +6277,7 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     const r = await (await http(customer))
       .post('/customers')
       .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send(than);
+      .send(voiDkkd(than));
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     return r.body.id as string;
   };
@@ -6383,13 +6387,11 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(200);
 
     const sdtMoi = '0999 111 222';
-    const sua = await (await http(customer))
-      .patch(`/customers/${customerId}`)
-      .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({ phone: sdtMoi });
+    // `0322` — số điện thoại thuộc ĐKKD: sửa ở đường của ĐKKD.
+    const sua = await suaKhachVaDkkd(customer, tok['tdv01']!, customerId, { phone: sdtMoi });
     expect(sua.status, JSON.stringify(sua.body)).toBe(200);
-    // `0223` — máy chủ lưu bản CHUẨN: mười chữ số liền, bỏ dấu cách.
-    expect(sua.body.phone).toBe('0999111222');
+    // `0223` — máy chủ lưu bản CHUẨN: mười chữ số liền, bỏ dấu cách (`0322`: phản hồi của lượt sửa ĐKKD).
+    expect(sua.body.dienThoai).toBe('0999111222');
 
     // Hồ sơ giữ số CŨ.
     const snap = await withAdminDb(async (c) =>
@@ -6466,7 +6468,7 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     const r = await (await http(customer))
       .post('/customers')
       .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({
+      .send(voiDkkd({
         code: uniq('KH'),
         name: 'Ho kinh doanh Minh Anh',
         customerType: 1,
@@ -6478,7 +6480,7 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
         idNumber: mstDuyNhat(),
         phone: '0900000000',
         ...conLai,
-      });
+      }));
     if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
     await ghiNoiNhan(r.body.id as string, noiNhan);
     return r.body.id as string;
@@ -6523,13 +6525,10 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
     const d = await draft({ customerId });
     expect((await act(d.id, 'SUBMIT', 'tdv01')).status).toBe(200);
 
-    const sua = await (await http(customer))
-      .patch(`/customers/${customerId}`)
-      .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({
-        province: 'Bắc Ninh',
-        streetWard: 'Số 99 Đường Mới',
-      });
+    const sua = await suaKhachVaDkkd(customer, tok['tdv01']!, customerId, {
+      province: 'Bắc Ninh',
+      streetWard: 'Số 99 Đường Mới',
+    });
     expect(sua.status, JSON.stringify(sua.body)).toBe(200);
     await ghiNoiNhan(customerId, ['Kho 2, Quế Võ']);
 
@@ -6577,10 +6576,10 @@ describe('`0104` đủ trường mới gửi duyệt được', () => {
       ]),
     );
     // Khách hàng đổi địa chỉ SAU đó — nếu chỗ đọc rơi về đọc sống thì lộ ra ở đây.
-    const sua = await (await http(customer))
-      .patch(`/customers/${customerId}`)
-      .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({ province: 'Bắc Ninh', streetWard: 'Số 99 Đường Mới' });
+    const sua = await suaKhachVaDkkd(customer, tok['tdv01']!, customerId, {
+      province: 'Bắc Ninh',
+      streetWard: 'Số 99 Đường Mới',
+    });
     expect(sua.status, JSON.stringify(sua.body)).toBe(200);
 
     const r = await get(`/policies/${d.id}`, 'tdv01');

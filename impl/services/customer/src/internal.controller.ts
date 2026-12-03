@@ -3,6 +3,8 @@
  * chiết khấu, và cần TDV phụ trách để kiểm phạm vi — không đọc thẳng schema cus.
  */
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
+import { KHACH_COT, KHACH_TU } from './dkkd/khach-sql.js';
+import { tenHienThi } from './dkkd/ten-hien-thi.js';
 import { ServiceOnly, kemNguCanh } from '@csbh/http-kit';
 import { Db } from './infra/db.js';
 import { PolicyClient } from './infra/policy.client.js';
@@ -92,7 +94,7 @@ export class CustomerInternalController {
   @HttpCode(200)
   async cuaTdv(@Param('userId') userId: string) {
     const rows = await this.db.q<{ code: string; name: string }>(
-      `SELECT code, name FROM cus.customer WHERE tdv_user_id = $1 ORDER BY code`,
+      `SELECT c.code, d.ten AS name FROM ${KHACH_TU} WHERE c.tdv_user_id = $1 ORDER BY c.code`,
       [userId],
     );
     return { count: rows.length, customers: rows.slice(0, 20) };
@@ -137,7 +139,7 @@ export class CustomerInternalController {
      * bằng `tdv_user_id <> $to` — và câu ghi `cus` chạy nốt.
      */
     const dsKhach = await this.db.q<{ id: string; code: string; name: string }>(
-      `SELECT id, code, name FROM cus.customer WHERE tdv_user_id = $1 ORDER BY code`,
+      `SELECT c.id, c.code, d.ten AS name FROM ${KHACH_TU} WHERE c.tdv_user_id = $1 ORDER BY c.code`,
       [from],
     );
     if (dsKhach.length === 0) return { count: 0, customers: [] };
@@ -145,9 +147,10 @@ export class CustomerInternalController {
 
     return this.db.tx(async (c) => {
       const r = await c.query<{ id: string; code: string; name: string }>(
-        `UPDATE cus.customer SET tdv_user_id = $2, updated_at = now()
-          WHERE tdv_user_id = $1
-        RETURNING id, code, name`,
+        `UPDATE cus.customer c SET tdv_user_id = $2, updated_at = now()
+           FROM cus.dang_ky_kinh_doanh d
+          WHERE c.tdv_user_id = $1 AND d.id = c.dkkd_id
+        RETURNING c.id, c.code, d.ten AS name`,
         [from, to],
       );
       // Một dòng nhật ký cho MỖI khách hàng, không phải một dòng gộp: người đi
@@ -231,13 +234,10 @@ export class CustomerInternalController {
       debt_note: string | null;
       nguoi_phu_trach_ma_hang: string | null;
       co_so_y_te: string | null;
+      dkkd_id: string;
     }>(
-      `SELECT id, code, name, customer_type, status::text AS status,
-              tdv_user_id, id_number, registered_address, province, street_ward,
-              delivery_address,
-              owner_name, owner_title, phone, debt_term, debt_note,
-              nguoi_phu_trach_ma_hang, co_so_y_te
-         FROM cus.customer WHERE id = $1`,
+      // `0322` — sáu trường pháp nhân đọc qua ĐKKD bằng bí danh CŨ (`KHACH_COT`): hình dạng trả về không đổi.
+      `SELECT ${KHACH_COT}, c.status::text AS status FROM ${KHACH_TU} WHERE c.id = $1`,
       [id],
     );
     if (!row) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
@@ -313,6 +313,9 @@ export class CustomerInternalController {
       // in chúng trên dòng *Tên khách hàng*. Bẫy `0128`: thiếu ở `SELECT` là `undefined`.
       nguoiPhuTrachMaHang: row.nguoi_phu_trach_ma_hang,
       coSoYTe: row.co_so_y_te,
+      // `0322` — tên hiển thị (luật 3.8) dựng ở MỘT chỗ; mọi service hiển thị tên khách đọc khoá này (`0324`).
+      tenHienThi: tenHienThi({ ten: row.name, nguoiPhuTrach: row.nguoi_phu_trach_ma_hang, coSoYTe: row.co_so_y_te }),
+      dkkdId: row.dkkd_id,
     };
   }
 }

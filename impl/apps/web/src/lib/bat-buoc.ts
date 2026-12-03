@@ -33,16 +33,14 @@ export const BAT_BUOC: Record<TenBieuMau, readonly string[]> = {
   'nguoi-dung': ['email', 'username', 'fullName', 'role'],
   'khach-hang': [
     'code',
-    'name',
     'customerType',
-    // `0175` — địa chỉ đăng ký thành HAI ô, và mã số thuế thôi là ô tuỳ chọn.
+    // `0322` — tỉnh/thành của ĐIỂM BÁN; số nhà, tên HKD, người đại diện, MST rời sang khối `dkkd`.
     'province',
-    'streetWard',
-    'ownerName',
-    'idNumber',
     // `0297` — hai ô in trên dòng *Tên khách hàng* của tờ CSBH.
     'nguoiPhuTrachMaHang',
     'coSoYTe',
+    // `0322` — khối đăng ký kinh doanh (mới hoặc đã có); ô bắt buộc BÊN TRONG nó do `KhoiDkkd` canh.
+    'dkkd',
   ],
   'san-pham': ['code', 'name', 'groupCode', 'price'],
   gia: ['amount'],

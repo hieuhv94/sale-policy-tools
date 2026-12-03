@@ -11,6 +11,8 @@ import { CustomersController } from './customers/customers.controller.js';
 import { CustomerInternalController } from './internal.controller.js';
 import { IdentityClient } from './infra/identity.client.js';
 import { XoaVinhVienKhachService } from './customers/xoa-vinh-vien.service.js';
+import { DkkdService } from './dkkd/dkkd.service.js';
+import { DkkdController } from './dkkd/dkkd.controller.js';
 import { GiaoHangService } from './giao-hang/giao-hang.service.js';
 import { GiaoHangController } from './giao-hang/giao-hang.controller.js';
 
@@ -43,7 +45,8 @@ class HealthController {
 @Module({
   // `GiaoHangController` TRƯỚC `CustomersController`: `GET customers/:id` khớp luôn
   // `customers/giao-hang/viec` nếu đứng trước (Nest khớp theo thứ tự khai báo).
-  controllers: [HealthController, GiaoHangController, CustomersController, CustomerInternalController],
+  // `DkkdController` TRƯỚC `CustomersController`: đường `customers/dkkd/…` không được rơi vào `customers/:id…`.
+  controllers: [HealthController, DkkdController, GiaoHangController, CustomersController, CustomerInternalController],
   providers: [
     Db,
     CustomerOutbox,
@@ -51,6 +54,7 @@ class HealthController {
     PolicyClient,
     DocumentClient,
     CustomersService,
+    DkkdService,
     IdentityClient,
     XoaVinhVienKhachService,
     GiaoHangService,

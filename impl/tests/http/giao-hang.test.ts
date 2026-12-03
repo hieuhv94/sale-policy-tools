@@ -18,6 +18,7 @@ import {
   idNguoiDung,
   mstDuyNhat,
   withAdminDb,
+  voiDkkd,
 } from './app.js';
 
 const P = 'ZZGH';
@@ -37,7 +38,7 @@ const goi = async (method: 'get' | 'post' | 'patch', path: string, who: string, 
 
 let n = 0;
 const khachMoi = async (who = 'tdv01'): Promise<string> => {
-  const r = await goi('post', '/customers', who, {
+  const r = await goi('post', '/customers', who, voiDkkd({
     code: `${P}-${++n}-${Date.now() % 100000}`,
     name: 'Nhà thuốc Giao Hàng',
     customerType: 1,
@@ -47,7 +48,7 @@ const khachMoi = async (who = 'tdv01'): Promise<string> => {
     ownerName: 'Chủ hộ',
     nguoiPhuTrachMaHang: 'Người phụ trách',
     coSoYTe: 'Cơ sở y tế',
-  });
+  }));
   expect(r.status, JSON.stringify(r.body)).toBe(201);
   return r.body.id as string;
 };

@@ -24,6 +24,8 @@ import {
   withAdminDb,
   phanCongMacDinh,
   mstDuyNhat,
+  voiDkkd,
+  suaKhachVaDkkd,
 } from './app.js';
 
 
@@ -104,7 +106,7 @@ const makeCustomer = async () => {
   const r = await (await http(customer))
     .post('/customers')
     .set('Authorization', `Bearer ${tok['tdv01']}`)
-    .send({
+    .send(voiDkkd({
       code: uniq('KH'),
       name: 'Nhà thuốc Minh Châu',
       customerType: 1,
@@ -115,7 +117,7 @@ const makeCustomer = async () => {
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
-      idNumber: mstDuyNhat(), phone: '0900000000' });
+      idNumber: mstDuyNhat(), phone: '0900000000' }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return r.body.id as string;
 };
@@ -190,6 +192,32 @@ const flush = async () => {
 // =============================================================================
 // AUD-01 · AUD-06 — mọi hành động đều sinh bản ghi, và bản ghi đủ trường
 // =============================================================================
+
+describe('B11 `0323` sửa ĐKKD dùng chung ghi ĐÚNG MỘT dòng nhật ký', () => {
+  it('dòng `UPDATED` của thực thể ĐKKD, có trước và sau', async () => {
+    const r = await (await http(customer))
+      .post('/customers')
+      .set('Authorization', `Bearer ${tok['tdv01']}`)
+      .send(voiDkkd({ code: uniq('KH'), name: 'Nhà thuốc Nhật Ký ĐKKD', customerType: 1, province: 'Hà Nội',
+        streetWard: 'Số 1', ownerName: 'Chủ cũ', nguoiPhuTrachMaHang: 'P', coSoYTe: 'C' }));
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const sua = await suaKhachVaDkkd(customer, tok['tdv01']!, r.body.id, { ownerName: 'Chủ mới' });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    await flush();
+    const rows = await waitEntries(r.body.dkkdId, 2);
+    expect(rows.map((x) => x.action)).toEqual(['CREATED', 'UPDATED']);
+    const dong = await withAdminDb(async (c) =>
+      (await c.query<{ entity: string; before_data: Record<string, unknown>; after_data: Record<string, unknown> }>(
+        `SELECT entity, before_data, after_data FROM aud.audit_log WHERE entity_id = $1 AND action = 'UPDATED'`,
+        [r.body.dkkdId],
+      )).rows,
+    );
+    expect(dong).toHaveLength(1);
+    expect(dong[0]!.entity).toBe('dkkd');
+    expect(dong[0]!.before_data['nguoiDaiDien']).toBe('Chủ cũ');
+    expect(dong[0]!.after_data['nguoiDaiDien']).toBe('Chủ mới');
+  });
+});
 
 describe('AUD-01 các loại hành động đều sinh bản ghi nhật ký', () => {
   it('chạy hết luồng duyệt thì mỗi bước có đúng một dòng', async () => {
@@ -308,9 +336,11 @@ describe('AUD-02 sửa một trường quan trọng', () => {
      */
     const TINH = 'Hà Nội';
     const soNhaTruoc = 'Số 8 Tôn Thất Thuyết';
-    const soNhaSau = 'Số 145 Nguyễn Trãi, Thanh Xuân';
+    // `0322` — số nhà thuộc ĐKKD (sửa ở đường riêng, nhật ký `dkkd.changed`); TỈNH là trường của khách hàng
+    // và cũng là một nửa của `registeredAddress`, nên ca này đổi tỉnh.
+    const tinhSau = 'Hải Phòng';
     const before = `${soNhaTruoc}, ${TINH}`;
-    const after = `${soNhaSau}, ${TINH}`;
+    const after = `${soNhaTruoc}, ${tinhSau}`;
 
     // Sửa bằng chính TDV phụ trách (`0031`). Trước đây `sa01` sửa được vì cây
     // tổ chức cho họ thấy khách của mọi TDV trong nhánh; giờ quyền xem khách đi
@@ -318,7 +348,7 @@ describe('AUD-02 sửa một trường quan trọng', () => {
     const upd = await (await http(customer))
       .patch(`/customers/${customerId}`)
       .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({ streetWard: soNhaSau });
+      .send({ province: tinhSau });
     expect(upd.status, JSON.stringify(upd.body)).toBe(200);
 
     await flush();

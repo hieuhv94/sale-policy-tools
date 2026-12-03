@@ -32,6 +32,7 @@ import {
   mailpitClear,
   mstDuyNhat,
   withAdminDb,
+  voiDkkd,
 } from './app.js';
 
 // =============================================================================
@@ -238,7 +239,7 @@ let n = 0;
 let tenKhach = '';
 const khachVaGui = async () => {
   tenKhach = `Nhà thuốc Thông Báo ${++n}`;
-  const k = await goi('post', '/customers', 'tdv01', {
+  const k = await goi('post', '/customers', 'tdv01', voiDkkd({
     code: `${P}-${n}-${Date.now() % 100000}`,
     name: tenKhach,
     customerType: 1,
@@ -248,7 +249,7 @@ const khachVaGui = async () => {
     ownerName: 'Chủ',
     nguoiPhuTrachMaHang: 'Người phụ trách',
     coSoYTe: 'Cơ sở',
-  });
+  }));
   const r = await goi('post', `/customers/${k.body.id}/giao-hang`, 'tdv01', {
     ...ND,
     tbpUserId: id['tbp01'],

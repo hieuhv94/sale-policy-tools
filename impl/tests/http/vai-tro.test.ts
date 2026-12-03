@@ -29,6 +29,7 @@ import {
   withAdminDb,
   phanCongMacDinh,
   mstDuyNhat,
+  voiDkkd,
 } from './app.js';
 
 
@@ -87,7 +88,7 @@ const lapVaGui = async (): Promise<{ id: string; code: string }> => {
   const kh = await (await http(customer))
     .post('/customers')
     .set('Authorization', `Bearer ${tok['tdv01']}`)
-    .send({
+    .send(voiDkkd({
       code: uniq('KH'),
       name: 'Nha thuoc thu nghiem',
       customerType: 1,
@@ -98,7 +99,7 @@ const lapVaGui = async (): Promise<{ id: string; code: string }> => {
       // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
-      idNumber: mstDuyNhat(), phone: '0900000000' });
+      idNumber: mstDuyNhat(), phone: '0900000000' }));
   expect(kh.status, JSON.stringify(kh.body)).toBe(201);
 
   const g = await (await http(catalog))
@@ -608,7 +609,7 @@ describe('`0032` vô hiệu hoá tài khoản và chuyển giao hồ sơ', () =>
     const kh = await (await http(customer))
       .post('/customers')
       .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({
+      .send(voiDkkd({
         code: uniq('KH'),
         name: 'Nha thuoc ban giao',
         customerType: 1,
@@ -619,7 +620,7 @@ describe('`0032` vô hiệu hoá tài khoản và chuyển giao hồ sơ', () =>
         // `0104` — gửi duyệt đòi đủ MST và chức danh, nên khách hàng
         // của bộ test phải giống khách hàng thật.
         ownerTitle: 'Chu ho',
-        idNumber: mstDuyNhat(), phone: '0900000000' });
+        idNumber: mstDuyNhat(), phone: '0900000000' }));
     expect(kh.status, JSON.stringify(kh.body)).toBe(201);
     await withAdminDb((c) =>
       c.query(`UPDATE cus.customer SET tdv_user_id = $1 WHERE id = $2`, [userId, kh.body.id]),

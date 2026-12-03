@@ -51,6 +51,75 @@ let demMst = 0;
 export const mstDuyNhat = (): string =>
   `${MST_LAN_CHAY}${String(++demMst % 1000).padStart(3, '0')}`;
 
+/**
+ * `0322` — chuyển THÂN LẬP KHÁCH kiểu cũ sang hình dạng có khối `dkkd`.
+ *
+ * Sáu trường pháp nhân rời khỏi khách hàng sang ĐĂNG KÝ KINH DOANH; các tệp kiểm lập khách chỉ để có một khách
+ * hàng thì bọc thân cũ bằng hàm này thay vì viết lại từng chỗ. Thân đã có `dkkd` đi nguyên. Thiếu MST thì cấp
+ * `mstDuyNhat()` (MST bắt buộc ở ĐKKD mới); trường nào VẮNG MẶT ở thân cũ thì vắng mặt ở khối `dkkd.moi`.
+ */
+export const voiDkkd = (than: Record<string, unknown>): Record<string, unknown> => {
+  if (than['dkkd'] !== undefined) return than;
+  const { name, streetWard, ownerName, ownerTitle, phone, idNumber, ...con } = than;
+  const moi: Record<string, unknown> = { maSoThue: idNumber ?? mstDuyNhat() };
+  if (name !== undefined) moi['ten'] = name;
+  if (streetWard !== undefined) moi['soNhaPhuongXa'] = streetWard;
+  if (ownerName !== undefined) moi['nguoiDaiDien'] = ownerName;
+  if (ownerTitle !== undefined) moi['chucDanh'] = ownerTitle;
+  if (phone !== undefined) moi['dienThoai'] = phone;
+  return { ...con, dkkd: { moi } };
+};
+
+/** `0322` — tên trường kiểu cũ → tên trường của ĐKKD. */
+const TRUONG_DKKD: Record<string, string> = {
+  name: 'ten',
+  streetWard: 'soNhaPhuongXa',
+  ownerName: 'nguoiDaiDien',
+  ownerTitle: 'chucDanh',
+  phone: 'dienThoai',
+  idNumber: 'maSoThue',
+};
+
+/**
+ * `0322`–`0323` — "TDV sửa thông tin khách hàng" bằng THÂN KIỂU CŨ, chia ra đúng hai đường của bản mới:
+ * trường pháp nhân → `PATCH /customers/dkkd/:id` (kèm `phienBan` vừa đọc — khoá lạc quan), trường điểm bán →
+ * `PATCH /customers/:id`. Trả phản hồi của lượt CUỐI (lượt khách nếu có, không thì lượt ĐKKD); lượt ĐKKD hỏng thì
+ * trả ngay nó.
+ */
+export async function suaKhachVaDkkd(
+  app: INestApplication,
+  token: string,
+  customerId: string,
+  than: Record<string, unknown>,
+): Promise<Response> {
+  const khach: Record<string, unknown> = {};
+  const dk: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(than)) {
+    const t = TRUONG_DKKD[k];
+    if (t) dk[t] = v;
+    else khach[k] = v;
+  }
+  if (Object.keys(dk).length > 0) {
+    const cur = (await (await http(app)).get(`/customers/${customerId}`).set('Authorization', `Bearer ${token}`)).body
+      .dkkd as Record<string, unknown>;
+    const r = await (await http(app))
+      .patch(`/customers/dkkd/${String(cur['id'])}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        ten: cur['ten'],
+        soNhaPhuongXa: cur['soNhaPhuongXa'],
+        nguoiDaiDien: cur['nguoiDaiDien'],
+        chucDanh: cur['chucDanh'],
+        dienThoai: cur['dienThoai'],
+        maSoThue: cur['maSoThue'],
+        phienBan: cur['phienBan'],
+        ...dk,
+      });
+    if (r.status !== 200 || Object.keys(khach).length === 0) return r;
+  }
+  return (await http(app)).patch(`/customers/${customerId}`).set('Authorization', `Bearer ${token}`).send(khach);
+}
+
 export async function boot(): Promise<INestApplication> {
   return createTestApp();
 }

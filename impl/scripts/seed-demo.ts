@@ -610,6 +610,8 @@ async function xoaDuLieuCu(): Promise<void> {
       DELETE FROM cus.customer_document;
       DELETE FROM cus.outbox;
       DELETE FROM cus.customer;
+      DELETE FROM cus.dkkd_anh;
+      DELETE FROM cus.dang_ky_kinh_doanh;
       DELETE FROM doc.outbox;
     `);
 
@@ -708,10 +710,11 @@ async function namThuHong(): Promise<void> {
               now() - (t.n || ' hours')::interval
          FROM (
            SELECT p.id, p.code, p.customer_id, p.tdv_user_id,
-                  c.code AS ma_kh, c.name AS ten_kh,
+                  c.code AS ma_kh, d.ten AS ten_kh,
                   row_number() OVER (ORDER BY p.code) AS n
              FROM pol.policy p
              JOIN cus.customer c ON c.id = p.customer_id
+             JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id
             WHERE p.tdv_user_id IS NOT NULL
          ) t
         WHERE t.n <= $1`,
@@ -792,7 +795,7 @@ async function vanDongHoSla(
          SELECT 'sla.overdue',
                 jsonb_build_object(
                   'policyId', p.id, 'policyCode', p.code,
-                  'customerId', p.customer_id, 'customerCode', c.code, 'customerName', c.name,
+                  'customerId', p.customer_id, 'customerCode', c.code, 'customerName', d.ten,
                   'tdvUserId', p.tdv_user_id, 'tbpUserId', p.tbp_user_id,
                   'keToanUserId', p.ke_toan_user_id, 'saleAdminUserId', p.sale_admin_user_id,
                   'action', 'SLA_OVERDUE', 'toStatus', 'QUA_HAN_DUYET',
@@ -801,6 +804,7 @@ async function vanDongHoSla(
                   'at', to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                 )
            FROM pol.policy p JOIN cus.customer c ON c.id = p.customer_id
+           JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id
           WHERE p.id = $1`,
         [h.id, h.buoc, CHU_BUOC[h.buoc]!],
       );
@@ -988,17 +992,28 @@ const haiOMoi = (k: (typeof KHACH)[number], i: number) => ({
 });
 
 const thanKhach = (k: (typeof KHACH)[number]) => {
-  const [dau, ...con] = k.registeredAddresses;
+  const [dau] = k.registeredAddresses;
   const i = (dau ?? '').lastIndexOf(',');
-  const { registeredAddresses: _bo, ...con_lai } = k;
+  /*
+   * `0322` — sáu trường pháp nhân đi trong khối `dkkd.moi` (tên HKD, số nhà, người đại diện, chức danh, điện
+   * thoại, MST); tỉnh ở lại với điểm bán. `deliveryAddresses` không gửi (`0298` — thông tin giao hàng có duyệt ở
+   * `napGiaoHang`).
+   */
+  const { registeredAddresses: _bo, deliveryAddresses: _gh, name, ownerName, ownerTitle, phone, idNumber, ...con_lai } = k;
   return {
     ...con_lai,
     ...haiOMoi(k, KHACH.indexOf(k)),
     province: i < 0 ? '' : (dau ?? '').slice(i + 1).trim(),
-    streetWard: i < 0 ? (dau ?? '') : (dau ?? '').slice(0, i).trim(),
-    // `0298` — API khách hàng thôi nhận `deliveryAddresses`; địa chỉ giao hàng của bộ nạp thành THÔNG TIN
-    // GIAO HÀNG có duyệt ở `napGiaoHang` (gỡ khoá khỏi thân, không để nó im lặng bị bỏ qua).
-    deliveryAddresses: undefined,
+    dkkd: {
+      moi: {
+        ten: name,
+        soNhaPhuongXa: i < 0 ? (dau ?? '') : (dau ?? '').slice(0, i).trim(),
+        nguoiDaiDien: ownerName,
+        chucDanh: ownerTitle,
+        dienThoai: phone,
+        maSoThue: idNumber,
+      },
+    },
   };
 };
 

@@ -40,6 +40,14 @@ export class SyncService {
       return 'deleted';
     }
 
+    // `0323` — sửa ĐKKD dùng chung: đồng bộ lại MỌI khách gắn (payload mang `customerIds`).
+    if (e.routingKey.startsWith('dkkd.')) {
+      const ids = Array.isArray(p['customerIds']) ? (p['customerIds'] as unknown[]).map(String) : [];
+      let kq: SyncOutcome = 'ignored';
+      for (const id of ids) kq = await this.refreshCustomer(id);
+      return kq;
+    }
+
     if (e.routingKey.startsWith('customer.')) {
       const customerId = str(p['customerId']) ?? str(p['id']);
       if (!customerId) return 'ignored';

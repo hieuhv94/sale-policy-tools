@@ -91,12 +91,13 @@ export async function expectSqlErrorInTx(
 
 /** Một khách hàng thật để hồ sơ CSBH trỏ vào — khoá ngoại pol.policy -> cus.customer. */
 export async function mkCustomer(c: Client, tag = 'T'): Promise<string> {
+  // `0322` — tên HKD, số nhà, người đại diện ở ĐĂNG KÝ KINH DOANH; khách (điểm bán) trỏ tới nó.
   const r = await c.query<{ id: string }>(
-    `INSERT INTO cus.customer
-       (code, name, customer_type, registered_address, owner_name, tdv_user_id, created_by)
-     VALUES ($1, 'Khach hang test', 1, 'Hà Nội', 'Chu ho',
-             (SELECT id FROM idn.app_user WHERE username = 'tdv01'),
-             (SELECT id FROM idn.app_user WHERE username = 'tdv01'))
+    `WITH u AS (SELECT id FROM idn.app_user WHERE username = 'tdv01'),
+          d AS (INSERT INTO cus.dang_ky_kinh_doanh (ten, so_nha_phuong_xa, nguoi_dai_dien, tao_boi, sua_boi)
+                SELECT 'Khach hang test', 'Số 1', 'Chu ho', u.id, u.id FROM u RETURNING id)
+     INSERT INTO cus.customer (code, customer_type, province, tdv_user_id, created_by, dkkd_id)
+     SELECT $1, 1, 'Hà Nội', u.id, u.id, d.id FROM u, d
      RETURNING id`,
     [`ZZ-${tag}-${crypto.randomUUID().slice(0, 8)}`],
   );

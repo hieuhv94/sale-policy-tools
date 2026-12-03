@@ -40,6 +40,8 @@ import {
   withAdminDb,
   phanCongMacDinh,
   mstDuyNhat,
+  voiDkkd,
+  suaKhachVaDkkd,
 } from './app.js';
 
 
@@ -176,7 +178,7 @@ async function makeCustomer(o: CustomerOpts = {}): Promise<{ id: string; code: s
   const r = await (await http(customer))
     .post('/customers')
     .set('Authorization', `Bearer ${tok[o.who ?? 'tdv01']}`)
-    .send({
+    .send(voiDkkd({
       code,
       name: o.name ?? 'Nhà thuốc Minh Châu',
       customerType: 1,
@@ -191,7 +193,7 @@ async function makeCustomer(o: CustomerOpts = {}): Promise<{ id: string; code: s
       // của bộ test phải giống khách hàng thật.
       ownerTitle: 'Chu ho',
       idNumber: mstDuyNhat(),
-      ...(o.taxId ? { idNumber: o.taxId } : {}), phone: '0900000000' });
+      ...(o.taxId ? { idNumber: o.taxId } : {}), phone: '0900000000' }));
   if (r.status !== 201) throw new Error(`tạo khách hàng hỏng: ${JSON.stringify(r.body)}`);
   return { id: r.body.id as string, code };
 }
@@ -1732,10 +1734,11 @@ describe('Read-model đồng bộ đúng khi sự kiện giao lại hoặc hồ 
     const row = await rptRow(d.id);
     const customerId = row!['customer_id'] as string;
 
-    const patch = await (await http(customer))
-      .patch(`/customers/${customerId}`)
-      .set('Authorization', `Bearer ${tok['tdv01']}`)
-      .send({ streetWard: 'Số 99 Lý Thường Kiệt', province: 'Hải Phòng' });
+    // `0322` — số nhà sửa ở ĐKKD (sự kiện `dkkd.changed`), tỉnh ở khách (`customer.changed`): read-model nghe CẢ HAI.
+    const patch = await suaKhachVaDkkd(customer, tok['tdv01']!, customerId, {
+      streetWard: 'Số 99 Lý Thường Kiệt',
+      province: 'Hải Phòng',
+    });
     expect(patch.status).toBe(200);
 
     await cusOutbox.pumpOnce();
@@ -1758,6 +1761,37 @@ describe('Read-model đồng bộ đúng khi sự kiện giao lại hoặc hồ 
     expect(moi.body.items.map((x: { policyId: string }) => x.policyId)).toContain(d.id);
     const cu = await rget(`/reports/policies?province=${encodeURIComponent('Hà Nội')}&limit=200`);
     expect(cu.body.items.map((x: { policyId: string }) => x.policyId)).not.toContain(d.id);
+  });
+
+  it('B10 `0323` sửa ĐKKD DÙNG CHUNG → read-model của hồ sơ thuộc CẢ HAI TDV đổi theo', async () => {
+    const d1 = await draft();
+    const kh1 = (await rptRow(d1.id))!['customer_id'] as string;
+    const dkkdId = await withAdminDb(async (c) =>
+      (await c.query<{ dkkd_id: string }>(`SELECT dkkd_id FROM cus.customer WHERE id = $1`, [kh1])).rows[0]!.dkkd_id,
+    );
+    // Khách thứ hai — của tdv02 — gắn CÙNG ĐKKD, có hồ sơ riêng.
+    const kh2 = await (await http(customer))
+      .post('/customers')
+      .set('Authorization', `Bearer ${tok['tdv02']}`)
+      .send({ code: uniq('KH'), customerType: 1, province: 'Hà Nội', nguoiPhuTrachMaHang: 'Người B', coSoYTe: 'Điểm B', dkkd: { id: dkkdId } });
+    expect(kh2.status, JSON.stringify(kh2.body)).toBe(201);
+    const sp = await makeProduct('Nutricare Gold B10', groupA);
+    const p2 = await ppost('/policies', { customerId: kh2.body.id, lines: [{ productId: sp, wholesalePrice: '90000', cpbh: ['3000'] }] }, 'tdv02');
+    expect(p2.status, JSON.stringify(p2.body)).toBe(201);
+    await flushSync([p2.body.id]);
+
+    const mstMoi = mstDuyNhat();
+    const sua = await suaKhachVaDkkd(customer, tok['tdv01']!, kh1, { idNumber: mstMoi });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    await cusOutbox.pumpOnce();
+    const until = Date.now() + 10_000;
+    let mst: string[] = [];
+    while (Date.now() < until) {
+      mst = [String((await rptRow(d1.id))?.['tax_id']), String((await rptRow(p2.body.id))?.['tax_id'])];
+      if (mst.every((x) => x === mstMoi)) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(mst).toEqual([mstMoi, mstMoi]);
   });
 
   it('`0295` migration `0137` chép tỉnh cho dòng read-model CŨ, không cần đồng bộ lại', async () => {
