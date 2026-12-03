@@ -520,14 +520,14 @@ hành của khách hàng, giữ liên kết với CSBH gốc và quay lại quy 
 | Trường | Quy tắc |
 |---|---|
 | Mã khách hàng | **Khóa định danh.** Kế toán cấp bên ngoài phần mềm; hệ thống chặn trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu). **Khoảng trắng thừa giữa mã được gộp lúc lưu** `sửa 26/11`: hai dấu cách liền nhau, dấu cách chép từ Excel (NBSP), tab đều thành một dấu cách. **Sửa được** `sửa 28/09`: chỉ TDV phụ trách, chỉ khi khách **chưa có CSBH đang có hiệu lực**; mã cũ dùng lại được |
-| Tên khách hàng / hộ kinh doanh / công ty | Nhập tay, dùng tra cứu và lọc |
+| **Tên hiển thị** `mới 03/12` | *Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)* — dựng tự động, dùng ở **mọi** chỗ hiển thị khách hàng (tiêu đề trang khách hàng, danh sách khách hàng và hồ sơ, Tổng quan, thông báo/thư, file Excel). Thiếu phần nào thì bỏ phần ấy. Tên HKD/Công ty nằm ở **Đăng ký kinh doanh** (6.1b) |
 | **Tên cơ sở y tế** `mới 15/11` | **Bắt buộc.** In trong dòng *Tên khách hàng* của tờ CSBH. Khách lập trước 15/11 chưa có thì hiện `—`, **lần sửa kế tiếp bắt buộc điền**, và **hồ sơ CSBH của khách ấy không gửi duyệt được** tới khi điền. Đóng băng vào hồ sơ lúc gửi duyệt |
 | **Tên người phụ trách** `mới 15/11`, `sửa 18/11` | Cùng luật với *Tên cơ sở y tế* ngay trên |
-| CCCD / Mã số thuế | Kiểm tra định dạng, dùng lọc. **Bắt buộc và duy nhất** `sửa 05/09` — **tính cả khách đã xoá** `sửa 23/11`: cùng mã số thuế là cùng một pháp nhân, nên xoá khách **không trả lại** mã số thuế (chỉ khách bị xoá HẲN mới trả lại). Gõ trùng mã của một khách đã xoá thì câu báo dưới ô nói ra khách ấy và người phụ trách — việc phải làm là **khôi phục**, không lập mới |
+| CCCD / Mã số thuế | **Thuộc Đăng ký kinh doanh** `sửa 03/12` — duy nhất ở cấp ĐKKD, nhiều điểm bán dùng chung một ĐKKD là hợp lệ. Xem **6.1b** |
 | Loại khách hàng | Loại 1: HKD của KH · Loại 2: HKD cộng tác · Loại 3: HKD/công ty là điểm bán hoặc cơ sở y tế. **Sửa được sau khi lưu** `sửa 15/08` — xem dưới bảng |
-| Địa chỉ đăng ký | Hai ô theo giấy đăng ký kinh doanh (*Tỉnh/Thành phố* · *Số nhà, Phường xã*); dùng lọc. **Nơi nhận hàng** thôi là một ô của khách hàng từ `15/11` — xem **6.1a Thông tin giao hàng** |
-| Chủ hộ / Người đại diện | Họ tên, chức vụ, thông tin định danh. **Chức danh là ô chọn** `mới 27/09`: *Giám đốc* · *Chủ hộ kinh doanh* · *Khác* (tự nhập) |
-| Số điện thoại | Không bắt buộc; điền thì phải **đúng 10 chữ số** `mới 27/09` — sai thì báo đỏ dưới ô và không lưu được. Dấu cách, chấm, gạch ngang được bỏ qua và **lưu thành mười chữ số liền** |
+| Địa chỉ đăng ký | **Tỉnh/Thành phố** là của **điểm bán** (khách hàng) `sửa 03/12`; **Số nhà, Phường xã** là của **Đăng ký kinh doanh**. Địa chỉ in trên tờ CSBH ghép hai phần ấy. **Nơi nhận hàng** — xem **6.1a Thông tin giao hàng** |
+| Chủ hộ / Người đại diện | **Thuộc Đăng ký kinh doanh** `sửa 03/12` — họ tên và chức danh (*Giám đốc* · *Chủ hộ kinh doanh* · *Khác*). Xem **6.1b** |
+| Số điện thoại | **Thuộc Đăng ký kinh doanh** `sửa 03/12`; không bắt buộc, điền thì **đúng 10 chữ số**, lưu thành mười chữ số liền |
 | Công nợ | **ĐIỀU KHOẢN thanh toán, không phải số tiền** `sửa 27/08` — chọn một trong ba, phương án *Khác* thì tự nhập nội dung. **Không tích hợp** với hệ thống kế toán |
 | **TDV phụ trách** | Liên kết tới tài khoản TDV |
 | **Trạng thái** `16/08` | Bình thường · **Đã xoá**. Khách đã xoá biến khỏi ô chọn lúc lập hồ sơ, **không lập CSBH mới được** và **không sửa được thông tin** `sửa 23/11` (không có nút *Sửa* — khôi phục trước rồi sửa; Quản trị vẫn đổi được TDV phụ trách), nhưng vẫn tra cứu được hồ sơ cũ. **Danh sách khách hàng mặc định ẨN họ** `sửa 23/11` — bật ô *Xem tất cả* để thấy, kèm nhãn xám *Đã xoá* trên thẻ. **Khôi phục được** `mới 23/11` — xem dưới bảng |
@@ -596,6 +596,35 @@ chỉ là đổi muộn hơn và ở chỗ họ không nhìn thấy. Xem 7.2.
 trong khối thông tin ở màn hình chi tiết. Trước đây không hiện ở đâu cả, nên người lập hồ sơ không
 có cách nào biết khách thuộc loại mấy — trong khi chính con số ấy quyết định ngưỡng chiết khấu của
 mọi dòng sản phẩm họ sắp nhập.
+
+### 6.1b. Đăng ký kinh doanh (ĐKKD) `mới 03/12`
+
+Một pháp nhân — một giấy ĐKKD, một mã số thuế — có thể có **nhiều điểm bán**, mỗi điểm do **một TDV** phụ trách và có
+**CSBH riêng**. Khách hàng trong phần mềm là **điểm bán**; thông tin pháp nhân nằm ở **Đăng ký kinh doanh**, và nhiều
+khách hàng dùng chung một ĐKKD.
+
+| Trường của ĐKKD | Quy tắc |
+|---|---|
+| Tên Hộ kinh doanh/Tên Công ty | Bắt buộc |
+| Số nhà, Phường xã (theo ĐKKD) | Bắt buộc. Tỉnh/Thành phố là của điểm bán |
+| Người đại diện · Chức danh | Người đại diện bắt buộc; chức danh là ô chọn (*Giám đốc* · *Chủ hộ kinh doanh* · *Khác*) |
+| Số điện thoại | Không bắt buộc; đúng 10 chữ số |
+| Mã số thuế | **Bắt buộc và duy nhất ở cấp ĐKKD**; chỉ gồm chữ số (dấu cách, chấm, gạch nối được bỏ qua) |
+| Ảnh giấy ĐKKD | Phần riêng của khối ĐKKD; không bắt buộc. Tệp loại *Giấy đăng ký kinh doanh* cũ của hồ sơ pháp lý chuyển sang đây khi nâng cấp; hồ sơ pháp lý của khách còn ba loại (GPP · CCCD · Khác) |
+
+- **Mỗi khách hàng gắn đúng một ĐKKD.** Lập hoặc sửa khách hàng: **nhập mã số thuế trước** — MST đã có thì phần mềm
+  gợi ý *Dùng đăng ký kinh doanh này* (có thể do TDV khác tạo), chưa có thì khai để tạo mới. Tìm ĐKKD **chỉ bằng đúng
+  MST**, không theo tên.
+- ĐKKD có khách **đã xoá**: vẫn gợi ý dùng lại, kèm dòng nhắc *"có N khách đã xoá: <mã>, do <TDV> phụ trách — nếu là
+  điểm bán cũ quay lại thì nhờ TDV ấy khôi phục"*.
+- **Sửa ĐKKD**: TDV phụ trách **ít nhất một khách đang hợp tác** gắn với ĐKKD đó. Sửa ở đây là sửa cho **mọi** khách
+  dùng chung; khối ĐKKD nói ra *"Dùng chung cho N khách hàng"* (chỉ số lượng, không tên khách của TDV khác) và
+  *"Sửa lần cuối: <tên> · <giờ>"*; **không gửi thông báo**. Hai người cùng sửa thì người lưu sau bị báo *"vừa được
+  người khác sửa"* kèm bản hiện tại, không ghi đè. Các vai trò khác chỉ xem.
+- **Đổi ĐKKD** của một khách: chỉ TDV phụ trách khách đó, kể cả khi khách có CSBH hiệu lực.
+- **Không có nút xoá ĐKKD**; ĐKKD tự mất khi khách cuối cùng rời nó (đổi ĐKKD, xoá hẳn, xoá vĩnh viễn) — khách đã
+  xoá thường vẫn giữ ĐKKD (và mã số thuế).
+- CSBH chụp thông tin ĐKKD lúc gửi duyệt như mọi thông tin khách hàng: sửa ĐKKD **không** đổi CSBH đã gửi duyệt.
 
 ### 6.1a. Thông tin giao hàng `mới 15/11`
 
@@ -4187,3 +4216,12 @@ tự (một khoảng trắng thừa mà màn hình vẽ thành một), nên hộ
 khớp"* ở mọi lượt gõ · chốt **sửa ở nguồn**: lúc lưu, mọi dãy khoảng trắng giữa mã (dấu cách đôi, NBSP chép từ Excel,
 tab ở mã khách) gộp thành **một dấu cách**; chữ hoa thường và dấu giữ nguyên · mã đã có được **dọn một lần khi nâng
 cấp** (dừng nếu dọn xong hai mã thành trùng) · mã đã in trên tờ CSBH đã gửi (ảnh chụp) **không đổi**.
+
+**Đăng ký kinh doanh tách khỏi khách hàng** (03/12) — một pháp nhân có nhiều điểm bán, mỗi điểm một TDV và một CSBH
+riêng, nên luật *"cùng mã số thuế là cùng một pháp nhân, không thể có 2 khách cùng mã số thuế"* (`0311`) **thôi đúng ở
+nửa sau**: MST duy nhất ở cấp **ĐKKD**, nhiều khách dùng chung một ĐKKD (6.1b) · **Tỉnh/Thành phố là của điểm bán**,
+số nhà theo ĐKKD · ĐKKD tạo/gắn bắt đầu bằng MST, gợi ý dùng lại ĐKKD đã có; ĐKKD chỉ còn khách đã xoá vẫn **cho gắn
+kèm dòng nhắc** (đảo vế "chặn, bảo khôi phục" của `0311`) · **nhiều TDV cùng sửa một ĐKKD**: chỉ dòng *Sửa lần
+cuối*, không thông báo; người lưu sau bị chặn kèm bản hiện tại · không nút xoá ĐKKD · ảnh giấy ĐKKD là phần riêng,
+hồ sơ pháp lý bỏ loại *Giấy đăng ký kinh doanh* · **tên hiển thị** của khách = *Tên HKD/Công ty (Người phụ trách - Tên
+cơ sở y tế)* ở mọi màn hình, thông báo và file Excel; bản in giữ nguyên.

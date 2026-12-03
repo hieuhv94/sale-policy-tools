@@ -9,7 +9,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import { createTestApp as createCustomerApp, dieuKienTuKhoa } from '@csbh/customer/testing';
+import { createTestApp as createCustomerApp, DkkdService, dieuKienTuKhoa } from '@csbh/customer/testing';
 import { ANH_CHUP_KHACH } from '@csbh/policy/testing';
 import {
   accessTokenFor,
@@ -465,5 +465,98 @@ describe('`0323` sửa ĐKKD dùng chung', () => {
     const ok = await goi('post', '/customers', thanKhach({ dkkd: { id: a.body.dkkdId, sua } }), 'tdv02');
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
     expect((await dongDk(a.body.dkkdId)).nguoi_dai_dien).toBe('Người sửa kèm lập');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// `0322` — TRA MST (luật 3.5) và DÒNG NHẮC KHÁCH ĐÃ XOÁ (luật 3.14)
+// ---------------------------------------------------------------------------------------------------------------
+
+const tra = (mst: string, who = 'tdv01') => goi('get', `/customers/dkkd/tra-mst?mst=${encodeURIComponent(mst)}`, undefined, who);
+const xoaKhach = (id: string) =>
+  withAdminDb((c) => c.query(`UPDATE cus.customer SET status = 'NGUNG_HOP_TAC', retired_at = now() WHERE id = $1`, [id]));
+
+describe('`0322` tra MST', () => {
+  it('A9 khớp ĐÚNG MST (kể cả viết có dấu ngăn) → 200; một phần MST → 404', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const mst = (await goi('get', `/customers/${a.body.id}`)).body.dkkd.maSoThue as string;
+    const r = await tra(`${mst.slice(0, 4)} ${mst.slice(4)}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ id: a.body.dkkdId, maSoThue: mst, soKhach: 1, khachDaXoa: [] });
+    const motPhan = await tra(mst.slice(0, 7));
+    expect(motPhan.status).toBe(404);
+    expect(motPhan.body.code).toBe('DKKD_NOT_FOUND');
+    expect((await tra(' . ')).body.code).toBe('DKKD_MST_REQUIRED');
+  });
+
+  it('A10 KHÔNG trả tên/mã khách ĐANG HỢP TÁC nào (kể cả của TDV khác)', async () => {
+    const { a } = await dungChung();
+    const mst = (await dongDk(a.dkkdId)).ma_so_thue!;
+    const r = await tra(mst, 'tdv01');
+    const json = JSON.stringify(r.body);
+    const cacKhach = await withAdminDb(async (c) =>
+      (await c.query<{ code: string; co_so_y_te: string }>(`SELECT code, co_so_y_te FROM cus.customer WHERE dkkd_id = $1`, [a.dkkdId])).rows,
+    );
+    for (const k of cacKhach) {
+      expect(json, k.code).not.toContain(k.code);
+    }
+    expect(r.body.soKhach).toBe(2);
+  });
+
+  it.each(['tbp01', 'kt01', 'sa01', 'bld01', 'admin01'])('A11 %s gọi tra MST → 403', async (ai) => {
+    expect((await tra(mstDuyNhat(), ai)).status).toBe(403);
+  });
+
+  it('A12 ĐKKD chỉ còn khách ĐÃ XOÁ của TDV khác: tra → dòng nhắc đủ mã, tên, TDV; gắn được; khách cũ đứng yên', async () => {
+    const cu = await goi('post', '/customers', thanKhach(), 'tdv02');
+    await xoaKhach(cu.body.id);
+    const mst = (await dongDk(cu.body.dkkdId)).ma_so_thue!;
+    const ten02 = await withAdminDb(async (c) =>
+      (await c.query<{ full_name: string }>(`SELECT full_name FROM idn.app_user WHERE username = 'tdv02'`)).rows[0]!.full_name,
+    );
+    const r = await tra(mst, 'tdv01');
+    expect(r.status).toBe(200);
+    expect(r.body.soKhach).toBe(0);
+    expect(r.body.khachDaXoa).toEqual([{ ma: cu.body.code, tenHienThi: cu.body.tenHienThi, tdvTen: ten02 }]);
+    const gan = await goi('post', '/customers', thanKhach({ dkkd: { id: r.body.id } }));
+    expect(gan.status, JSON.stringify(gan.body)).toBe(201);
+    const sau = await withAdminDb(async (c) =>
+      (await c.query<{ status: string; tdv_user_id: string }>(`SELECT status::text, tdv_user_id FROM cus.customer WHERE id = $1`, [cu.body.id])).rows[0]!,
+    );
+    expect(sau).toEqual({ status: 'NGUNG_HOP_TAC', tdv_user_id: uid['tdv02'] });
+  });
+
+  it('A13 ĐKKD có cả khách đang hợp tác lẫn đã xoá → soKhach chỉ đếm đang hợp tác; khachDaXoa vẫn đủ', async () => {
+    const { a, b } = await dungChung();
+    await xoaKhach(b.id);
+    const r = await tra((await dongDk(a.dkkdId)).ma_so_thue!);
+    expect(r.body.soKhach).toBe(1);
+    expect(r.body.khachDaXoa.map((x: { ma: string }) => x.ma)).toHaveLength(1);
+  });
+
+  it('A14 sau khi gắn, TDV cũ KHÔI PHỤC khách đã xoá → hai khách đang hợp tác, cả hai TDV sửa được', async () => {
+    const cu = await goi('post', '/customers', thanKhach(), 'tdv02');
+    await xoaKhach(cu.body.id);
+    const moi = await goi('post', '/customers', thanKhach({ dkkd: { id: cu.body.dkkdId } }));
+    expect(moi.status).toBe(201);
+    expect((await goi('post', `/customers/${cu.body.id}/khoi-phuc`, {}, 'tdv02')).status).toBe(200);
+    expect((await goi('get', `/customers/${moi.body.id}`)).body.dkkd.suaDuoc).toBe(true);
+    expect((await goi('get', `/customers/${cu.body.id}`, undefined, 'tdv02')).body.dkkd.suaDuoc).toBe(true);
+    expect((await tra((await dongDk(cu.body.dkkdId)).ma_so_thue!)).body.soKhach).toBe(2);
+  });
+
+  it('A15 tra tên TDV hỏng → vẫn 200, dòng nhắc thiếu tên chứ không chặn lượt tra', async () => {
+    const cu = await goi('post', '/customers', thanKhach(), 'tdv02');
+    await xoaKhach(cu.body.id);
+    const ds = app.get(DkkdService) as unknown as { identity: { ten: (ids: string[]) => Promise<unknown> } };
+    const goc = ds.identity.ten;
+    ds.identity.ten = () => Promise.reject(new Error('identity chậm'));
+    try {
+      const r = await tra((await dongDk(cu.body.dkkdId)).ma_so_thue!);
+      expect(r.status).toBe(200);
+      expect(r.body.khachDaXoa).toEqual([{ ma: cu.body.code, tenHienThi: cu.body.tenHienThi, tdvTen: null }]);
+    } finally {
+      ds.identity.ten = goc;
+    }
   });
 });

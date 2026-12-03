@@ -253,14 +253,24 @@ GRANT  INSERT, SELECT              ON aud.audit_log TO   csbh_audit;
 CREATE TRIGGER trg_audit_immutable BEFORE UPDATE OR DELETE ON aud.audit_log
   FOR EACH ROW EXECUTE FUNCTION aud.raise_immutable();  -- chặn cả superuser
 
--- 5) MÃ SỐ THUẾ duy nhất trên MỌI khách, KỂ CẢ khách đã xoá (0175 đảo 0006; 0311 nới
---    sang khách đã xoá — migration 0141). Khách quay lại thì KHÔI PHỤC đúng dòng cũ,
---    nên xoá khách không trả lại mã số thuế; chỉ khách bị xoá HẲN (chưa có hồ sơ)
---    trả lại, vì dòng biến mất. `findByIdNumber` phải hỏi CÙNG phạm vi: lệch thì
---    một bên nói "lập được" rồi bên kia trả 23505 — mà khối catch đọc mọi 23505
---    là trùng MÃ KHÁCH.
-CREATE UNIQUE INDEX uq_customer_id_number ON cus.customer (id_number)
-  WHERE id_number IS NOT NULL;
+-- 5) ĐĂNG KÝ KINH DOANH tách khỏi khách hàng (0322 — migration 0146–0148). Khách hàng
+--    là ĐIỂM BÁN; sáu trường pháp nhân (tên HKD/Công ty, số nhà, người đại diện, chức
+--    danh, điện thoại, MST) ở cus.dang_ky_kinh_doanh, nhiều khách dùng chung một ĐKKD.
+--    MÃ SỐ THUẾ duy nhất ở cấp ĐKKD (đảo uq_customer_id_number của 0311, gỡ ở 0148);
+--    MST lưu bản chuẩn — chỉ chữ số (CHECK dkkd_mst_chi_chu_so).
+CREATE TABLE cus.dang_ky_kinh_doanh (
+  id uuid PRIMARY KEY, ten text NOT NULL, so_nha_phuong_xa text NOT NULL,
+  nguoi_dai_dien text NOT NULL, chuc_danh text, dien_thoai text, ma_so_thue text,
+  phien_ban integer NOT NULL DEFAULT 1,            -- khoá lạc quan: nhiều TDV cùng sửa
+  tao_luc timestamptz, tao_boi uuid, sua_luc timestamptz, sua_boi uuid);
+CREATE UNIQUE INDEX uq_dkkd_mst ON cus.dang_ky_kinh_doanh (ma_so_thue)
+  WHERE ma_so_thue IS NOT NULL;
+ALTER TABLE cus.customer ADD COLUMN dkkd_id uuid NOT NULL
+  REFERENCES cus.dang_ky_kinh_doanh(id);
+CREATE TABLE cus.dkkd_anh (...);                   -- ảnh giấy ĐKKD, cùng hình customer_document
+--    Quyền sửa ĐKKD DẪN XUẤT: TDV phụ trách ít nhất một khách ĐANG HỢP TÁC gắn với nó.
+--    Tìm khách: chỉ mục GIN trigram trên CẢ HAI bảng (ix_customer_search, ix_dkkd_search)
+--    và câu tìm là HAI câu con IN (…) — một OR trải qua hai vế của phép nối làm mất cả hai.
 
 -- 5b) TỈNH/THÀNH là danh sách ĐÓNG 63 đơn vị (0205) — và chốt nằm ở TẦNG ỨNG DỤNG,
 --     KHÔNG ở CSDL. `province` vẫn là `text` trơn, không `CHECK`, không migration
@@ -292,11 +302,11 @@ CREATE UNIQUE INDEX uq_policy_nhap_moi_khach
 > dựng ra một bản Nháp trước, **kể cả lượt lập phiên bản mới** — nên khách đang giữ Nháp thì không
 > lập thêm được hồ sơ NÀO nữa, không riêng một bản Nháp thứ hai.
 >
-> **Hai cột địa chỉ là DẪN XUẤT, không ghi thẳng** (`0154`, `0175`).
-> `cus.customer.registered_address` do trigger `tr_dung_dia_chi_dang_ky` dựng (`BEFORE INSERT/UPDATE`,
-> gán vào `NEW`) từ `street_ward || ', ' || province`; `delivery_address` do `tr_gop_dia_chi` gộp từ
-> `cus.customer_address` ngăn bằng `\n`. Giữ tên hai cột cũ là lý do `policy`/`document`/`reporting`
-> **không phải sửa dòng nào** khi địa chỉ thành nhiều dòng — cùng khuôn `0138` dùng cho công nợ.
+> **Địa chỉ đăng ký là DẪN XUẤT trong câu đọc** (`0322`, trước là cột do trigger `0154`/`0175` dựng):
+> `customer/src/dkkd/khach-sql.ts` (`KHACH_COT`) ghép *số nhà của ĐKKD* + `', '` + *tỉnh của điểm bán*, cùng phép
+> ghép của trigger đã gỡ ở `0148`, và trả các trường pháp nhân dưới TÊN CỘT CŨ (`name`, `id_number`, `owner_name`…)
+> — nên internal API giữ nguyên hình dạng và `policy`/`document`/`reporting` **không phải sửa dòng nào**, cùng
+> khuôn `0138` dùng cho công nợ. `delivery_address` vẫn do `tr_gop_dia_chi` gộp từ `cus.customer_address`.
 >
 > **Nâng cấp một hệ đang chạy có thể DỪNG** ở migration `0114` nếu dữ liệu còn hai khách trùng mã số
 > thuế: nó in ra danh sách mã khách phải xử lý rồi `RAISE EXCEPTION`. Hệ thống không chọn hộ được —

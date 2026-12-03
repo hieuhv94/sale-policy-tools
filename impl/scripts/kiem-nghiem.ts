@@ -254,8 +254,9 @@ async function main(): Promise<void> {
       },
     });
     S.kh = kh.id;
-    const kt = await goi<{ trung: boolean }>('GET', `/customers/kiem-tra-mst?mst=${mst}`, 'kn-tdv');
-    ky(kt.trung === true, 'kiểm tra MST không nhận ra mã vừa lập');
+    // `0322` — MST thuộc ĐĂNG KÝ KINH DOANH: tra đúng MST phải ra ĐKKD vừa lập kèm khách đã gắn.
+    const kt = await goi<{ maSoThue: string; soKhach: number }>('GET', `/customers/dkkd/tra-mst?mst=${mst}`, 'kn-tdv');
+    ky(kt.maSoThue === mst && kt.soKhach === 1, 'tra MST không nhận ra đăng ký kinh doanh vừa lập');
   });
 
   await ca('Khách hàng', 'Tải hồ sơ pháp lý lên kho tệp và gắn vào khách hàng', ['TDV lập khách hàng; mã số thuế trùng bị nhận ra'], async () => {

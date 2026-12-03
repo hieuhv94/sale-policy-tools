@@ -23737,3 +23737,63 @@ Không tệp nào của bộ cài đổi (`git diff 701b983 -- impl/deploy impl/
 đó chỉ đổi `VERSION` và tài liệu.
 **Đã dựng và đẩy** ba ảnh `1.7.2` (thẻ số trước, `-latest` sau — cùng digest: service `cc1e76cb…`, web `42301184…`, ops
 `944802b5…`). Production lên bằng `sudo csbh cap-nhat`; `0145` dọn mã khách `BN 99 - ( test )`.
+
+## P372 — `0322`–`0323`: đăng ký kinh doanh tách khỏi khách hàng (máy chủ)
+
+Bản thiết kế `agents/KE-HOACH-DANG-KY-KINH-DOANH.md` (luật 3.1–3.14), kế hoạch `…-TRIEN-KHAI.md`. Nhánh `dkkd`. Chặng
+này làm việc 1–5 của kế hoạch (việc 5 — *sửa ĐKKD* — kéo lên trước việc 4, xem dưới).
+
+**Lược đồ đi HAI bước, và bước một suýt làm đỏ cả bộ.** `0147` tạo `cus.dang_ky_kinh_doanh` + `cus.dkkd_anh`, chép một
+ĐKKD cho MỖI khách (MST qua `regexp_replace(…, '\D', '', 'g')` — cùng nghĩa `chuanMst`), chuyển tệp *Giấy đăng ký kinh
+doanh* sang ảnh ĐKKD (cùng `object_key`, đổi `owner_kind`/`purpose` sang `DKKD` — enum thêm ở `0146` riêng tệp, bẫy
+`0225`). Bản đầu đặt `dkkd_id NOT NULL` ngay ở `0147`: **983 ca đỏ, 996 lỗi not-null** — mã cũ vẫn lập khách không có
+ĐKKD. `NOT NULL` dời sang `0148`, tệp gỡ sáu cột (`name`, `id_number`, `street_ward`, `owner_name`, `owner_title`,
+`phone`), `registered_address` + trigger `tr_dung_dia_chi_dang_ky`, `uq_customer_id_number`. `0148` còn **tự chép ĐKKD
+cho khách lập xen giữa hai tệp** trước khi đặt `NOT NULL` — CSDL kiểm có đúng những khách như vậy (lập trong lượt chạy
+cả bộ giữa hai bước); trên VPS hai tệp đi cùng một lượt `cap-nhat` nên không có.
+
+**Giữ HÌNH DẠNG, đổi NGUỒN** (lối `0138`/`0154`): `customer/src/dkkd/khach-sql.ts` — `KHACH_TU` nối ĐKKD, `KHACH_COT`
+trả sáu trường dưới TÊN CỘT CŨ và ghép `registered_address` = số nhà (ĐKKD) + `', '` + tỉnh (điểm bán) bằng đúng phép
+ghép của trigger đã gỡ. Nhờ vậy `Row`/`toDto` và internal API không đổi hình dạng — `policy`, `document`, `reporting`,
+`sla-worker` không sửa dòng logic nào. Ca G1 đọc tên trường từ **chính hàm lấy giá trị** của `ANH_CHUP_KHACH`
+(`String(fn)`), nên cột ảnh chụp thêm về sau tự vào phép kiểm; lượt phá *bỏ `d.chuc_danh AS owner_title`* đỏ đúng ở
+`kh_chuc_danh_dai_dien_snap`. Hai câu `UPDATE … RETURNING *` (ngừng hợp tác, khôi phục) trả dòng KHÔNG kèm ĐKKD →
+`toDto` ném lúc ghép tên hiển thị; đổi sang `UPDATE … FROM cus.dang_ky_kinh_doanh … RETURNING ${KHACH_COT}`.
+
+**Ca `EXPLAIN` (F3) bắt một lỗi hiệu năng thật.** Câu tìm viết `c.<biểu thức> ILIKE $2 OR d.<biểu thức> ILIKE $2`: một
+`OR` trải qua hai vế của phép nối chỉ lọc được SAU khi nối — kế hoạch là `Merge Join` + `Join Filter`, không chỉ mục
+trigram nào được dùng (CUST-17 thành quét toàn bảng, kể cả với `enable_seqscan = off`). Viết lại thành hai câu con
+`c.id IN (… cus.customer …) OR c.dkkd_id IN (… cus.dang_ky_kinh_doanh …)` (`dieuKienTuKhoa`), mỗi câu đúng biểu thức của
+`ix_customer_search` / `ix_dkkd_search` (`0148`).
+
+**Thân lập khách có khối `dkkd`** (`{ moi }` · `{ id }` · `{ id, sua }` — gắn-và-sửa CÙNG transaction, A8). Thiếu từng
+trường bắt buộc một mã riêng, mỗi mã viết THẲNG `code: '…'` — bản đầu ghép mã qua tham số và `loi.test.tsx` mù cả ba.
+MST có chữ cái là `DKKD_MST_INVALID`, không lặng lẽ bỏ chữ. `PATCH /customers/:id` gửi trường pháp nhân → `400
+CUSTOMER_FIELD_MOVED` (không bỏ qua: trình duyệt còn chạy bản cũ sẽ tưởng đã lưu). `kiem-tra-mst` + `findByIdNumber`
++ `assertMstChuaDung` gỡ; `CUSTOMER_ID_NUMBER_DUPLICATE`/`_RETIRED` gỡ khỏi máy chủ và `loi.ts`.
+
+**Sửa ĐKKD dùng chung** (`PATCH /customers/dkkd/:id`, `DkkdController` đăng ký TRƯỚC `CustomersController`): khoá dòng
+→ 404 → quyền (TDV phụ trách ≥ 1 khách ĐANG HỢP TÁC gắn — dẫn xuất, không bảng quyền) → không đổi gì thì xong, không tăng
+phiên bản → phiên bản lệch thì `409 DKKD_CONCURRENT_UPDATE` kèm bản hiện tại + tên người sửa → MST trùng → `UPDATE …
+WHERE phien_ban = $2`. Một sự kiện `dkkd.changed` mang `customerIds`; `reporting` nghe thêm `dkkd.#` và đồng bộ lại
+từng khách (B10: hồ sơ của CẢ HAI TDV đổi MST theo); nhật ký có đúng một dòng `UPDATED` thực thể `dkkd` (B11). **Mã việc
+5 viết trước ca kiểm** — bù bằng phá lại từng chốt: bỏ kiểm phiên bản → B6 + B7 đỏ; đếm cả khách đã xoá → B3 đỏ; bỏ
+kiểm quyền → B2/B3/D5 đỏ. **Lượt phá B10 (gỡ `dkkd.#` khỏi `topology.ts`) XANH**: binding cũ còn trên RabbitMQ dùng
+chung, bỏ khỏi mã không gỡ binding đã có — không đo được ở môi trường này.
+
+**Tra MST** (`GET /customers/dkkd/tra-mst`, chỉ TDV): khớp ĐÚNG bản chuẩn (phá *tra theo tiền tố* → A9 đỏ); không trả
+mã/tên khách đang hợp tác nào, ngoại lệ duy nhất `khachDaXoa` cho dòng nhắc luật 3.14 (phá *cho khách đang hợp tác lọt
+vào* → A9/A10/A13/A14 đỏ); tên TDV tra hỏng thì `null` (A15). `scripts/kiem-nghiem.ts` (21 ca của `cap-nhat`) chuyển
+sang đường này.
+
+**Bộ kiểm cũ**: `voiDkkd` (thân lập kiểu cũ → khối `dkkd.moi`) và `suaKhachVaDkkd` (một lượt sửa kiểu cũ → hai đường) ở
+`tests/http/app.ts`, thay cho viết lại 149 chỗ gọi. Gỡ/thay ở `customer.test.ts`: bốn ca `0311` về MST cấp khách (ô kiểm
+lúc gõ ×2, sửa MST sang mã khách đã xoá, khách xoá hẳn trả MST — thay bằng A9–A15/D2); khối `0175` viết lại theo ĐKKD;
+vế SỬA SĐT của `0223` dời sang ĐKKD; `0315` *trả lại MST* còn *trả lại mã khách* (MST: D4, chặng sau). SEC-01 so tiền tố
+controller với gateway THEO ĐOẠN (đúng luật `resolveUpstream`) — `customers/dkkd` đi qua `/customers`.
+
+**Giao diện CHƯA đổi**: biểu mẫu khách hàng còn gửi thân cũ, tức HỎNG với máy chủ mới cho tới chặng giao diện (chỉ bảng
+đối chiếu `BAT_BUOC['khach-hang']` theo DTO mới). Tài liệu: YCNV §6.1 + §6.1b mới + Phụ lục B; KIEN-TRUC; số migration
+99. **Chưa dựng/đẩy ảnh, `VERSION` chưa nâng.**
+
+**4338/4338 xanh.**

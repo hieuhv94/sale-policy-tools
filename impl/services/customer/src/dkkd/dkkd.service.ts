@@ -1,9 +1,10 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { PG, kemNguCanh, type AuthUser } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
 import { IdentityClient } from '../infra/identity.client.js';
 import type { DkkdVao } from './dkkd.vao.js';
+import { chuanMst, tenHienThi } from './ten-hien-thi.js';
 
 /** Tên chỉ mục MST duy nhất ở cấp ĐKKD (`0147`). Bắt `23505` theo TÊN, không chỉ theo mã lỗi (`0197`). */
 export const UQ_DKKD_MST = 'uq_dkkd_mst';
@@ -52,6 +53,48 @@ export class DkkdService {
 
   async theoMst(mst: string): Promise<DongDkkd | null> {
     return (await this.db.one<DongDkkd>(`SELECT * FROM cus.dang_ky_kinh_doanh WHERE ma_so_thue = $1`, [mst])) ?? null;
+  }
+
+  /**
+   * TRA MST (luật 3.5) — khớp ĐÚNG bản chuẩn, không tiền tố, không gần đúng: tra theo tên hay một phần MST là đường
+   * dò pháp nhân của khách TDV khác.
+   *
+   * Không trả tên hay mã khách ĐANG HỢP TÁC nào — chỉ `soKhach`. NGOẠI LỆ DUY NHẤT là `khachDaXoa` cho dòng nhắc của
+   * luật 3.14 (*"nếu là điểm bán cũ quay lại thì nhờ <TDV> khôi phục"*) — cùng mức lộ mà câu báo
+   * `CUSTOMER_ID_NUMBER_RETIRED` đã có từ `0311`. Tên TDV tra hỏng thì `null`, không chặn lượt tra (lối `0311`).
+   */
+  async traMst(mstGo: string) {
+    const mst = chuanMst(mstGo);
+    if (mst === '') {
+      throw new BadRequestException({ code: 'DKKD_MST_REQUIRED', field: 'mst', message: 'Phải điền Mã số thuế.' });
+    }
+    const d = await this.theoMst(mst);
+    if (!d) throw new NotFoundException({ code: 'DKKD_NOT_FOUND' });
+    const khach = await this.db.q<{
+      code: string;
+      status: string;
+      tdv_user_id: string;
+      nguoi_phu_trach_ma_hang: string | null;
+      co_so_y_te: string | null;
+    }>(
+      `SELECT code, status::text AS status, tdv_user_id, nguoi_phu_trach_ma_hang, co_so_y_te
+         FROM cus.customer WHERE dkkd_id = $1 ORDER BY code`,
+      [d.id],
+    );
+    const daXoa = khach.filter((k) => k.status === 'NGUNG_HOP_TAC');
+    const ten: Record<string, string | undefined> =
+      daXoa.length === 0
+        ? {}
+        : await this.identity.ten([...new Set(daXoa.map((k) => k.tdv_user_id))]).catch(() => ({}));
+    return {
+      ...tomTatDkkd(d),
+      soKhach: khach.length - daXoa.length,
+      khachDaXoa: daXoa.map((k) => ({
+        ma: k.code,
+        tenHienThi: tenHienThi({ ten: d.ten, nguoiPhuTrach: k.nguoi_phu_trach_ma_hang, coSoYTe: k.co_so_y_te }),
+        tdvTen: ten[k.tdv_user_id] ?? null,
+      })),
+    };
   }
 
   /** `409 DKKD_MST_DUPLICATE` kèm tóm tắt ĐKKD đang giữ MST — giao diện chuyển sang gợi ý *Dùng ĐKKD này*. */
