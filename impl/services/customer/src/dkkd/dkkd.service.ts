@@ -101,38 +101,44 @@ export class DkkdService {
     }));
   }
 
-  /** Gắn một ảnh vừa tải lên `document` (hai bước như hồ sơ pháp lý). Bị từ chối thì gỡ tệp khỏi kho. */
-  async themAnh(dkkdId: string, v: { fileName: string; objectKey: string; sizeBytes: bigint }, me: AuthUser) {
-    try {
-      await this.assertSuaDuoc(dkkdId, me);
-    } catch (e) {
-      await this.documents.goBoTep(v.objectKey, 'đăng ký kinh doanh từ chối đính kèm');
-      throw e;
-    }
-    const r = await this.db.one<{ id: string }>(
-      `INSERT INTO cus.dkkd_anh (dkkd_id, file_name, object_key, size_bytes, uploaded_by)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [dkkdId, v.fileName, v.objectKey, v.sizeBytes.toString(), me.id],
-    );
-    await this.db.q(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1, $2::jsonb)`, [
-      'dkkd.anh',
-      JSON.stringify(kemNguCanh({ entity: 'dkkd', id: dkkdId, dkkdId, action: 'ANH_THEM', actorId: me.id, after: { fileName: v.fileName }, at: new Date().toISOString() })),
-    ]);
-    return { id: r!.id, fileName: v.fileName, objectKey: v.objectKey, sizeBytes: v.sizeBytes.toString() };
-  }
-
   /**
-   * `0328` — gắn ảnh từ một TỆP TẠM (tải lên lúc hộp còn mở, chủ `TAM` = người tải). Kiểm quyền sửa ĐKKD TRƯỚC (không
-   * tác dụng phụ), rồi `document` chuyển chủ tệp sang ĐKKD, rồi ghi dòng ảnh. Ghi dòng hỏng sau khi đã chuyển chủ thì gỡ
-   * tệp — không để một tệp mang chủ ĐKKD mà không dòng ảnh nào trỏ tới.
+   * `0328` — gắn ảnh từ một TỆP TẠM (tải lên lúc hộp còn mở, chủ `TAM` = người tải). Đường gắn ảnh DUY NHẤT từ `0329`:
+   * dạng thân cũ `{ fileName, objectKey, sizeBytes }` gỡ — khoá kho ở đó do người gọi gửi lên, và cả lượt gắn khoá của
+   * tệp người khác (rồi gỡ ảnh ấy) lẫn lượt bị từ chối (rồi `goBoTep`) đều xoá được tệp không thuộc ĐKKD này.
+   *
+   * Thứ tự: kiểm quyền sửa ĐKKD (không tác dụng phụ) → `document` chuyển chủ tệp sang ĐKKD (chỉ tệp tạm CỦA người này)
+   * → dòng ảnh + sự kiện CÙNG một transaction (`0329`: tới đó là hai câu tự commit — sự kiện hỏng thì dòng ảnh đã nằm
+   * lại trỏ vào một tệp sắp bị gỡ). Transaction hỏng thì gỡ tệp — giờ nó mang chủ ĐKKD này, `go-bo` gỡ đúng nó.
    */
   async themAnhTuTepTam(dkkdId: string, fileId: string, me: AuthUser) {
     await this.assertSuaDuoc(dkkdId, me);
     const tep = await this.documents.nhanTepTam(fileId, me.id, dkkdId);
     try {
-      return await this.themAnh(dkkdId, { fileName: tep.fileName, objectKey: tep.objectKey, sizeBytes: BigInt(tep.sizeBytes) }, me);
+      const id = await this.db.tx(async (c) => {
+        const r = await c.query<{ id: string }>(
+          `INSERT INTO cus.dkkd_anh (dkkd_id, file_name, object_key, size_bytes, uploaded_by)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [dkkdId, tep.fileName, tep.objectKey, tep.sizeBytes, me.id],
+        );
+        await c.query(`INSERT INTO cus.outbox (routing_key, payload) VALUES ($1, $2::jsonb)`, [
+          'dkkd.anh',
+          JSON.stringify(
+            kemNguCanh({
+              entity: 'dkkd',
+              id: dkkdId,
+              dkkdId,
+              action: 'ANH_THEM',
+              actorId: me.id,
+              after: { fileName: tep.fileName },
+              at: new Date().toISOString(),
+            }),
+          ),
+        ]);
+        return r.rows[0]!.id;
+      });
+      return { id, fileName: tep.fileName, objectKey: tep.objectKey, sizeBytes: tep.sizeBytes };
     } catch (e) {
-      await this.documents.goBoTep(tep.objectKey, 'gắn ảnh đăng ký kinh doanh hỏng');
+      await this.documents.goBoTep(tep.objectKey, 'gắn ảnh đăng ký kinh doanh hỏng', { kind: 'DKKD', id: dkkdId, nguoiTai: me.id });
       throw e;
     }
   }
@@ -149,7 +155,7 @@ export class DkkdService {
       JSON.stringify(kemNguCanh({ entity: 'dkkd', id: dkkdId, dkkdId, action: 'ANH_GO', actorId: me.id, before: { fileName: r[0]!.file_name }, at: new Date().toISOString() })),
     ]);
     // Gỡ tệp SAU khi dòng đã đi (nuốt lỗi như hồ sơ pháp lý — `goBoTep`): tệp sót lại chỉ tốn chỗ, không lộ ra đâu.
-    await this.documents.goBoTep(r[0]!.object_key, 'gỡ ảnh đăng ký kinh doanh');
+    await this.documents.goBoTep(r[0]!.object_key, 'gỡ ảnh đăng ký kinh doanh', { kind: 'DKKD', id: dkkdId, nguoiTai: null });
     return { ok: true };
   }
 
@@ -207,6 +213,15 @@ export class DkkdService {
    * `CUSTOMER_ID_NUMBER_RETIRED` đã có từ `0311`. Tên TDV tra hỏng thì `null`, không chặn lượt tra (lối `0311`).
    */
   async traMst(mstGo: string) {
+    // `0329` — chữ cái hay ký tự lạ là gõ SAI, không lặng lẽ bỏ đi rồi tra (cùng luật đường GHI, `docDkkdVao`): bỏ đi
+    // thì `01a08456721` khớp ĐKKD `0108456721` và trả về tên, người đại diện, số điện thoại của nó.
+    if (/[^\d\s.\-]/.test(mstGo)) {
+      throw new BadRequestException({
+        code: 'DKKD_MST_INVALID',
+        field: 'mst',
+        message: 'Mã số thuế chỉ gồm chữ số (được có dấu cách, dấu chấm, gạch nối).',
+      });
+    }
     const mst = chuanMst(mstGo);
     if (mst === '') {
       throw new BadRequestException({ code: 'DKKD_MST_REQUIRED', field: 'mst', message: 'Phải điền Mã số thuế.' });

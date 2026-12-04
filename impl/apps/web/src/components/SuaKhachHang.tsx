@@ -256,9 +256,13 @@ export function BieuMauKhachHang({
   const traLai = async (mst: string, loiGoc: unknown, nhac: string): Promise<void> => {
     try {
       const kq = await goiTra(mst);
+      // `0329` — ảnh đã chọn là cho ĐKKD ĐỊNH tạo/sửa; khối chuyển đích nên xoá tệp tạm và NÓI RA.
+      const boAnh = keHoach.them.length > 0;
+      huyTepTam(keHoach.them);
+      datKeHoach(keHoachRong());
       datTrang(sauTra(kq, mst));
       datO(oRong(mst));
-      datNhacDkkd(nhac);
+      datNhacDkkd(boAnh ? `${nhac} Ảnh bạn vừa chọn đã bỏ — chọn lại nếu cần.` : nhac);
     } catch {
       bao(loiGoc);
     }

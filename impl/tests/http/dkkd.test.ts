@@ -718,25 +718,38 @@ describe('`0323` đổi ĐKKD và xoá ĐKKD khi hết khách', () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
-const taiLen = async (dkkdId: string, who = 'tdv01', q: Record<string, string> = {}) =>
-  (await http(documentApp!))
-    .post(`/files?${new URLSearchParams({ ownerKind: 'DKKD', ownerId: dkkdId, purpose: 'DKKD', ...q }).toString()}`)
-    .set('Authorization', `Bearer ${tok[who]}`)
-    .attach('file', PDF, { filename: 'giay-dkkd.pdf', contentType: 'application/pdf' });
-const ganAnh = (dkkdId: string, tep: { objectKey: string; fileName: string; sizeBytes: string }, who = 'tdv01') =>
-  goi('post', `/customers/dkkd/${dkkdId}/anh`, { fileName: tep.fileName, objectKey: tep.objectKey, sizeBytes: tep.sizeBytes }, who);
 const docTep = async (fileId: string, who: string) =>
   (await http(documentApp!)).get(`/files/${fileId}/link`).set('Authorization', `Bearer ${tok[who]}`);
 
+const taiTam = async (who = 'tdv01', q: Record<string, string> = {}) =>
+  (await http(documentApp!))
+    .post(`/files?${new URLSearchParams({ ownerKind: 'TAM', purpose: 'DKKD', ...q }).toString()}`)
+    .set('Authorization', `Bearer ${tok[who]}`)
+    .attach('file', PDF, { filename: 'giay-tam.pdf', contentType: 'application/pdf' });
+const ganTam = (dkkdId: string, fileId: string, who = 'tdv01') => goi('post', `/customers/dkkd/${dkkdId}/anh`, { fileId }, who);
+const dongTep = (id: string) =>
+  withAdminDb(async (c) =>
+    (await c.query<{ owner_kind: string; owner_id: string | null; deleted_at: Date | null }>(
+      `SELECT owner_kind::text, owner_id::text, deleted_at FROM doc.stored_file WHERE id = $1`,
+      [id],
+    )).rows[0],
+  );
+
 describe('`0323` ảnh giấy ĐKKD', () => {
-  it('E1 người sửa được tải + gắn ảnh → 201; người khác 403 ở cả hai bước; mục đích DKKD chỉ đi với chủ DKKD', async () => {
+  /*
+   * `0329` — gắn ảnh CHỈ bằng tệp tạm (`{ fileId }`); dạng thân khoá kho cũ gỡ. Ba ca dưới giữ ý cũ, đổi đường gắn.
+   */
+  it('E1 người sửa được gắn ảnh (tệp tạm) → 201; người khác 403; dạng thân khoá kho cũ → 400; mục đích DKKD chỉ đi với chủ DKKD/TAM', async () => {
     const a = await goi('post', '/customers', thanKhach());
-    const tep = await taiLen(a.body.dkkdId);
-    expect(tep.status, JSON.stringify(tep.body)).toBe(201);
-    const gan = await ganAnh(a.body.dkkdId, tep.body);
+    const tep = await taiTam();
+    const gan = await ganTam(a.body.dkkdId, tep.body.id);
     expect(gan.status, JSON.stringify(gan.body)).toBe(201);
-    expect((await taiLen(a.body.dkkdId, 'tdv02')).status).toBe(403);
-    expect((await ganAnh(a.body.dkkdId, tep.body, 'tdv02')).status).toBe(403);
+    const tep2 = await taiTam('tdv02');
+    expect((await ganTam(a.body.dkkdId, tep2.body.id, 'tdv02')).status).toBe(403);
+    const cu = await goi('post', `/customers/dkkd/${a.body.dkkdId}/anh`, {
+      fileName: 'x.pdf', objectKey: tep.body.objectKey, sizeBytes: '10',
+    });
+    expect(cu.status).toBe(400);
     const lech = await (await http(documentApp!))
       .post(`/files?${new URLSearchParams({ ownerKind: 'CUSTOMER', ownerId: a.body.id, purpose: 'DKKD' }).toString()}`)
       .set('Authorization', `Bearer ${tok['tdv01']}`)
@@ -746,8 +759,8 @@ describe('`0323` ảnh giấy ĐKKD', () => {
 
   it('E2 + E4 đọc ảnh: TDV dùng chung · Kế toán có quyền ở MỘT khách gắn · BLĐ · QT → được; người ngoài → 404', async () => {
     const { a, b } = await dungChung();
-    const tep = await taiLen(a.dkkdId);
-    expect((await ganAnh(a.dkkdId, tep.body)).status).toBe(201);
+    const tep = await taiTam();
+    expect((await ganTam(a.dkkdId, tep.body.id)).status).toBe(201);
     const ds = await goi('get', `/customers/dkkd/${a.dkkdId}/anh`, undefined, 'tdv02');
     expect(ds.status).toBe(200);
     expect(ds.body.map((x: { objectKey: string }) => x.objectKey)).toEqual([tep.body.objectKey]);
@@ -757,15 +770,16 @@ describe('`0323` ảnh giấy ĐKKD', () => {
     );
     for (const ai of ['tdv02', 'kt01', 'bld01', 'admin01']) expect((await docTep(tep.body.id, ai)).status, ai).toBe(200);
     const ngoai = await goi('post', '/customers', thanKhach());
-    const tepNgoai = await taiLen(ngoai.body.dkkdId);
+    const tepNgoai = await taiTam();
+    expect((await ganTam(ngoai.body.dkkdId, tepNgoai.body.id)).status).toBe(201);
     expect((await docTep(tepNgoai.body.id, 'tdv02')).status).toBe(404);
     expect((await goi('get', `/customers/dkkd/${ngoai.body.dkkdId}/anh`, undefined, 'tdv02')).status).toBe(404);
   });
 
   it('E3 gỡ ảnh: người sửa được → dòng mất, tệp gỡ khỏi kho; người khác → 403', async () => {
     const { a } = await dungChung();
-    const tep = await taiLen(a.dkkdId);
-    const gan = await ganAnh(a.dkkdId, tep.body);
+    const tep = await taiTam();
+    const gan = await ganTam(a.dkkdId, tep.body.id);
     const go = (who: string) =>
       (async () => (await http(app)).delete(`/customers/dkkd/${a.dkkdId}/anh/${gan.body.id}`).set('Authorization', `Bearer ${tok[who]}`))();
     expect((await go('kt01')).status).toBe(403);
@@ -791,20 +805,6 @@ describe('`0323` ảnh giấy ĐKKD', () => {
  * `0328` — TỆP TẠM: ảnh ĐKKD tải lên NGAY khi chọn trong hộp (chủ `TAM` = người tải), chuyển chủ sang ĐKKD lúc Lưu,
  * dọn sau 24 giờ nếu bỏ dở (chốt 04/12, phương án *tải lên ngay, lưu sau*).
  */
-const taiTam = async (who = 'tdv01', q: Record<string, string> = {}) =>
-  (await http(documentApp!))
-    .post(`/files?${new URLSearchParams({ ownerKind: 'TAM', purpose: 'DKKD', ...q }).toString()}`)
-    .set('Authorization', `Bearer ${tok[who]}`)
-    .attach('file', PDF, { filename: 'giay-tam.pdf', contentType: 'application/pdf' });
-const ganTam = (dkkdId: string, fileId: string, who = 'tdv01') => goi('post', `/customers/dkkd/${dkkdId}/anh`, { fileId }, who);
-const dongTep = (id: string) =>
-  withAdminDb(async (c) =>
-    (await c.query<{ owner_kind: string; owner_id: string | null; deleted_at: Date | null }>(
-      `SELECT owner_kind::text, owner_id::text, deleted_at FROM doc.stored_file WHERE id = $1`,
-      [id],
-    )).rows[0],
-  );
-
 describe('`0328` tệp tạm của ảnh ĐKKD', () => {
   it('tải lên chủ TAM: máy chủ ĐẶT chủ là người tải (bỏ qua ownerId gửi kèm); chỉ mục đích DKKD', async () => {
     const t = await taiTam('tdv01', { ownerId: uid['tdv02']! });
@@ -896,5 +896,102 @@ describe('`0328` tệp tạm của ảnh ĐKKD', () => {
     expect((await dongTep(cu.body.id))!.deleted_at).not.toBeNull();
     expect((await dongTep(moi.body.id))!.deleted_at).toBeNull();
     expect(await dongTep(daGan.body.id)).toMatchObject({ owner_kind: 'DKKD', deleted_at: null });
+  });
+});
+
+/**
+ * `0329` — lượt soát toàn nhánh ĐKKD (04/12). Lỗ nặng nhất CÓ TỪ TRƯỚC nhánh: đường nội bộ `go-bo` của `document` gỡ tệp
+ * theo KHOÁ KHO TRẦN, mà ở các đường từ chối đính kèm khoá ấy do người dùng gửi lên — gửi khoá của tệp người khác kèm
+ * một lượt đính kèm chắc chắn bị từ chối là xoá được tệp ấy. Giờ `go-bo` chỉ gỡ tệp thuộc ĐÚNG chủ bên gọi khai.
+ */
+describe('`0329` gỡ tệp chỉ khi ĐÚNG CHỦ — lượt đính kèm bị từ chối không xoá được tệp người khác', () => {
+  const taiPhapLy = async (khachId: string, who = 'tdv01') =>
+    (await http(documentApp!))
+      .post(`/files?${new URLSearchParams({ ownerKind: 'CUSTOMER', ownerId: khachId, purpose: 'PHAP_LY' }).toString()}`)
+      .set('Authorization', `Bearer ${tok[who]}`)
+      .attach('file', PDF, { filename: 'gpp.pdf', contentType: 'application/pdf' });
+  const conSong = async (id: string) => (await dongTep(id))!.deleted_at === null;
+
+  it('đính kèm khoá tệp của khách NGƯỜI KHÁC vào khách mình không phụ trách → 403, tệp nạn nhân CÒN NGUYÊN', async () => {
+    const x = await goi('post', '/customers', thanKhach());
+    const f = await taiPhapLy(x.body.id);
+    expect(f.status, JSON.stringify(f.body)).toBe(201);
+    const r = await goi(
+      'post',
+      `/customers/${x.body.id}/documents`,
+      { kind: 'CHUNG_CHI_HANH_NGHE', fileName: 'gpp.pdf', objectKey: f.body.objectKey, sizeBytes: String(f.body.sizeBytes) },
+      'tdv02',
+    );
+    expect(r.status).toBe(403);
+    expect(await conSong(f.body.id)).toBe(true);
+  });
+
+  it('gắn khoá tệp người khác vào khách CỦA MÌNH rồi gỡ → tệp nạn nhân CÒN NGUYÊN (gỡ theo chủ của mình, không khớp)', async () => {
+    const x = await goi('post', '/customers', thanKhach());
+    const f = await taiPhapLy(x.body.id);
+    const y = await goi('post', '/customers', thanKhach(), 'tdv02');
+    const gan = await goi(
+      'post',
+      `/customers/${y.body.id}/documents`,
+      { kind: 'CHUNG_CHI_HANH_NGHE', fileName: 'gpp.pdf', objectKey: f.body.objectKey, sizeBytes: String(f.body.sizeBytes) },
+      'tdv02',
+    );
+    expect(gan.status, JSON.stringify(gan.body)).toBe(201);
+    const go = await (await http(app)).delete(`/customers/${y.body.id}/documents/${gan.body.id}`).set('Authorization', `Bearer ${tok['tdv02']}`);
+    expect(go.status).toBe(200);
+    expect(await conSong(f.body.id)).toBe(true);
+  });
+
+  it('gỡ ĐÚNG tệp của mình vẫn xoá khỏi kho (chiều dương — sửa không làm mất đường gỡ thật)', async () => {
+    const x = await goi('post', '/customers', thanKhach());
+    const f = await taiPhapLy(x.body.id);
+    const gan = await goi('post', `/customers/${x.body.id}/documents`, {
+      kind: 'CHUNG_CHI_HANH_NGHE', fileName: 'gpp.pdf', objectKey: f.body.objectKey, sizeBytes: String(f.body.sizeBytes),
+    });
+    expect(gan.status).toBe(201);
+    const go = await (await http(app)).delete(`/customers/${x.body.id}/documents/${gan.body.id}`).set('Authorization', `Bearer ${tok['tdv01']}`);
+    expect(go.status).toBe(200);
+    expect(await conSong(f.body.id)).toBe(false);
+  });
+
+  it('`go-bo` nội bộ: thiếu chủ → 400; sai chủ → không gỡ; đúng chủ → gỡ', async () => {
+    const { mintServiceToken } = await import('@csbh/http-kit');
+    const x = await goi('post', '/customers', thanKhach());
+    const f = await taiPhapLy(x.body.id);
+    const goBo = async (than: object) =>
+      (await http(documentApp!)).post('/internal/files/go-bo').set('X-Service-Token', mintServiceToken('customer')).send(than);
+    expect((await goBo({ objectKey: f.body.objectKey })).status).toBe(400);
+    const sai = await goBo({ objectKey: f.body.objectKey, ownerKind: 'POLICY', ownerId: x.body.id });
+    expect(sai.body).toEqual({ removed: false });
+    expect(await conSong(f.body.id)).toBe(true);
+    const dung = await goBo({ objectKey: f.body.objectKey, ownerKind: 'CUSTOMER', ownerId: x.body.id });
+    expect(dung.body).toEqual({ removed: true });
+    expect(await conSong(f.body.id)).toBe(false);
+  });
+});
+
+describe('`0329` tìm khách theo TỈNH, MST gõ có dấu; tra MST có chữ cái', () => {
+  it('gõ tên tỉnh → ra khách ở tỉnh ấy (chỉ mục `0151` mang tỉnh trở lại)', async () => {
+    const k = await goi('post', '/customers', thanKhach({ province: 'Quảng Ninh' }));
+    expect(k.status).toBe(201);
+    const r = await goi('get', `/customers?q=${encodeURIComponent('Quảng Ninh')}&limit=200`);
+    expect(r.body.items.map((x: { id: string }) => x.id)).toContain(k.body.id);
+  });
+
+  it('MST gõ có dấu cách / chấm → khớp MST lưu bản chuẩn', async () => {
+    const mst = mstDuyNhat();
+    const k = await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ maSoThue: mst }) } }));
+    expect(k.status).toBe(201);
+    const goCoDau = `${mst.slice(0, 4)} ${mst.slice(4, 7)}.${mst.slice(7)}`;
+    const r = await goi('get', `/customers?q=${encodeURIComponent(goCoDau)}`);
+    expect(r.body.items.map((x: { id: string }) => x.id)).toContain(k.body.id);
+  });
+
+  it('tra MST có chữ cái → 400 DKKD_MST_INVALID, không lặng lẽ bỏ chữ rồi trả ĐKKD khác', async () => {
+    const mst = mstDuyNhat();
+    expect((await goi('post', '/customers', thanKhach({ dkkd: { moi: dkkdMoi({ maSoThue: mst }) } }))).status).toBe(201);
+    const r = await goi('get', `/customers/dkkd/tra-mst?mst=${mst.slice(0, 2)}a${mst.slice(2)}`);
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('DKKD_MST_INVALID');
   });
 });

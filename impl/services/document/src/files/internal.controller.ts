@@ -5,7 +5,7 @@
  * Trình dược viên lập phiên bản CSBH mới.
  */
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { danhSach, oneOf, ServiceOnly, uuid, validate } from '@csbh/http-kit';
+import { danhSach, oneOf, opt, ServiceOnly, str, uuid, validate } from '@csbh/http-kit';
 import { FilesService } from './files.service.js';
 
 @ServiceOnly()
@@ -59,11 +59,23 @@ export class FilesInternalController {
    */
   @Post('go-bo')
   @HttpCode(200)
-  async goBo(@Body() body: { objectKey?: unknown; lyDo?: unknown }) {
-    const khoa = typeof body?.objectKey === 'string' ? body.objectKey : '';
-    if (!khoa) return { removed: false };
-    const lyDo = typeof body?.lyDo === 'string' && body.lyDo ? body.lyDo : 'gỡ khỏi hồ sơ';
-    return { removed: await this.files.goBoTheoKhoa(khoa, lyDo) };
+  async goBo(@Body() body: unknown) {
+    // `0329` — chủ BẮT BUỘC: thiếu thì 400, không lặng lẽ gỡ theo khoá trần (xem `goBoTheoKhoa`). `nguoiTai` chỉ đường
+    // TỪ CHỐI gửi (tệp vừa tải lên phải là của chính người bấm); vắng/null = gỡ hợp lệ, ai tải cũng được.
+    const b = validate(body, {
+      objectKey: str(1, 500),
+      lyDo: opt(str(1, 300)),
+      ownerKind: oneOf('POLICY', 'CUSTOMER', 'DKKD'),
+      ownerId: uuid(),
+      nguoiTai: opt(uuid()),
+    });
+    return {
+      removed: await this.files.goBoTheoKhoa(b.objectKey, b.lyDo ?? 'gỡ khỏi hồ sơ', {
+        kind: b.ownerKind,
+        id: b.ownerId.toLowerCase(),
+        ...(b.nguoiTai ? { nguoiTai: b.nguoiTai.toLowerCase() } : {}),
+      }),
+    };
   }
 
   /**

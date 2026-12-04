@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 101 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 102 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -114,7 +114,12 @@ Diễn tập nâng cấp từ `1.7.2` sạch (12 giây); `./csbh cap-nhat` thậ
 xem. **P377** (`0327`): ảnh trên trang khách cập nhật ngay sau lượt lưu hộp Sửa. **P378** (`0328`, migration `0150`): ảnh
 ĐKKD TẢI LÊN NGAY khi chọn — chủ tệp `TAM` (= người tải, chỉ người ấy đọc/gỡ), Lưu thì `customer` gọi `document`
 chuyển chủ sang `DKKD`, Huỷ thì xoá, bỏ dở thì *Dọn dữ liệu* xoá sau 24 giờ (khách hàng chọn phương án này thay cho xem
-trước thuần trình duyệt). **4435/4435 xanh.**
+trước thuần trình duyệt). **4435/4435 xanh.** **P379** (`0329`, migration `0151`, soát toàn nhánh): `go-bo` của `document`
+chỉ gỡ tệp ĐÚNG CHỦ, và đường TỪ CHỐI đính kèm còn đòi đúng NGƯỜI TẢI (`chu.nguoiTai: string | null` bắt buộc ở hai
+client) — lỗ CÓ TỪ `0149`: khoá kho do người dùng gửi lên, một lượt đính kèm bị từ chối xoá được bản scan của người khác;
+dạng thân cũ gắn ảnh ĐKKD gỡ hẳn (chỉ còn tệp tạm); tìm khách theo TỈNH trở lại (`0148` sót) + MST gõ có dấu; tra MST có
+chữ cái → 400; tên hiển thị ở ô chọn *Lập hồ sơ* và hộp xoá vĩnh viễn; 409 MST trùng / đóng hộp lúc đang tải thì xoá ảnh
+tạm và nói ra. **4447/4447 xanh.**
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

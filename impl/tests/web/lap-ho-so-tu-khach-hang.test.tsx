@@ -194,6 +194,37 @@ describe('`0083` màn hình lập hồ sơ nhận khách hàng từ đường d�
   });
 });
 
+describe('`0329` ô chọn khách của *Lập hồ sơ* bày TÊN HIỂN THỊ', () => {
+  it('hai điểm bán chung ĐKKD (cùng tên HKD) phân biệt được ở danh sách lẫn ở bước chọn cách lập', async () => {
+    /*
+     * Lượt soát toàn nhánh ĐKKD tìm ra: ô chọn bày `name` — tên HKD trần, giống hệt nhau giữa các điểm bán của một ĐKKD
+     * — nên TDV chọn hú hoạ giữa hai dòng trùng chữ. Luật 3.8: mọi chỗ bày khách dùng tên hiển thị.
+     */
+    dangNhapLa(TDV_ID, 'TDV');
+    const a = { ...KHACH, id: 'kh-a', code: 'KH-A', name: 'HKD Chung', tenHienThi: 'HKD Chung (Ông A - Quầy Cầu Giấy)' };
+    const b = { ...KHACH, id: 'kh-b', code: 'KH-B', name: 'HKD Chung', tenHienThi: 'HKD Chung (Bà B - Quầy Hà Đông)' };
+    const f = vi.fn((duong: unknown) => {
+      const d = String(duong);
+      if (d.includes('/auth/me')) return Promise.resolve(json(JSON.parse(localStorage.getItem('csbh:phien')!).user));
+      if (d.includes('/customers?')) return Promise.resolve(json({ items: [a, b], total: 2 }));
+      if (d.includes('/policies/current')) {
+        return Promise.resolve(new Response('{"code":"NO_ACTIVE_POLICY"}', { status: 404 }));
+      }
+      return Promise.resolve(json({ items: [], total: 0 }));
+    });
+    vi.stubGlobal('fetch', f);
+    mo(<LapHoSo />, '/ho-so/moi');
+
+    await waitFor(() => expect(screen.getByText(a.tenHienThi)).toBeDefined());
+    expect(screen.getByText(b.tenHienThi)).toBeDefined();
+    expect(screen.queryByText('HKD Chung'), 'tên HKD trần không được đứng một mình').toBeNull();
+
+    await userEvent.click(screen.getByText(b.tenHienThi));
+    await waitFor(() => expect(screen.queryByLabelText('Tìm khách hàng')).toBeNull());
+    expect(screen.getByText(b.tenHienThi).tagName).toBe('STRONG');
+  });
+});
+
 // =============================================================================
 // `0133` — hai khối CSBH nói "không khả dụng" với Quản trị hệ thống
 // =============================================================================

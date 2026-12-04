@@ -16,7 +16,7 @@ import { chuanTinhThanh } from './tinh-thanh.js';
 import { KHACH_COT, KHACH_TU, dieuKienTuKhoa } from '../dkkd/khach-sql.js';
 import { DkkdService } from '../dkkd/dkkd.service.js';
 import type { DkkdChon, DkkdVao } from '../dkkd/dkkd.vao.js';
-import { tenHienThi } from '../dkkd/ten-hien-thi.js';
+import { chuanMst, tenHienThi } from '../dkkd/ten-hien-thi.js';
 
 /**
  * Ngăn cách giữa các địa chỉ trong hai cột GỘP (`0154`).
@@ -292,7 +292,10 @@ export class CustomersService {
     opts: { forNewPolicy?: boolean | undefined; xemTatCa?: boolean | undefined } = {},
   ) {
     const ids = await this.scope.userIdsFor(me);
-    const like = q ? `%${q}%` : null;
+    // `0329` — MST lưu bản CHUẨN (chỉ chữ số, `0322`): từ khoá chỉ gồm chữ số và dấu ngăn cách (gõ hay dán
+    // `0108 456.721`) thì tìm bằng bản chuẩn, nếu không MST gõ có dấu không bao giờ khớp.
+    const tu = q && /^[\d\s.\-]+$/.test(q) && /\d/.test(q) ? chuanMst(q) : q;
+    const like = tu ? `%${tu}%` : null;
     /*
      * KHÁCH ĐÃ XOÁ ẨN MẶC ĐỊNH (`0311`, chốt 23/11/2026) — đảo vế "danh sách bình thường VẪN hiện
      * họ" của `0034`. Lý do cũ (*hồ sơ cũ của họ phải tra lại được*) vẫn đúng, nên họ KHÔNG biến
@@ -890,7 +893,7 @@ export class CustomersService {
       }
       await this.assertTdvPhuTrach(customerId, me);
     } catch (e) {
-      await this.documents.goBoTep(input.objectKey, 'khách hàng từ chối đính kèm');
+      await this.documents.goBoTep(input.objectKey, 'khách hàng từ chối đính kèm', { kind: 'CUSTOMER', id: customerId, nguoiTai: me.id });
       throw e;
     }
     const r = await this.db.one<{ id: string }>(
@@ -929,7 +932,7 @@ export class CustomersService {
       [documentId, customerId],
     );
     if (r.length === 0) throw new NotFoundException({ code: 'DOCUMENT_NOT_FOUND' });
-    await this.documents.goBoTep(r[0]!.object_key, `gỡ khỏi hồ sơ pháp lý bởi ${me.role}`);
+    await this.documents.goBoTep(r[0]!.object_key, `gỡ khỏi hồ sơ pháp lý bởi ${me.role}`, { kind: 'CUSTOMER', id: customerId, nguoiTai: null });
     return { ok: true };
   }
 

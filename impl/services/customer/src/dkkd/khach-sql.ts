@@ -17,9 +17,15 @@ export const KHACH_COT = `c.*,
        btrim(concat_ws(', ', nullif(btrim(d.so_nha_phuong_xa), ''), nullif(btrim(c.province), ''))) AS registered_address,
        d.phien_ban AS dkkd_phien_ban, d.sua_luc AS dkkd_sua_luc, d.sua_boi AS dkkd_sua_boi`;
 
-/** Biểu thức tìm — PHẢI khớp từng ký tự (bỏ bí danh) với `ix_customer_search` / `ix_dkkd_search` của `0148`. */
+/**
+ * Biểu thức tìm — PHẢI khớp từng ký tự (bỏ bí danh) với `ix_customer_search` (`0151`) / `ix_dkkd_search` (`0148`).
+ *
+ * `0329` — TỈNH của điểm bán trở lại biểu thức. Trước `0148` chỉ mục cũ chứa `registered_address` (số nhà + tỉnh), nên ô
+ * *"Tìm theo tên, địa chỉ hoặc mã số thuế"* tìm được theo tỉnh; `0148` dựng lại chỉ mục mà quên vế ấy — gõ *Hà Nội* ra
+ * danh sách rỗng. Lượt soát toàn nhánh ĐKKD tìm ra.
+ */
 const bieuThucKhach = (a: string) =>
-  `(${a}.code || ' ' || coalesce(${a}.co_so_y_te, '') || ' ' || coalesce(${a}.nguoi_phu_trach_ma_hang, ''))`;
+  `(${a}.code || ' ' || coalesce(${a}.co_so_y_te, '') || ' ' || coalesce(${a}.nguoi_phu_trach_ma_hang, '') || ' ' || coalesce(${a}.province, ''))`;
 const bieuThucDkkd = (a: string) => `(${a}.ten || ' ' || ${a}.so_nha_phuong_xa || ' ' || coalesce(${a}.ma_so_thue, ''))`;
 
 /**

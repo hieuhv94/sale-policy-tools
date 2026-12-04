@@ -13,7 +13,7 @@
  *   - `huyTepTam` — hộp đóng mà không lưu thì xoá các tệp tạm; đóng trình duyệt giữa chừng thì lượt *Dọn dữ liệu* xoá tệp
  *     tạm quá 24 giờ.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoiApi, dang, guiTep, layJson, taiVe, xoa } from '../lib/api.js';
 import { ngayGio } from '../lib/format.js';
 import { docLoi } from '../lib/loi.js';
@@ -197,6 +197,18 @@ export function AnhDkkdSoan({
   const duong = useDuongAnh(dkkdId, ds);
   const mo = useMoAnh(dkkdId);
   const [xemTam, datXemTam] = useState<{ duong: string; duongTai: string; tenTep: string } | null>(null);
+  /**
+   * `0329` — hộp đã đóng (Huỷ · × · Escape) trong lúc một ảnh CÒN ĐANG TẢI: lượt tải về sau, kế hoạch không còn ai
+   * giữ, nên `dongKhongLuu` của hộp không thấy tệp ấy để xoá. Tự xoá nó ở đây. (Lượt lưu không rơi vào đây — nút lưu
+   * xám khi còn ảnh đang tải.)
+   */
+  const conMo = useRef(true);
+  useEffect(
+    () => () => {
+      conMo.current = false;
+    },
+    [],
+  );
   const conLai = (ds ?? []).filter((a) => !keHoach.go.includes(a.id));
   const seGo = (ds ?? []).filter((a) => keHoach.go.includes(a.id));
 
@@ -209,6 +221,10 @@ export function AnhDkkdSoan({
         `/files?ownerKind=TAM&purpose=DKKD&fileName=${encodeURIComponent(f.name)}`,
         form,
       );
+      if (!conMo.current) {
+        huyTepTam([{ id: tep.id, fileName: tep.fileName, duong: null }]);
+        return;
+      }
       // Liên kết xem ngay — cùng đường mọi tệp khác; máy chủ chỉ cho chính người tải đọc tệp tạm.
       const link = laAnh(tep.fileName)
         ? // `0089` — thiếu ảnh thu nhỏ thì thẻ hiện đuôi tệp; tệp đã tải lên và vẫn lưu được — KHÔNG báo lỗi.

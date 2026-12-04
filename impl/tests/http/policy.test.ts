@@ -9191,6 +9191,10 @@ describe('`0314` Quản trị xoá vĩnh viễn một hồ sơ', () => {
     expect(r.body).toMatchObject({ id: d.id, status: 'NHAP', versionNo: 1, soDong: 1, soBinhLuan: 1, moiHon: [] });
     expect(r.body.khachHang.id).toBe(d.customerId);
     expect(typeof r.body.khachHang.code).toBe('string');
+    // `0329` — tên HIỂN THỊ (luật 3.8) như mọi chỗ khác bày khách; trước đó hộp xoá bày tên HKD trần.
+    const kh = await (await http(customer)).get(`/customers/${d.customerId}`).set('Authorization', `Bearer ${tok['admin01']}`);
+    expect(kh.status).toBe(200);
+    expect(r.body.khachHang.name).toBe(kh.body.tenHienThi);
     expect(r.body.thayThe).toBeNull();
   });
 

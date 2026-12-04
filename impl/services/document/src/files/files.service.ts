@@ -671,10 +671,26 @@ export class FilesService {
    * xong rồi, và một tệp vốn đã biến mất thì không có gì để sửa. Ném ra ở đây
    * chỉ dựng thêm một đường lỗi cho một việc đã đạt mục đích.
    */
-  async goBoTheoKhoa(objectKey: string, reason: string): Promise<boolean> {
+  async goBoTheoKhoa(
+    objectKey: string,
+    reason: string,
+    chu: { kind: 'POLICY' | 'CUSTOMER' | 'DKKD'; id: string; nguoiTai?: string },
+  ): Promise<boolean> {
+    /*
+     * `0329` — CHỈ gỡ khi tệp thuộc ĐÚNG chủ bên gọi khai. Tới `0329` đường này gỡ theo khoá TRẦN, mà ở ba chỗ (`0149`
+     * hồ sơ pháp lý, đính kèm hồ sơ CSBH, `0323` ảnh ĐKKD) khoá ấy là thứ NGƯỜI DÙNG GỬI LÊN: gửi khoá của tệp người
+     * khác (đọc được ở DTO) kèm một lượt đính kèm chắc chắn bị từ chối là xoá được tệp ấy — bản scan đã ký, giấy tờ
+     * pháp lý. Lượt soát toàn nhánh ĐKKD tìm ra (04/12). Hỏi chủ ở ĐÂY đóng cả ba đường một lần.
+     *
+     * Chủ thôi CHƯA ĐỦ ở đường TỪ CHỐI: người gọi gửi được chính id hồ sơ/khách của nạn nhân cùng khoá tệp của nạn
+     * nhân, và chủ khớp. Nên đường từ chối khai thêm `nguoiTai` — tệp nó dọn là tệp VỪA TẢI LÊN, tức của chính người
+     * bấm. Đường gỡ hợp lệ (dòng đã xoá dưới quyền đã kiểm) gửi `null`: tệp có thể do người khác tải từ trước.
+     */
     const row = await this.db.one<FileRow>(
-      `SELECT * FROM doc.stored_file WHERE object_key = $1 AND deleted_at IS NULL`,
-      [objectKey],
+      `SELECT * FROM doc.stored_file
+        WHERE object_key = $1 AND deleted_at IS NULL AND owner_kind = $2::doc.owner_kind AND owner_id = $3
+          AND ($4::uuid IS NULL OR uploaded_by = $4::uuid)`,
+      [objectKey, chu.kind, chu.id, chu.nguoiTai ?? null],
     );
     if (!row) return false;
     await this.discard(row.id, reason);

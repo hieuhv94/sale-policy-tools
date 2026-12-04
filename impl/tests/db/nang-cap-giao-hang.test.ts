@@ -139,6 +139,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       '0149_rpt_ten_hien_thi.sql',
       // `0328` — chủ tệp TAM (ảnh ĐKKD tải lên trước khi lưu): chỉ thêm một giá trị enum.
       '0150_tep_tam.sql',
+      // `0329` — chỉ mục tìm khách mang lại tỉnh: dựng lại một chỉ mục, không đụng dữ liệu.
+      '0151_tim_khach_theo_tinh.sql',
     ]);
   });
 

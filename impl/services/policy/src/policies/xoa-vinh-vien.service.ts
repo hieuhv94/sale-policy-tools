@@ -78,7 +78,8 @@ export class XoaVinhVienService {
   /** Mã + tên khách để BÀY và để ghi vào sự kiện. Khách đã mất (không thể khi còn khoá ngoại) thì để trống. */
   private async khach(p: DongHoSo): Promise<{ id: string; code: string; name: string }> {
     const k = await this.clients.customer(p.customer_id).catch(() => null);
-    return { id: p.customer_id, code: k?.code ?? p.kh_ma_snap ?? '', name: k?.name ?? '' };
+    // `0329` — tên HIỂN THỊ (luật 3.8), như mọi chỗ khác bày khách hàng; lượt soát toàn nhánh ĐKKD tìm ra chỗ sót này.
+    return { id: p.customer_id, code: k?.code ?? p.kh_ma_snap ?? '', name: k?.tenHienThi ?? '' };
   }
 
   async xemTruoc(id: string) {

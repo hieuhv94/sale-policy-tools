@@ -392,8 +392,16 @@ export function HopDoiDkkd({
         try {
           const mst = chuanMst(o.maSoThue);
           const kq = await goiTra(mst);
+          // `0329` — ảnh đã chọn là cho ĐKKD SẮP TẠO; ĐKKD đã có giữ ảnh của nó. Xoá tệp tạm và NÓI RA — tới `0329` ảnh
+          // nằm lại trong kế hoạch rồi lặng lẽ không được gắn ở lượt đổi sau.
+          const boAnh = keHoach.them.length > 0;
+          huyTepTam(keHoach.them);
+          datKeHoach(keHoachRong());
           datTrang(sauTra(kq, mst));
-          datNhac('Vừa có người tạo đăng ký kinh doanh với mã số thuế này. Kiểm tra lại rồi đổi sang đăng ký ấy.');
+          datNhac(
+            'Vừa có người tạo đăng ký kinh doanh với mã số thuế này. Kiểm tra lại rồi đổi sang đăng ký ấy.' +
+              (boAnh ? ' Ảnh bạn vừa chọn đã bỏ — đăng ký ấy giữ ảnh của nó; thêm ảnh ở hộp Sửa nếu cần.' : ''),
+          );
         } catch {
           bao(err);
         }

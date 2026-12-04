@@ -1223,6 +1223,76 @@ describe('`0328` hộp Đổi: ĐKKD MỚI tạo kèm ảnh', () => {
   });
 });
 
+describe('`0329` ảnh tạm không lặng lẽ rơi mất — lượt soát toàn nhánh ĐKKD', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('hộp Đổi: chọn ảnh cho ĐKKD mới → 409 DKKD_MST_DUPLICATE → xoá tệp tạm, câu nhắc NÓI RA ảnh đã bỏ; không gắn đi đâu', async () => {
+    const MST_MOI = '0109881276';
+    const goi = mayGhi((u, i) => {
+      if (u.endsWith('/doi-dkkd')) return json({ code: 'DKKD_MST_DUPLICATE', message: 'trùng' }, 409);
+      return traTam(u, i);
+    });
+    const goiTra = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ ...DA_CO, id: 'dk-9', maSoThue: MST_MOI });
+    render(<HopDoiDkkd khachHangId="kh-1" maKhach="KH-00123" dkkd={DK} dong={() => undefined} xong={vi.fn()} goiTra={goiTra} />);
+    const nguoi = userEvent.setup();
+    await nguoi.type(screen.getByLabelText(/^Mã số thuế của đăng ký mới/), MST_MOI);
+    await nguoi.type(await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 }), 'HKD Mới');
+    await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 2');
+    await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'B');
+    await chonTep('giay-moi.pdf');
+    await screen.findByText('giay-moi.pdf');
+    await nguoi.click(screen.getByRole('button', { name: 'Tạo và đổi sang đăng ký này' }));
+    expect(await screen.findByText(/Ảnh bạn vừa chọn đã bỏ/)).toBeDefined();
+    await waitFor(() => expect(ghi(goi)).toContain('DELETE /files/tam-giay-moi.pdf'));
+    expect(ghi(goi).filter((x) => x.endsWith('/anh'))).toEqual([]);
+  });
+
+  it('hộp lập khách: ĐKKD mới kèm ảnh → 409 DKKD_MST_DUPLICATE → xoá tệp tạm, câu nhắc NÓI RA ảnh đã bỏ', async () => {
+    const goi = mayGhi((u, i) => {
+      if (u.endsWith('/customers') && i?.method === 'POST') {
+        return json({ code: 'DKKD_MST_DUPLICATE', message: 'trùng', field: 'dkkd.maSoThue', dkkd: { ...DA_CO } }, 409);
+      }
+      return traTam(u, i);
+    });
+    moHop(vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(DA_CO));
+    const nguoi = userEvent.setup();
+    await dienDiemBan(nguoi);
+    await nguoi.type(oMst(), MST);
+    await nguoi.type(await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 }), 'HKD X');
+    await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 1');
+    await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'A');
+    await chonTep('giay-dkkd.pdf');
+    await screen.findByText('giay-dkkd.pdf');
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Ảnh bạn vừa chọn đã bỏ'));
+    await waitFor(() => expect(ghi(goi)).toContain('DELETE /files/tam-giay-dkkd.pdf'));
+    expect(ghi(goi).filter((x) => x.endsWith('/anh'))).toEqual([]);
+  });
+
+  it('hộp đóng khi ảnh CÒN ĐANG TẢI → lượt tải về sau tự xoá tệp tạm (kế hoạch không còn ai giữ nó)', async () => {
+    let xongTai!: (r: Response) => void;
+    const goi: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u: string, i?: RequestInit) => {
+        if (i?.method && i.method !== 'GET') goi.push(`${i.method} ${String(u).replace(/^.*\/api/, '').split('?')[0]}`);
+        return String(u).includes('ownerKind=TAM') && i?.method === 'POST'
+          ? new Promise<Response>((r) => (xongTai = r))
+          : Promise.resolve(json([]));
+      }),
+    );
+    const { unmount } = render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={() => undefined} />);
+    await chonTep('cham.pdf');
+    await waitFor(() => expect(goi).toEqual(['POST /files']));
+    unmount();
+    xongTai(json({ id: 'tam-cham', fileName: 'cham.pdf' }, 201));
+    await waitFor(() => expect(goi).toEqual(['POST /files', 'DELETE /files/tam-cham']));
+  });
+});
+
 describe('`0327` lưu hộp Sửa ĐKKD xong thì ảnh trên trang khách CẬP NHẬT NGAY, không phải tải lại trang', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {

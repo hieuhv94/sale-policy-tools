@@ -281,12 +281,21 @@ export class Clients {
     return ((await res.json()) as { soTep: number }).soTep;
   }
 
-  async goBoTep(objectKey: string, lyDo: string): Promise<void> {
+  /**
+   * `0329` — `chu` BẮT BUỘC: `document` chỉ gỡ tệp thuộc đúng chủ này. Khoá kho ở các đường từ chối đính kèm là thứ
+   * người dùng gửi lên — không kèm chủ thì một lượt đính kèm bị từ chối xoá được tệp của người khác.
+   */
+  async goBoTep(
+    objectKey: string,
+    lyDo: string,
+    // `nguoiTai` BẮT BUỘC khai: id người bấm ở đường TỪ CHỐI đính kèm, `null` ở đường gỡ hợp lệ (dòng đã xoá).
+    chu: { kind: 'POLICY' | 'CUSTOMER' | 'DKKD'; id: string; nguoiTai: string | null },
+  ): Promise<void> {
     try {
       const res = await fetch(`${documentUrl()}/internal/files/go-bo`, {
         method: 'POST',
         headers: { ...svc(), 'content-type': 'application/json' },
-        body: JSON.stringify({ objectKey, lyDo }),
+        body: JSON.stringify({ objectKey, lyDo, ownerKind: chu.kind, ownerId: chu.id, nguoiTai: chu.nguoiTai }),
         /*
          * CHẶN GIỜ, vì đây là việc DỌN chứ không phải việc người dùng đợi.
          *

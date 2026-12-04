@@ -23976,9 +23976,9 @@ Phá: đưa *Loại* về thẻ → ca thẻ đỏ; cho dấu gỡ trên trang k
 ảnh → hai ca thứ tự lượt gọi đỏ. Hai ca W6 cũ phải sửa máy chủ giả: chúng coi lượt gọi ĐẦU là `PATCH`, giờ hộp đọc danh
 sách ảnh lúc mở. QA trên demo đang bật: trang khách 0 vùng tải, hộp *Sửa* có vùng tải, khổ 390 không cuộn ngang; ảnh
 hướng dẫn `tdv/khach-hang-dkkd.png` chụp lại. `make test` đầy đủ KHÔNG chạy (demo bật, máy chủ không đổi): typecheck +
-`tests/web` + tệp thuần **1572/1572**.
+`tests/web` + tệp thuần **1572/1572** — phần chạy được khi demo bật; `make test` đầy đủ chạy ở P378 (4435/4435).
 
-**1572/1572 xanh** (typecheck + `tests/web` + tệp thuần — phần chạy được khi demo bật; `make test` đầy đủ chạy ở lượt tắt demo kế tiếp).
+**1572/1572 xanh.**
 
 ## P377 — `0327`: ảnh ĐKKD trên trang khách cập nhật ngay sau lượt lưu hộp Sửa
 
@@ -23990,9 +23990,10 @@ hộp lập khách không dính (sang trang mới). Chữa: khối ảnh nhận 
 Ca kiểm dựng CẢ trang khách hàng với máy chủ giả có trạng thái (danh sách ảnh rỗng trước, có ảnh sau lượt gắn), mở hộp
 *Sửa*, chọn ảnh, Lưu, rồi đòi ảnh hiện trong khối ĐKKD của trang. Lượt đầu ca đỏ vì lý do SAI — bộ chọn tệp của ca lấy ô
 tải CUỐI trang, tức ô *Thêm giấy tờ* của hồ sơ pháp lý, và mở hộp hỏi loại giấy tờ; giới hạn bộ chọn vào khối ảnh ĐKKD
-thì ca đỏ đúng lý do. Phá: bỏ bước tăng số đếm → ca đỏ.
+thì ca đỏ đúng lý do. Phá: bỏ bước tăng số đếm → ca đỏ. Chạy `tests/web` + typecheck (demo bật, máy chủ không đổi);
+`make test` đầy đủ chạy ở P378 (4435/4435).
 
-**1539/1539 xanh** (`tests/web`; typecheck sạch; `make test` đầy đủ chưa chạy — demo bật, máy chủ không đổi).
+**1539/1539 xanh.**
 
 ## P378 — `0328`: ảnh giấy ĐKKD tải lên ngay khi chọn, gắn vào ĐKKD lúc Lưu
 
@@ -24037,3 +24038,57 @@ tạm 0, ảnh ĐKKD giữ 1; chọn lại rồi *Lưu* → ảnh ĐKKD 2, tệp
 Lượt đầy đủ: 4433/4435 — hai ca nâng cấp liệt kê đích danh migration chưa có trên bản cũ, thêm `0150`, chạy lại 17/17.
 
 **4435/4435 xanh.**
+
+## P379 — `0329`: soát toàn nhánh ĐKKD — gỡ tệp chỉ khi đúng chủ và đúng người tải, tìm khách theo tỉnh, tên hiển thị ở hai chỗ sót
+
+Người dùng (04/12, sau khi tắt demo): *"làm bước 1, soát lại toàn nhánh"*. Soát độc lập cả nhánh `dkkd` (P372–P378) theo
+`/code-review`, rồi kiểm từng phát hiện trên mã trước khi sửa. Tám phát hiện đứng được; một cái **có từ trước nhánh** và
+là cái nặng nhất.
+
+**Gỡ tệp theo khoá kho TRẦN** (`document` `POST /internal/files/go-bo`). Ba đường đính kèm — hồ sơ pháp lý (`0149`),
+đính kèm hồ sơ CSBH (`0149`/`0150`), ảnh ĐKKD (`0323`) — đều theo khuôn *"lượt ghi con trỏ bị TỪ CHỐI thì gỡ tệp vừa
+tải lên"*, và khoá kho ở đó là thứ NGƯỜI DÙNG GỬI LÊN. DTO hồ sơ và DTO hồ sơ pháp lý trả `objectKey` cho mọi người xem
+được, nên bất kỳ ai XEM được hồ sơ mà không ghi được (Trưởng bộ phận, Kế toán, Ban lãnh đạo…) gửi khoá bản scan đã ký kèm một lượt đính kèm chắc chắn bị từ chối là xoá được bản scan ấy — và TDV gắn khoá ấy
+vào khách CỦA MÌNH rồi bấm gỡ cũng xoá được. Sửa ở NGUỒN, một chỗ cho cả
+ba đường: `go-bo` đòi `ownerKind` + `ownerId` và chỉ gỡ tệp mang đúng chủ ấy.
+
+**Chủ thôi chưa đủ — và chính ca kiểm của lượt này chỉ ra**: ca đầu tiên viết theo kịch bản *"đính khoá tệp khách người
+khác vào khách mình không phụ trách"* gửi CHÍNH id khách của nạn nhân, nên chủ khớp và bản sửa đầu (chỉ kiểm chủ) vẫn
+gỡ. Đường TỪ CHỐI gửi thêm `nguoiTai` = người bấm (tệp nó dọn là tệp VỪA tải lên, tức của chính người ấy); đường gỡ hợp
+lệ gửi `null` (dòng đã xoá dưới quyền đã kiểm, tệp có thể do người trước tải). Ở hai client `chu.nguoiTai` khai
+**`string | null` BẮT BUỘC** chứ không tuỳ chọn — bài học `0143`: mỗi chỗ gọi phải tự trả lời câu ấy, `tsc` chỉ ra chỗ
+quên. Kéo theo: dạng thân cũ của `POST /customers/dkkd/:id/anh` (`{ fileName, objectKey, sizeBytes }`, giữ ở `0328` cho
+bộ nạp demo) **gỡ hẳn** — nó nhận khoá kho từ người dùng (con trỏ sang tệp không thuộc ĐKKD) và ghi dòng ảnh + outbox
+ngoài transaction. Bộ nạp demo đi đường tệp tạm như giao diện; còn MỘT đường gắn ảnh.
+
+**Tìm khách theo tỉnh mất từ `0148`**: chỉ mục trigram cũ chứa `registered_address` (số nhà + tỉnh); `0148` dựng lại
+chỉ mục trên điểm bán mà quên tỉnh — ô *"Tìm theo tên, địa chỉ hoặc mã số thuế"* gõ *Hà Nội* ra rỗng. Migration
+**`0151`** dựng lại `ix_customer_search` có tỉnh; `bieuThucKhach` đổi theo. Hai bản phải khớp từng chữ: phá *"bỏ tỉnh
+khỏi biểu thức"* làm đỏ cả ca tỉnh LẪN ca `EXPLAIN` F3 (biểu thức lệch chỉ mục → quét toàn bảng). Kèm: MST lưu bản chuẩn
+(chỉ chữ số) nên gõ *0108 456.721* không khớp gì — từ khoá chỉ gồm chữ số và dấu ngăn thì tìm bằng `chuanMst`. Và tra
+MST có chữ cái (`01a08456721`) từng lặng lẽ bỏ chữ rồi trả ĐKKD `0108456721` kèm tên, người đại diện, số điện thoại —
+giờ 400 `DKKD_MST_INVALID` (giao diện vốn không gọi khi có chữ cái; đây là chốt máy chủ).
+
+**Tên hiển thị còn sót hai chỗ** (luật 3.8): danh sách khách ở bước đầu của *Lập hồ sơ CSBH* và bước chọn cách lập bày
+`name` — tên HKD trần, giống hệt nhau giữa các điểm bán chung ĐKKD, nên TDV chọn hú hoạ giữa hai dòng trùng chữ; hộp xem
+trước *Xoá vĩnh viễn* hồ sơ (`policy`) cũng bày tên trần.
+
+**Ảnh tạm rơi mất lặng lẽ** (`0328`): (1) 409 `DKKD_MST_DUPLICATE` ở hộp *Đổi* và hộp lập khách chuyển khối sang nhánh
+*đã có*, nhưng ảnh chọn cho ĐKKD SẮP TẠO nằm lại trong kế hoạch — hộp lập thì không gắn đi đâu, hộp Đổi thì không nói gì.
+Giờ xoá tệp tạm và câu nhắc nói ra *"Ảnh bạn vừa chọn đã bỏ…"*. (2) Đóng hộp trong lúc một ảnh còn đang tải: lượt tải về
+sau, kế hoạch không còn ai giữ nên `dongKhongLuu` không thấy tệp ấy — `AnhDkkdSoan` tự xoá nó khi đã dỡ (lượt dọn 24 giờ
+vẫn là lưới dưới cùng).
+
+**Nhật ký P376/P377** kết bằng dòng có chú thích kèm theo thay vì đúng `**N/N xanh.**` — sửa lại, con số giữ nguyên.
+
+Phá (mười, mỗi lượt đỏ đúng chỗ): `go-bo` bỏ vế người tải → **2 đỏ** (ca hồ sơ pháp lý và ca đính kèm hồ sơ CSBH, cả hai
+gửi đúng id của nạn nhân); bỏ vế chủ → **2 đỏ** (gỡ trên khách mình, `go-bo` sai chủ); bỏ tỉnh khỏi biểu thức → ca tỉnh +
+F3; bỏ chuẩn hoá MST lúc tìm → 1; bỏ chặn chữ cái → 1; tên trần ở hộp xoá vĩnh viễn → 1; ô chọn *Lập hồ sơ* bày `name`
+→ 1; hộp Đổi 409 không xoá ảnh → 1; hộp lập 409 không xoá ảnh → 1; bỏ chốt *"đã dỡ"* → 1. **Một lượt phá của tôi gõ sai**
+(để thừa dấu `'` khi bỏ tỉnh → SQL hỏng, đỏ cả F2/F3/danh sách vì lý do sai); bỏ kết quả ấy, phá lại riêng.
+
+Trên chồng demo thật (`make demo` + `make demo-mau` bản mới, tdv01 qua gateway): bộ nạp demo gắn ảnh ĐKKD qua tệp tạm —
+**1 ảnh ĐKKD, 0 tệp tạm sót, 1 ĐKKD dùng chung bởi 2 TDV**; tìm *Hà Nội* → **10** khách, *Hải Phòng* → **3**;
+MST gõ `3000 002.740` → **1**; tra MST có chữ cái → **400 `DKKD_MST_INVALID`**.
+
+**4447/4447 xanh.**

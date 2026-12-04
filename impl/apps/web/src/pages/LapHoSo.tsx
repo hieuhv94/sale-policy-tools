@@ -34,7 +34,8 @@ import { BaoLoi, DangTai, OTimKiem, Trong, Truong } from '../components/Chung.js
 import { useBaoLoi } from '../lib/bao-loi.js';
 import { docLoi, la404 } from '../lib/loi.js';
 
-type KhachHang = { id: string; code: string; name: string };
+/** `0329` — `tenHienThi` (luật 3.8): điểm bán của cùng một ĐKKD chung tên HKD, chỉ tên hiển thị phân biệt được chúng. */
+type KhachHang = { id: string; code: string; name: string; tenHienThi: string };
 type HoSoHienHanh = { id: string; code: string };
 
 export function LapHoSo() {
@@ -146,7 +147,7 @@ export function LapHoSo() {
                 <li key={k.id}>
                   <button type="button" className="viec-lien" onClick={() => datChon(k)}>
                     <span className="ma-phu">{k.code}</span>
-                    <span>{k.name}</span>
+                    <span>{k.tenHienThi}</span>
                   </button>
                 </li>
               ))}
@@ -272,7 +273,7 @@ function ChonCachLap({
       <div className="the">
         <p className="phu">Khách hàng</p>
         <p>
-          <strong>{khachHang.name}</strong> <span className="ma-phu">{khachHang.code}</span>
+          <strong>{khachHang.tenHienThi}</strong> <span className="ma-phu">{khachHang.code}</span>
         </p>
         <button type="button" className="nut nut-nhe" onClick={doiKhach}>
           Chọn khách khác

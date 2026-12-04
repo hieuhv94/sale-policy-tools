@@ -133,6 +133,7 @@ describe('`0322` nâng cấp lên đăng ký kinh doanh', () => {
       '0148_khach_bo_cot_phap_nhan.sql',
       '0149_rpt_ten_hien_thi.sql',
       '0150_tep_tam.sql',
+      '0151_tim_khach_theo_tinh.sql',
     ]);
   });
 

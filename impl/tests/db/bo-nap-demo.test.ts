@@ -322,7 +322,8 @@ describe('`0325` I4 bộ nạp demo dựng ĐKKD dùng chung', () => {
   it('ĐKKD được chọn là của khách ĐÃ XOÁ (dòng nhắc luật 3.14 có dữ liệu), và có ảnh qua đường thật', () => {
     expect(khoi).toContain('tra-mst?mst=${mst(39)}');
     expect(s).toMatch(/\['KH-0039', 'Nhà thuốc Hồng Phúc'/);
-    expect(khoi).toContain('ownerKind=DKKD&ownerId=${dk.id}&purpose=DKKD');
+    expect(khoi).toContain('ownerKind=TAM&purpose=DKKD');
     expect(khoi).toContain('/customers/dkkd/${dk.id}/anh');
+    expect(khoi).toContain('{ fileId: tep.id }');
   });
 });

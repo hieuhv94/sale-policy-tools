@@ -1099,7 +1099,7 @@ export class WorkflowService {
       // Tệp vừa tải lên giờ không thuộc về hồ sơ nào — gỡ nó rồi mới ném lỗi
       // thật ra ngoài. `goBoTep` tự nuốt lỗi của chính nó, nên lỗi người dùng
       // nhận vẫn là lỗi gốc chứ không bị một lỗi dọn dẹp che mất.
-      await this.clients.goBoTep(input.objectKey, 'hồ sơ từ chối đính kèm');
+      await this.clients.goBoTep(input.objectKey, 'hồ sơ từ chối đính kèm', { kind: 'POLICY', id: policyId, nguoiTai: me.id });
       throw e;
     }
   }
@@ -1213,7 +1213,7 @@ export class WorkflowService {
      * SAU transaction và NUỐT lỗi — xem `goBoTep`: việc người dùng yêu cầu đã
      * xong, và đường lùi khi hỏng đúng bằng hành vi cũ.
      */
-    await this.clients.goBoTep(t.object_key, `gỡ khỏi hồ sơ bởi ${me.role}`);
+    await this.clients.goBoTep(t.object_key, `gỡ khỏi hồ sơ bởi ${me.role}`, { kind: 'POLICY', id: policyId, nguoiTai: null });
     return { ok: true };
   }
 

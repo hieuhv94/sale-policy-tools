@@ -1901,6 +1901,23 @@ describe('`0149` lượt ghi con trỏ bị từ chối thì tệp được dọ
     // hỏng ngay ở `document` và chưa có tệp nào để mà dọn.
     expect(up.status).toBe(403);
   }, 180_000);
+
+  it('`0329` lượt bị từ chối KHÔNG dọn tệp người khác: đúng id hồ sơ + khoá tệp nạn nhân → tệp CÒN NGUYÊN', async () => {
+    /*
+     * Phép dọn của `0149` gỡ theo khoá do NGƯỜI DÙNG gửi lên. Tới `0329` khoá trần là đủ: TDV khác gửi khoá một tệp đã
+     * đính (đọc được ở DTO của bất kỳ ai xem hồ sơ) kèm một lượt chắc chắn bị từ chối là xoá được nó. Kiểm CHỦ thôi
+     * chưa đủ — ở đây gửi đúng id hồ sơ nạn nhân nên chủ khớp; vế chặn là NGƯỜI TẢI.
+     */
+    const d = await draft();
+    const khoa = await dinhGiayTo(d.id, 'giay-nan-nhan.pdf');
+    const g = await ppost(
+      `/policies/${d.id}/attachments`,
+      { kind: 'HO_SO', fileName: 'x.pdf', objectKey: khoa, sizeBytes: String(PDF.length) },
+      'tdv02',
+    );
+    expect(g.status).toBe(403);
+    expect(await storage.exists(khoa), 'tệp của người khác không được bị dọn').toBe(true);
+  }, 180_000);
 });
 
 describe('`0149` lượt chép sang bản mới đọc bảng CON TRỎ', () => {

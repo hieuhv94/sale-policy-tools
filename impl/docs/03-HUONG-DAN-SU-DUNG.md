@@ -752,6 +752,11 @@ Thiếu phần nào thì bỏ phần ấy; thiếu cả hai thì chỉ còn tên
 Thẻ ở danh sách khách hàng `sửa 04/12`: dòng đầu là **mã khách hàng**, rồi tên hiển thị, rồi *Tỉnh/Thành phố · MST*.
 Loại khách hàng thôi hiện trên thẻ — xem ở khối thông tin của trang khách hàng.
 
+Ô tìm của danh sách khách hàng `sửa 04/12` khớp **mã khách hàng, tên HKD/Công ty, tên cơ sở y tế, tên người phụ
+trách, số nhà/phường xã, Tỉnh/Thành phố và mã số thuế**. Mã số thuế gõ có dấu cách hay dấu chấm (*0108 456.721*) vẫn
+tìm ra. Danh sách khách ở bước đầu của **Lập hồ sơ CSBH** cũng hiện **tên hiển thị** — hai điểm bán chung một đăng ký
+kinh doanh chỉ phân biệt được bằng tên ấy.
+
 ### Các ô của điểm bán
 
 - **Tên cơ sở y tế và Tên người phụ trách** `mới 15/11` — **bắt buộc**; cùng tên HKD/Công ty của đăng ký kinh doanh

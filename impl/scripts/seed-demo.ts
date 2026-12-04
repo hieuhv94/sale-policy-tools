@@ -1871,7 +1871,7 @@ async function main(): Promise<void> {
  * gắn thêm cho hai điểm bán MỚI: `KH-0041` của tdv01 và `KH-0042` của tdv02 — đúng đường người dùng đi: tra MST rồi
  * lập khách với `dkkd: { id }`. Người xem demo thấy: dòng nhắc khách đã xoá khi gõ MST ấy (luật 3.14), dòng *Dùng
  * chung cho 2 khách hàng, 1 khách do trình dược viên khác phụ trách*, và cả tdv01 lẫn tdv02 sửa được ĐKKD ấy. Kèm
- * một ảnh giấy ĐKKD (hai bước: tải lên `document` chủ `DKKD`, rồi gắn ở `customer`).
+ * một ảnh giấy ĐKKD (hai bước: tải lên `document` chủ `TAM`, rồi gắn ở `customer` bằng id tệp).
  *
  * Hai điểm bán mới KHÔNG có hồ sơ CSBH — chạy SAU mọi vòng sinh hồ sơ, nên không vòng nào chọn trúng chúng.
  */
@@ -1897,12 +1897,13 @@ async function dkkdDungChung(): Promise<number> {
   const buf = anhMau();
   const f = new FormData();
   f.append('file', new Blob([buf], { type: 'image/png' }), ten);
-  const tep = await guiTep<{ objectKey: string; sizeBytes: string }>(
-    `/files?ownerKind=DKKD&ownerId=${dk.id}&purpose=DKKD&fileName=${encodeURIComponent(ten)}`,
+  // `0328`/`0329` — đúng đường giao diện đi: tải lên chủ TẠM rồi gắn bằng id tệp (dạng thân khoá kho đã gỡ).
+  const tep = await guiTep<{ id: string }>(
+    `/files?ownerKind=TAM&purpose=DKKD&fileName=${encodeURIComponent(ten)}`,
     'tdv01',
     f,
   );
-  await goi(`/customers/dkkd/${dk.id}/anh`, 'tdv01', { fileName: ten, objectKey: tep.objectKey, sizeBytes: tep.sizeBytes });
+  await goi(`/customers/dkkd/${dk.id}/anh`, 'tdv01', { fileId: tep.id });
   return DIEM_BAN.length;
 }
 
