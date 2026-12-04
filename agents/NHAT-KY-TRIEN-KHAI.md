@@ -23827,3 +23827,32 @@ rồi gắn ở `POST /customers/dkkd/:id/anh` (hai bước như hồ sơ pháp 
 (đổi ĐKKD khi có CSBH) dời sang chặng tên hiển thị, nơi ca kiểm chạy luồng hồ sơ thật.
 
 **4355/4355 xanh.**
+
+## P374 — `0324`: tên hiển thị khách hàng ở mọi thư, chuông và read-model
+
+Việc 8 của kế hoạch ĐKKD. *Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)* (luật 3.8) ghép ở **một** chỗ —
+`tenHienThi` của `customer` — và đi ra ngoài qua trường `tenHienThi` của internal `byId`. Mọi service khác **đọc**
+trường ấy, không tự ghép: `policy` (thư luồng duyệt, chuông bình luận), `sla-worker` (thư nhắc hạn), `reporting`
+(`rpt.policy_row.customer_name` — danh sách hồ sơ, kanban, Tổng quan, file Excel đều đọc cột này nên đổi theo không cần
+sửa thêm). `kh_ten_snap` và mọi bản in **giữ Tên HKD** (tờ giấy không đổi).
+
+**Ba chỗ kế hoạch không liệt kê**, tìm ra khi rà `name` ở `customer`: thư bàn giao lúc vô hiệu hoá tài khoản
+(`cua-tdv`, `chuyen-tdv`), câu gửi `policy` lúc ngừng hợp tác, hộp xem trước *Xoá vĩnh viễn*. Ở `chuyen-tdv` bản đầu ghép tên bằng SQL ngay trong `RETURNING` — tức một bản THỨ HAI của luật 3.8 — đã thay
+bằng `tenHienThi` ở TypeScript.
+
+**Bình luận đổi nguồn**: trước đây ảnh chụp tên HKD (`kh_ten_snap`) thắng, hỏi `customer` chỉ khi chưa có ảnh. Giờ
+ngược lại — tên hiển thị hiện hành, ảnh chụp là đường lùi khi `customer` không trả lời. Cái giá: chuông bình luận của
+hồ sơ đã ký nói tên HÔM NAY chứ không tên lúc ký — nhất quán với mọi thư khác của luồng.
+
+**Ca quét mã nguồn** (`ten-hien-thi.test.ts`): không tệp `.ts` nào trong `services/*/src` khớp
+`customerName:\s*\w+\??\.name\b`. Phá: trả `customerName` của `workflow.service` về `cus.name` → ca quét + bốn ca thư
+(NTF-02, NTF-04 ×2, NTF-18) đỏ. Ca F1 (`reporting.test.ts`): sửa ĐKKD hoặc tên cơ sở y tế → `customer_name` của
+read-model đổi theo qua `dkkd.changed`/`customer.changed`.
+
+**Ca cũ đổi theo** (khẳng định Tên HKD trần ở chỗ giờ là tên hiển thị): ba ca chuông/thư ở
+`binh-luan-thong-bao.test.ts` và `giao-hang-thong-bao.test.ts`, bốn ca ở `notification.test.ts`.
+
+B12/B13/C8 (sửa hoặc đổi ĐKKD khi khách đang có hồ sơ) phủ bởi các ca `0101`/`0224` của `contract.test.ts`, đã chuyển
+sang sửa qua ĐKKD ở P372: sửa SAU khi gửi → ảnh chụp và bản mềm không đổi; hồ sơ bị trả về → đọc sống.
+
+**4357/4357 xanh.**

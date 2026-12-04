@@ -19,8 +19,17 @@ import { Db } from '../infra/db.js';
 import { PolicyClient } from '../infra/policy.client.js';
 import { DocumentClient } from '../infra/document.client.js';
 import { DkkdService } from '../dkkd/dkkd.service.js';
+import { tenHienThi } from '../dkkd/ten-hien-thi.js';
 
-type DongKhach = { id: string; code: string; name: string; status: string; dkkd_id: string };
+type DongKhach = {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  dkkd_id: string;
+  nguoi_phu_trach_ma_hang: string | null;
+  co_so_y_te: string | null;
+};
 
 @Injectable()
 export class XoaVinhVienKhachService {
@@ -34,7 +43,7 @@ export class XoaVinhVienKhachService {
   private async dong(id: string): Promise<DongKhach> {
     const r = await this.db.one<DongKhach>(
       // `0322` — tên HKD ở ĐKKD.
-      `SELECT c.id, c.code, d.ten AS name, c.status::text AS status, c.dkkd_id
+      `SELECT c.id, c.code, d.ten AS name, c.status::text AS status, c.dkkd_id, c.nguoi_phu_trach_ma_hang, c.co_so_y_te
          FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE c.id = $1`,
       [id],
     );
@@ -52,7 +61,8 @@ export class XoaVinhVienKhachService {
     return {
       id: k.id,
       code: k.code,
-      name: k.name,
+      // `0324` — hộp *Xoá vĩnh viễn* nói TÊN HIỂN THỊ.
+      name: tenHienThi({ ten: k.name, nguoiPhuTrach: k.nguoi_phu_trach_ma_hang, coSoYTe: k.co_so_y_te }),
       status: k.status,
       hoSo,
       soTepPhapLy: await this.dem('cus.customer_document', id),

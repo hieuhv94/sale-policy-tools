@@ -208,6 +208,11 @@ const makeProduct = async (): Promise<string> => {
 
 /** Tên có đủ dấu tiếng Việt — NTF-18 kiểm mã hoá MIME trên chính tên này. */
 const CUSTOMER_NAME = 'Nhà thuốc Minh Châu — Quận Đống Đa';
+/**
+ * `0324` — TÊN HIỂN THỊ của khách (luật 3.8): thư và chuông nói tên này, không còn chỉ tên HKD. Dựng từ CHÍNH ba ô
+ * khách ở dưới — đổi một ô là ca này đỏ ở chỗ nó phải đỏ.
+ */
+const TEN_HIEN_THI = `${CUSTOMER_NAME} (Người phụ trách - Cơ sở y tế)`;
 
 const makeCustomer = async (): Promise<{ id: string; code: string }> => {
   const c = await http(customer);
@@ -687,7 +692,7 @@ describe('NTF-02 nội dung một thư có đủ bảy trường bắt buộc', 
     const m = await fullMail(thu!.ID);
 
     expect(m.Text).toContain(cus.code);
-    expect(m.Text).toContain(CUSTOMER_NAME);
+    expect(m.Text).toContain(TEN_HIEN_THI);
     expect(m.Text).toContain('CSBH-');
     expect(m.Text).toContain('Chờ Trưởng bộ phận duyệt');
     // `0066`: nhãn bước KHÔNG còn số thứ tự. Khẳng định cả hai vế — có phần
@@ -898,7 +903,7 @@ describe('`0066` M-08 hết hiệu lực vì có phiên bản mới', () => {
 
     const m = await fullMail(thu.ID);
     expect(m.Text).toContain(d.code);
-    expect(m.Text).toContain(CUSTOMER_NAME);
+    expect(m.Text).toContain(TEN_HIEN_THI);
     expect(m.Text).toContain('Hết hiệu lực');
     // Lý do in ra chứ không để người nhận đoán vì sao chính sách biến mất.
     expect(m.Text).toContain('Khách hàng ngừng hợp tác');
@@ -1112,7 +1117,7 @@ describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`030
     await runToActive(d.id);
     const mails = await flush(8);
     const tieuDe = new Set(mails.map((m) => m.Subject));
-    expect([...tieuDe]).toEqual([`[CSBH] ${d.code} — ${CUSTOMER_NAME}`]);
+    expect([...tieuDe]).toEqual([`[CSBH] ${d.code} — ${TEN_HIEN_THI}`]);
   });
 
   it('việc của bước ở DÒNG ĐẦU thân thư: bậc VIỆC mang "Cần bạn xử lý:", bậc TIN thì không', async () => {
@@ -1156,7 +1161,7 @@ describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`030
     const ref = (r: string) => /^References:\s*(.+)$/im.exec(r)?.[1]?.trim();
     expect(ref(v1)).toBeDefined();
     expect(ref(r2)).not.toBe(ref(v1));
-    expect(m2!.Subject).toBe(`[CSBH] ${v2.body.code as string} — ${CUSTOMER_NAME}`);
+    expect(m2!.Subject).toBe(`[CSBH] ${v2.body.code as string} — ${TEN_HIEN_THI}`);
   });
 
   it('hai khách hàng khác nhau thì hai luồng khác nhau', async () => {
@@ -1179,7 +1184,7 @@ describe('NTF-18 dấu tiếng Việt trong tiêu đề và thân thư', () => {
     const mails = await flush(1);
 
     const m = await fullMail(mails[0]!.ID);
-    expect(m.Subject).toContain(CUSTOMER_NAME);
+    expect(m.Subject).toContain(TEN_HIEN_THI);
     expect(m.Text).toContain('Trưởng bộ phận');
 
     // Trên dây, tiêu đề PHẢI ở dạng mã hoá — gửi UTF-8 thô là thứ Outlook hiển

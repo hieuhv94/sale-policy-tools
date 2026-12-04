@@ -661,7 +661,7 @@ export class CustomersService {
       });
     }
 
-    const kq = await this.policies.ngung(id, me.id, { code: cur.code, name: cur.name });
+    const kq = await this.policies.ngung(id, me.id, { code: cur.code, tenHienThi: toDto(cur).tenHienThi });
     if (kq.blocked) {
       throw new ConflictException({
         code: 'CUSTOMER_HAS_PENDING_POLICY',

@@ -101,13 +101,13 @@ export class PolicyClient {
   ngung(
     customerId: string,
     actorId: string,
-    kh: { code: string; name: string },
+    kh: { code: string; tenHienThi: string },
   ): Promise<KetQuaNgung> {
     return this.goi('/internal/khach-hang/ngung-hop-tac', {
       customerId,
       actorId,
       customerCode: kh.code,
-      customerName: kh.name,
+      customerName: kh.tenHienThi,
     });
   }
 }

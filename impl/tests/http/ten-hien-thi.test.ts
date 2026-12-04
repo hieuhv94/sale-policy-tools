@@ -37,13 +37,39 @@ describe('`0322` tenHienThi', () => {
   });
 });
 
+const CA_CHUAN_MST: [string, string][] = [
+  ['0108 456.721', '0108456721'],
+  ['0108-456721-001', '0108456721001'],
+  ['  0108456721  ', '0108456721'],
+  [' . ', ''],
+];
+
 describe('`0322` chuanMst — chỉ giữ chữ số', () => {
-  it.each([
-    ['0108 456.721', '0108456721'],
-    ['0108-456721-001', '0108456721001'],
-    ['  0108456721  ', '0108456721'],
-    [' . ', ''],
-  ])('%j → %j', (vao, ra) => {
+  it.each(CA_CHUAN_MST)('%j → %j', (vao, ra) => {
     expect(chuanMst(vao)).toBe(ra);
+  });
+});
+
+describe('`0324` tên hiển thị đi tới MỌI chỗ hiển thị — ca quét mã nguồn', () => {
+  it('không service nào dựng `customerName` từ `<x>.name` (Tên HKD) — phải là `tenHienThi`', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const tep: string[] = [];
+    const di = (d: string) => {
+      for (const t of readdirSync(d)) {
+        const p = join(d, t);
+        if (statSync(p).isDirectory()) di(p);
+        else if (p.endsWith('.ts')) tep.push(p);
+      }
+    };
+    for (const s of readdirSync('services')) {
+      try {
+        di(join('services', s, 'src'));
+      } catch {
+        /* service không có src */
+      }
+    }
+    const sai = tep.filter((p) => /customerName:\s*\w+\??\.name\b/.test(readFileSync(p, 'utf8')));
+    expect(sai).toEqual([]);
   });
 });

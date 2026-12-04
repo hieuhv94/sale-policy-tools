@@ -349,7 +349,8 @@ describe('hết đường', () => {
     expect(h.soViecChuaDoc).toBeGreaterThanOrEqual(truoc + 1);
     const dong = h.items.find((x) => x.binhLuanId === bl.id)!;
     expect(dong).toMatchObject({ kind: 'CHINH', matQuyen: false });
-    expect(dong.moTa).toMatch(/^CSBH-.+ · Nha thuoc thong bao$/);
+    // `0324` — tên hiển thị (luật 3.8), không còn Tên HKD trần.
+    expect(dong.moTa).toMatch(/^CSBH-.+ · Nha thuoc thong bao \(Người phụ trách - Cơ sở y tế\)$/);
     expect(dong.trichDoan).toMatch(/^Nhờ @\S.* xem giá$/);
   });
 

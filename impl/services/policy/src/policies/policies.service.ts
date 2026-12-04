@@ -1007,7 +1007,7 @@ const tachDiaChi = (v: string | null | undefined): string[] =>
  */
 const evtCtx = (
   p: { id: string; code: string; customer_id: string; tdv_user_id: string | null },
-  cus?: { code: string; name: string },
+  cus?: { code: string; tenHienThi: string },
 ) => ({
   entity: 'policy',
   id: p.id,
@@ -1015,7 +1015,7 @@ const evtCtx = (
   policyCode: p.code,
   customerId: p.customer_id,
   customerCode: cus?.code ?? null,
-  customerName: cus?.name ?? null,
+  customerName: cus?.tenHienThi ?? null,
   tdvUserId: p.tdv_user_id,
 });
 

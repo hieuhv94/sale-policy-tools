@@ -98,6 +98,8 @@ export type CustomerSrc = {
   id: string;
   code: string;
   name: string;
+  /** `0324` — tên hiển thị (luật 3.8): cột `customer_name` của read-model. */
+  tenHienThi: string;
   customerType: number;
   tdvUserId: string;
   idNumber: string | null;

@@ -212,8 +212,9 @@ export class SyncService {
         src.sla_started_at,
         cus.id,
         cus.code,
-        cus.name,
-        norm(cus.name),
+        // `0324` — danh sách hồ sơ, kanban, Tổng quan, file Excel đọc cột này: tên HIỂN THỊ, không chỉ tên HKD.
+        cus.tenHienThi,
+        norm(cus.tenHienThi),
         cus.registeredAddress,
         norm(cus.registeredAddress),
         cus.idNumber,

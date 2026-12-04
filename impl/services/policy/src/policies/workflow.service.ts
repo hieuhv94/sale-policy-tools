@@ -571,7 +571,7 @@ export class WorkflowService {
       policyCode: before.code,
       customerId: before.customer_id,
       customerCode: cus.code,
-      customerName: cus.name,
+      customerName: cus.tenHienThi,
       tdvUserId: before.tdv_user_id,
       /*
        * `0190` — LOẠI THAY ĐỔI, trong MỌI sự kiện của luồng duyệt.
@@ -663,7 +663,7 @@ export class WorkflowService {
                 policyCode: banCu.code,
                 customerId: before.customer_id,
                 customerCode: cus.code,
-                customerName: cus.name,
+                customerName: cus.tenHienThi,
                 // Bốn id của BẢN CŨ — `notification` dịch vai trò sang người
                 // bằng đúng bốn khoá này. Đưa nhầm id của bản mới vào đây là gửi
                 // thư cho đúng những người vừa bị loại ra ở trên.

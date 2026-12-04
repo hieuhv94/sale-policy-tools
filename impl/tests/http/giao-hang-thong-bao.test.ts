@@ -267,7 +267,7 @@ describe('`0299` hết đường — sự kiện thật từ `customer`', () => 
     expect(await phat(gh)).toEqual(['sent']);
     const ch = await chuong(gh);
     expect(ch.map((x) => [x.user_id, x.kind])).toEqual([[id['tbp01'], 'CHINH']]);
-    expect(ch[0]!.tieu_de).toBe(`Duyệt thông tin giao hàng — ${tenKhach}`);
+    expect(ch[0]!.tieu_de).toBe(`Duyệt thông tin giao hàng — ${tenKhach} (Người phụ trách - Cơ sở)`);
     expect(ch[0]!.duong_dan).toBe(`/khach-hang/${kh}#giao-hang`);
     expect(ch[0]!.mo_ta).toContain('Ghi chú: "Chi nhánh mới"');
     const thu = await thuToi(email['tbp01']!, tenKhach);
@@ -288,8 +288,8 @@ describe('`0299` hết đường — sự kiện thật từ `customer`', () => 
     const tdv = moi.find((x) => x.user_id === id['tdv01'])!;
     expect(kt.kind).toBe('CHINH');
     expect(tdv.kind).toBe('THEO_DOI');
-    expect(kt.tieu_de).toBe(`Duyệt thông tin giao hàng — ${tenKhach}`);
-    expect(tdv.tieu_de).toBe(`Trưởng bộ phận đã duyệt thông tin giao hàng — ${tenKhach}`);
+    expect(kt.tieu_de).toBe(`Duyệt thông tin giao hàng — ${tenKhach} (Người phụ trách - Cơ sở)`);
+    expect(tdv.tieu_de).toBe(`Trưởng bộ phận đã duyệt thông tin giao hàng — ${tenKhach} (Người phụ trách - Cơ sở)`);
     expect((await thuToi(email['kt01']!, tenKhach))?.text).toContain('đã duyệt. Yêu cầu dưới đây chờ bạn duyệt');
     expect((await thuToi(email['tdv01']!, tenKhach))?.text).toContain('chỉ để bạn biết');
   });

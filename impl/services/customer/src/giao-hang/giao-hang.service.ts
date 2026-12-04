@@ -17,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { kemNguCanh, paged, PG, pgCode, type AuthUser, type Page } from '@csbh/http-kit';
 import { Db } from '../infra/db.js';
+import { tenHienThi } from '../dkkd/ten-hien-thi.js';
 import { IdentityClient } from '../infra/identity.client.js';
 import { CustomersService } from '../customers/customers.service.js';
 import {
@@ -61,7 +62,7 @@ type DongYc = {
   gui_luc: Date;
   tbp_luc: Date | null;
 };
-type Khach = { id: string; code: string; name: string; tdv_user_id: string; status: string };
+type Khach = { id: string; code: string; name: string; tdv_user_id: string; status: string; ten_hien_thi: string };
 
 type Q = { query: <T = unknown>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }> };
 
@@ -150,7 +151,8 @@ export class GiaoHangService {
   async viec(me: AuthUser, page: Page) {
     if (!['TDV', 'TBP', 'KE_TOAN'].includes(me.role)) return paged([], page);
     const rows = await this.db.q<Record<string, unknown> & { total_count: string }>(
-      `SELECT g.id, g.customer_id AS "customerId", c.code AS "customerCode", d.ten AS "customerName",
+      `SELECT g.id, g.customer_id AS "customerId", c.code AS "customerCode", d.ten AS "tenHkd",
+              c.nguoi_phu_trach_ma_hang AS "nguoiPhuTrach", c.co_so_y_te AS "coSoYTe",
               g.dia_chi AS "diaChi", g.ten_nguoi_nhan AS "tenNguoiNhan", g.sdt_nguoi_nhan AS "sdtNguoiNhan",
               g.trang_thai AS "trangThaiGh",
               y.id AS "yeuCauId", y.loai, y.trang_thai AS "trangThaiYc", y.gui_luc AS "guiLuc",
@@ -174,7 +176,16 @@ export class GiaoHangService {
         LIMIT $3 OFFSET $4`,
       [me.role, me.id, page.limit, page.offset],
     );
-    return paged(rows, page);
+    // `0324` — tên HIỂN THỊ ghép ở MỘT chỗ (`tenHienThi`), không ghép lại bằng SQL.
+    const hienThi = rows.map(({ tenHkd, nguoiPhuTrach, coSoYTe, ...r }) => ({
+      ...r,
+      customerName: tenHienThi({
+        ten: String(tenHkd),
+        nguoiPhuTrach: (nguoiPhuTrach as string | null) ?? null,
+        coSoYTe: (coSoYTe as string | null) ?? null,
+      }),
+    }));
+    return paged(hienThi, page);
   }
 
   // --- Ghi của TDV ----------------------------------------------------------
@@ -378,11 +389,14 @@ export class GiaoHangService {
 
   private async khach(id: string, c?: Q): Promise<Khach> {
     // `0322` — tên HKD ở ĐKKD.
-    const sql = `SELECT c.id, c.code, d.ten AS name, c.tdv_user_id, c.status::text AS status
+    const sql = `SELECT c.id, c.code, d.ten AS name, c.tdv_user_id, c.status::text AS status,
+                        c.nguoi_phu_trach_ma_hang, c.co_so_y_te
                    FROM cus.customer c JOIN cus.dang_ky_kinh_doanh d ON d.id = c.dkkd_id WHERE c.id = $1`;
-    const r = c ? (await c.query<Khach>(sql, [id])).rows[0] : await this.db.one<Khach>(sql, [id]);
+    type Dong = Omit<Khach, 'ten_hien_thi'> & { nguoi_phu_trach_ma_hang: string | null; co_so_y_te: string | null };
+    const r = c ? (await c.query<Dong>(sql, [id])).rows[0] : await this.db.one<Dong>(sql, [id]);
     if (!r) throw new NotFoundException({ code: 'CUSTOMER_NOT_FOUND' });
-    return r;
+    // `0324` — thư giao hàng nói TÊN HIỂN THỊ.
+    return { ...r, ten_hien_thi: tenHienThi({ ten: r.name, nguoiPhuTrach: r.nguoi_phu_trach_ma_hang, coSoYTe: r.co_so_y_te }) };
   }
 
   /** Chỉ TDV PHỤ TRÁCH thêm/sửa/xoá TTGH (luật `0227` của thông tin khách hàng). */
@@ -513,7 +527,7 @@ export class GiaoHangService {
           id: nd.giaoHangId,
           customerId: kh.id,
           customerCode: kh.code,
-          customerName: kh.name,
+          customerName: kh.ten_hien_thi,
           actorId: me.id,
           action: `GIAO_HANG_${su}`,
           suKien: su,

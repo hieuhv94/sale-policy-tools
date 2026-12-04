@@ -118,11 +118,14 @@ export class CustomerInternalController {
   @Post('cua-tdv/:userId')
   @HttpCode(200)
   async cuaTdv(@Param('userId') userId: string) {
-    const rows = await this.db.q<{ code: string; name: string }>(
-      `SELECT c.code, d.ten AS name FROM ${KHACH_TU} WHERE c.tdv_user_id = $1 ORDER BY c.code`,
+    // `0324` — màn hình bàn giao nói TÊN HIỂN THỊ.
+    const rows = await this.db.q<{ code: string; ten: string; nguoi: string | null; csyt: string | null }>(
+      `SELECT c.code, d.ten, c.nguoi_phu_trach_ma_hang AS nguoi, c.co_so_y_te AS csyt
+         FROM ${KHACH_TU} WHERE c.tdv_user_id = $1 ORDER BY c.code`,
       [userId],
     );
-    return { count: rows.length, customers: rows.slice(0, 20) };
+    const ds = rows.map((r) => ({ code: r.code, name: tenHienThi({ ten: r.ten, nguoiPhuTrach: r.nguoi, coSoYTe: r.csyt }) }));
+    return { count: ds.length, customers: ds.slice(0, 20) };
   }
 
   /**
@@ -171,13 +174,21 @@ export class CustomerInternalController {
     await this.policies.theoKhachHang(dsKhach.map((x) => x.id), to, actor ?? to);
 
     return this.db.tx(async (c) => {
-      const r = await c.query<{ id: string; code: string; name: string }>(
+      const kq = await c.query<{ id: string; code: string; ten: string; nguoi: string | null; csyt: string | null }>(
         `UPDATE cus.customer c SET tdv_user_id = $2, updated_at = now()
            FROM cus.dang_ky_kinh_doanh d
           WHERE c.tdv_user_id = $1 AND d.id = c.dkkd_id
-        RETURNING c.id, c.code, d.ten AS name`,
+        RETURNING c.id, c.code, d.ten, c.nguoi_phu_trach_ma_hang AS nguoi, c.co_so_y_te AS csyt`,
         [from, to],
       );
+      // `0324` — thư bàn giao nói TÊN HIỂN THỊ, ghép ở MỘT chỗ (`tenHienThi`).
+      const r = {
+        rows: kq.rows.map((x) => ({
+          id: x.id,
+          code: x.code,
+          name: tenHienThi({ ten: x.ten, nguoiPhuTrach: x.nguoi, coSoYTe: x.csyt }),
+        })),
+      };
       // Một dòng nhật ký cho MỖI khách hàng, không phải một dòng gộp: người đi
       // tra sau này tra theo khách hàng, không tra theo lượt bàn giao.
       for (const x of r.rows) {

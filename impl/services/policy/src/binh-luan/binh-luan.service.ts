@@ -484,16 +484,18 @@ export class BinhLuanService {
   }
 
   /**
-   * Tên khách cho dòng thông báo *"mã hồ sơ · tên khách"* (`0262`). Ảnh chụp lúc
-   * gửi duyệt nếu có (`0101`), không thì hỏi `customer`. Hỏng thì `null` — dòng
-   * thông báo thiếu tên khách vẫn đọc được, còn ném thì bình luận không gửi được.
+   * Tên khách cho dòng thông báo *"mã hồ sơ · tên khách"* (`0262`).
+   *
+   * `0324` — TÊN HIỂN THỊ hiện hành (luật 3.8), như mọi thư khác của luồng. Ảnh chụp tên HKD lúc gửi duyệt (`0101`)
+   * chỉ còn là đường lùi khi không hỏi được `customer` — trước `0324` nó là nguồn chính, tức tên ĐÃ IN thay vì tên
+   * đang hiển thị. Hỏng cả hai thì `null` — dòng thông báo thiếu tên khách vẫn đọc được, còn ném thì bình luận không
+   * gửi được.
    */
   private async tenKhach(p: HoSo): Promise<string | null> {
-    if (p.kh_ten_snap) return p.kh_ten_snap;
     try {
-      return (await this.clients.customer(p.customer_id)).name;
+      return (await this.clients.customer(p.customer_id)).tenHienThi;
     } catch {
-      return null;
+      return p.kh_ten_snap ?? null;
     }
   }
 

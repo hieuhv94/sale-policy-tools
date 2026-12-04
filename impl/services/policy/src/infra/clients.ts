@@ -12,6 +12,8 @@ export type CustomerInfo = {
   id: string;
   code: string;
   name: string;
+  /** `0324` — tên hiển thị (luật 3.8): dùng cho MỌI chỗ hiển thị, thư, chuông. `name` vẫn là Tên HKD (in, chụp). */
+  tenHienThi: string;
   customerType: number;
   /** `DANG_HOP_TAC` | `NGUNG_HOP_TAC` (`0034`). */
   status?: string;

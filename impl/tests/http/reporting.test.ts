@@ -1794,6 +1794,23 @@ describe('Read-model đồng bộ đúng khi sự kiện giao lại hoặc hồ 
     expect(mst).toEqual([mstMoi, mstMoi]);
   });
 
+  it('F1 `0324` read-model mang TÊN HIỂN THỊ; sửa ĐKKD hoặc tên cơ sở y tế thì đổi theo', async () => {
+    const d = await draft({ name: 'Hộ kinh doanh Tên Hiển Thị' });
+    const r0 = await rptRow(d.id);
+    expect(r0!['customer_name']).toBe('Hộ kinh doanh Tên Hiển Thị (Người phụ trách - Cơ sở y tế)');
+    const kh = r0!['customer_id'] as string;
+    expect((await suaKhachVaDkkd(customer, tok['tdv01']!, kh, { name: 'HKD Đổi Tên', coSoYTe: 'Cơ sở Mới' })).status).toBe(200);
+    await cusOutbox.pumpOnce();
+    const until = Date.now() + 10_000;
+    let ten = '';
+    while (Date.now() < until) {
+      ten = String((await rptRow(d.id))?.['customer_name'] ?? '');
+      if (ten === 'HKD Đổi Tên (Người phụ trách - Cơ sở Mới)') break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(ten).toBe('HKD Đổi Tên (Người phụ trách - Cơ sở Mới)');
+  });
+
   it('`0295` migration `0137` chép tỉnh cho dòng read-model CŨ, không cần đồng bộ lại', async () => {
     /*
      * Dòng đồng bộ trước `0137` không có tỉnh (cột mới mặc định rỗng). Migration chép thẳng từ

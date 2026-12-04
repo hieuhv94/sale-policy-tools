@@ -103,8 +103,10 @@ suông — hai lỗi của `0085` đều tìm ra theo đường này.
 `agents/KE-HOACH-DANG-KY-KINH-DOANH.md`, kế hoạch `agents/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI.md`, sổ tiến độ
 `.superpowers/sdd/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI/progress.md`. **P372 XONG** (máy chủ: lược đồ `0146`–`0148`,
 khách đọc/ghi qua ĐKKD, tra MST, sửa ĐKKD có khoá lạc quan) — **4338/4338**. **P373 XONG** (đổi ĐKKD, ĐKKD hết khách tự xoá cùng
-ảnh, ảnh giấy ĐKKD qua `document` chủ `DKKD`) — **4355/4355**. Biểu mẫu khách hàng của giao diện HỎNG với
-máy chủ mới cho tới chặng giao diện. Còn: tên hiển thị khắp nơi, giao diện, demo.
+ảnh, ảnh giấy ĐKKD qua `document` chủ `DKKD`) — **4355/4355**. **P374 XONG** (tên hiển thị ở mọi thư, chuông,
+read-model — ghép ở MỘT chỗ `tenHienThi` của `customer`, nơi khác đọc trường `tenHienThi`; ca quét cấm
+`customerName: x.name`) — **4357/4357**. Biểu mẫu khách hàng của giao diện HỎNG với máy chủ mới cho tới chặng giao
+diện. Còn: giao diện (P375), demo.
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không
