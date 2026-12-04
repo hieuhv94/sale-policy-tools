@@ -24137,3 +24137,24 @@ Chỉ giao diện và tài liệu: typecheck sạch, `tests/web` 1549/1549, `tes
 test` đầy đủ chạy ở P379, 4447/4447).
 
 **1549/1549 xanh.**
+
+## P381 — `0331`: câu *"Sửa ở đây là sửa cho cả N"* chỉ hiện với người có nút Sửa
+
+Người dùng (04/12), sau P380: *"ẩn câu 'Sửa ở đây' với người chỉ xem"*. Dòng *Dùng chung…* của khối ĐKKD trên trang
+khách hàng (câu của mockup đã duyệt) nói *"Sửa ở đây là sửa cho cả N"* với cả Trưởng bộ phận, Kế toán, Sale Admin, Ban
+lãnh đạo, Quản trị — những người không có nút Sửa.
+
+`dongDungChung(n, m, suaDuoc)`: vế sau chỉ khi `suaDuoc` — **cùng cờ máy chủ bày nút Sửa**, không suy lại từ vai trò
+(cờ ấy đã gánh luật *"TDV phụ trách ≥1 khách ĐANG HỢP TÁC gắn ĐKKD"*, nên TDV chỉ còn khách đã xoá cũng là người chỉ xem).
+Tham số **bắt buộc** để chỗ gọi mới phải tự trả lời. Vế đầu (số khách dùng chung) giữ cho mọi người — đó là thông tin,
+không phải lời dặn.
+
+Phá: hàm bỏ qua cờ (luôn có vế sau) → 2 đỏ (ca thuần mới + ca trang của Kế toán); chỗ gọi luôn truyền `false` → 1 đỏ (ca
+trang `0325` W8 của TDV sửa được — chiều dương có sẵn). Trên demo (bản web dựng lại): bld01 và admin01 thấy *"Dùng chung
+cho 2 khách hàng, 1 khách do trình dược viên khác phụ trách."*, tdv01 thấy thêm *"Sửa ở đây là sửa cho cả 2."*. Chụp lại
+ba ảnh hướng dẫn có câu ấy: `ban-lanh-dao/khach-hang-dkkd`, `quan-tri/khach-hang-dkkd`, `quan-tri/khach-hang-chi-tiet`.
+HDSD §5 nói rõ vế sau chỉ hiện với người có nút Sửa.
+
+Chỉ giao diện: typecheck sạch, `tests/web` 1550/1550 (demo bật; `make test` đầy đủ chạy ở P379, 4447/4447).
+
+**1550/1550 xanh.**

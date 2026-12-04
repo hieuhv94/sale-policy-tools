@@ -47,12 +47,16 @@ export const dongSuaCuoi = (suaBoiTen: string | null, suaLuc: string | Date): st
 
 /**
  * Dòng *Dùng chung…* (mockup duyệt). `N = 1` thì không có dòng — ĐKKD chỉ của khách này; `M = 0` thì bỏ vế giữa.
+ *
+ * `0331` — vế *"Sửa ở đây là sửa cho cả N."* CHỈ khi người xem sửa được (`suaDuoc`, cùng cờ máy chủ bày nút *Sửa*): với
+ * người chỉ xem (Trưởng bộ phận, Kế toán, Sale Admin, Ban lãnh đạo, Quản trị, TDV không còn khách đang hợp tác gắn ĐKKD)
+ * câu ấy nói về một nút họ không có. `suaDuoc` BẮT BUỘC để chỗ gọi mới phải tự trả lời câu này.
  */
-export const dongDungChung = (n: number, m: number): string | null =>
+export const dongDungChung = (n: number, m: number, suaDuoc: boolean): string | null =>
   n <= 1
     ? null
-    : `Dùng chung cho ${n} khách hàng${m > 0 ? `, ${m} khách do trình dược viên khác phụ trách` : ''}. ` +
-      `Sửa ở đây là sửa cho cả ${n}.`;
+    : `Dùng chung cho ${n} khách hàng${m > 0 ? `, ${m} khách do trình dược viên khác phụ trách` : ''}.` +
+      (suaDuoc ? ` Sửa ở đây là sửa cho cả ${n}.` : '');
 
 export function KhoiDkkdTrang({
   dkkd,
@@ -73,7 +77,7 @@ export function KhoiDkkdTrang({
   const [mo, datMo] = useState<'sua' | 'doi' | null>(null);
   /** `0327` — tăng sau mỗi lượt lưu của hộp Sửa/Đổi: khối ảnh đọc lại (id ĐKKD không đổi khi chỉ sửa). */
   const [lanAnh, datLanAnh] = useState(0);
-  const dungChung = dongDungChung(dkkd.soKhach, dkkd.soKhachTdvKhac);
+  const dungChung = dongDungChung(dkkd.soKhach, dkkd.soKhachTdvKhac, dkkd.suaDuoc);
   const doiDuoc = laTdvPhuTrach && dangHopTac;
 
   return (

@@ -631,11 +631,17 @@ describe('`0325` W8 — trang khách hàng', () => {
   });
 
   it('dòng *Dùng chung*: N = 1 thì không có; M = 0 thì bỏ vế giữa', () => {
-    expect(dongDungChung(1, 0)).toBeNull();
-    expect(dongDungChung(2, 0)).toBe('Dùng chung cho 2 khách hàng. Sửa ở đây là sửa cho cả 2.');
-    expect(dongDungChung(3, 2)).toBe(
+    expect(dongDungChung(1, 0, true)).toBeNull();
+    expect(dongDungChung(2, 0, true)).toBe('Dùng chung cho 2 khách hàng. Sửa ở đây là sửa cho cả 2.');
+    expect(dongDungChung(3, 2, true)).toBe(
       'Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Sửa ở đây là sửa cho cả 3.',
     );
+  });
+
+  it('`0331` người CHỈ XEM (`suaDuoc: false`): dòng *Dùng chung* còn, vế *"Sửa ở đây…"* không', () => {
+    expect(dongDungChung(1, 0, false)).toBeNull();
+    expect(dongDungChung(2, 0, false)).toBe('Dùng chung cho 2 khách hàng.');
+    expect(dongDungChung(3, 2, false)).toBe('Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách.');
   });
 });
 
@@ -693,6 +699,11 @@ describe('`0325` F6 — nút Sửa/Đổi theo cờ của MÁY CHỦ; `0326` ả
     await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
     expect(nutSua()).toBeNull();
     expect(nutDoi()).toBeNull();
+    // `0331` — không có nút Sửa thì cũng không có câu *"Sửa ở đây là sửa cho cả N"*; số khách dùng chung vẫn nói.
+    expect(document.querySelector('.dkkd-dung-chung')!.textContent).toBe(
+      'Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách.',
+    );
+    expect(document.querySelector('.khoi-dkkd')!.textContent).not.toContain('Sửa ở đây');
   });
 
   it('`0326` có ảnh: trang bày ảnh nhưng KHÔNG có dấu gỡ, kể cả với người sửa được', async () => {

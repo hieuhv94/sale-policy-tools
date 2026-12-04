@@ -716,7 +716,8 @@ hộp *Sửa đăng ký kinh doanh* — và cuối khối hai dòng:
 
 - *"Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Sửa ở đây là sửa cho cả 3."* — chỉ hiện khi
   có từ hai khách hàng **đang hợp tác** dùng chung. Phần mềm chỉ nói **số lượng**, không bày tên hay mã khách của
-  Trình dược viên khác.
+  Trình dược viên khác. Vế *"Sửa ở đây là sửa cho cả 3"* `sửa 04/12` chỉ hiện với người **có nút Sửa**; người chỉ xem
+  (Trưởng bộ phận, Kế toán, Sale Admin, Ban lãnh đạo, Quản trị) chỉ thấy vế đầu.
 - *"Sửa lần cuối: Trần Thị Bích · 02/12/2026 14:20"*. Sửa đăng ký kinh doanh **không gửi thư hay thông báo** cho ai.
 
 | Nút | Ai thấy |
