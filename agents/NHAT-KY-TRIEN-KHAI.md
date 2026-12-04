@@ -24158,3 +24158,27 @@ HDSD §5 nói rõ vế sau chỉ hiện với người có nút Sửa.
 Chỉ giao diện: typecheck sạch, `tests/web` 1550/1550 (demo bật; `make test` đầy đủ chạy ở P379, 4447/4447).
 
 **1550/1550 xanh.**
+
+## P382 — Phiên bản `1.8.0`
+
+`VERSION` → `1.8.0` (gói `P372`–`P381`: đăng ký kinh doanh, soát toàn nhánh, hướng dẫn). **Sáu migration** `0146`–`0151`
+từ `1.7.2` — nhảy số phụ vì đổi mô hình dữ liệu khách hàng. Bộ cài không đổi (`git diff 70aefd8 -- impl/deploy` rỗng,
+`scripts/csbh` không đổi); `kiem-nghiem.ts` có đổi (lập khách qua khối `dkkd`, tra MST bằng `tra-mst`) nhưng nó chạy TỪ
+ẢNH ở bước kiểm nghiệm của `cap-nhat`, không phải tệp chép lên máy. `CLAUDE.md` mục 6 đổi nhánh làm việc `v1.0` → `main`
+(theo yêu cầu; `v1.0` dừng ở P311).
+
+**Hướng dẫn khôi phục SAI tìm ra lúc soạn ghi chú nâng cấp**: mục *Nâng cấp lên bản ĐĂNG KÝ KINH DOANH* (P375) ghi *"lỡ
+chạy rồi: không mất gì, sửa xong chạy lại `cap-nhat`"*. Đọc `scripts/csbh`: `migrate.sh` chạy MỖI TỆP một transaction,
+nên khi `0147` dừng thì `0146` (tệp riêng vì `ADD VALUE`) đã áp — `lui-lai` so migration cuối với mốc trước cập nhật và
+TỪ CHỐI, còn `cap-nhat` chạy lại thấy ảnh `-latest` trên máy đã là bản mới nên báo *"đang là bản mới nhất"* và không làm
+gì (cùng cái bẫy ghi chú `1.7.0` đã viết cho `0141` — ở đó `lui-lai` cứu được vì `0141` là migration ĐẦU). Đường đúng là
+đường `cap-nhat` tự in ra khi migration hỏng: `phuc-hoi` bản sao lưu vừa tạo → `lui-lai` → sửa → `cap-nhat`; dữ liệu ghi
+sau bản sao lưu mất, nên làm ngay. Mục ấy cũng chỉ kể ba migration — giờ đủ sáu. Câu kiểm trước (`\D` → rỗng) RỘNG hơn
+phép chuẩn hoá của `0147` (chỉ bỏ dấu cách/chấm/gạch), nên 0 dòng là chắc chắn không dừng; ghi chú nhấn vào bước ấy.
+
+**Chưa làm**: dựng/đẩy ảnh (`make anh`, `make day-anh`), `cap-nhat` trên VPS. `kiem-nghiem.ts` CHƯA từng chạy với mã ĐKKD
+(nó chỉ chạy trên chồng kiểm của `cap-nhat`) — chạy `./csbh kiem-nghiem` với ảnh mới trước khi đẩy, kẻo `cap-nhat` thật
+đỏ ở bước 5/7 (an toàn — nó trả ảnh cũ — nhưng mất một lượt). Kiểm: `tai-lieu` · `dong-goi` · `cai-dat` · `phien-ban`
+77/77; mã không đổi từ P381 (`tests/web` 1550/1550, `make test` đầy đủ 4447/4447 ở P379).
+
+**77/77 xanh.**

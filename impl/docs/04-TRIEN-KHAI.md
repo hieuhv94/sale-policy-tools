@@ -384,9 +384,11 @@ rồi vô hiệu hoá bản cũ; tên cũ không dùng lại được.
 
 ### Nâng cấp lên bản ĐĂNG KÝ KINH DOANH `mới 04/12`
 
-Ba migration: `0146` (thêm loại chủ tệp `DKKD`), `0147` (bảng đăng ký kinh doanh + ảnh; **mỗi khách hàng hiện có thành
+Sáu migration: `0146` (thêm loại chủ tệp `DKKD`), `0147` (bảng đăng ký kinh doanh + ảnh; **mỗi khách hàng hiện có thành
 MỘT đăng ký kinh doanh riêng**, không gộp gì; giấy *Giấy đăng ký kinh doanh* trong hồ sơ pháp lý chuyển thành ảnh của
-đăng ký kinh doanh, cùng tệp trên kho), `0148` (gỡ sáu cột pháp nhân khỏi bảng khách hàng). Đi bằng `./csbh cap-nhat`.
+đăng ký kinh doanh, cùng tệp trên kho), `0148` (gỡ sáu cột pháp nhân khỏi bảng khách hàng), `0149` (dòng báo cáo đã có
+mang tên hiển thị), `0150` (thêm loại chủ tệp `TAM` — ảnh vừa tải lên chưa lưu), `0151` (chỉ mục tìm khách mang lại
+Tỉnh/Thành phố). Đi bằng `./csbh cap-nhat`.
 
 **`0147` DỪNG nếu hai khách hàng trùng mã số thuế SAU KHI bỏ dấu cách, dấu chấm, gạch nối** (ví dụ `0108 456 721` và
 `0108456721`) — mã số thuế duy nhất ở cấp đăng ký kinh doanh, và hệ thống không gộp hộ hai khách. Câu lỗi in từng nhóm
@@ -401,7 +403,7 @@ sudo csbh psql -c "SELECT regexp_replace(id_number, '\D', '', 'g') AS mst, strin
 | --- | --- |
 | Rỗng | Nâng cấp được |
 | Có dòng | Sửa mã số thuế của một khách trong mỗi nhóm (gõ nhầm), rồi chạy lại `sudo csbh cap-nhat` |
-| Lỡ chạy rồi | Không mất gì — migration chạy trong một transaction. Sửa xong chạy lại `sudo csbh cap-nhat` |
+| Lỡ chạy rồi, `cap-nhat` báo *Migration hỏng* | Dữ liệu khách hàng chưa đổi (`0147` chạy trong một transaction), hệ vẫn chạy bản cũ — nhưng `0146` (tệp riêng) đã áp, nên **`lui-lai` từ chối** và chạy lại `cap-nhat` chỉ báo *"đang là bản mới nhất"* (ảnh mới đã trên máy). Làm đúng như `cap-nhat` in ra, càng sớm càng tốt (dữ liệu ghi sau bản sao lưu sẽ mất): `sudo csbh phuc-hoi <bản sao lưu cap-nhat vừa tạo>` → `sudo csbh lui-lai` → sửa mã số thuế trên màn hình → `sudo csbh cap-nhat` |
 
 | Điều xảy ra | Ai làm gì sau đó |
 | --- | --- |
@@ -654,6 +656,26 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > sang mô hình `-latest`: chép `deploy/compose.prod.yml` và tệp `csbh` mới sang máy,
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
+
+> **Từ `1.7.2` lên `1.8.0`** `mới 04/12`. Bản này gói `P372`–`P381`: **đăng ký kinh doanh** tách khỏi khách hàng —
+> nhiều điểm bán dùng chung một đăng ký kinh doanh, mã số thuế duy nhất ở đăng ký kinh doanh, tên hiển thị *Tên HKD/Công
+> ty (Người phụ trách - Tên cơ sở y tế)* ở mọi màn hình, thư và file Excel; ảnh giấy đăng ký kinh doanh thêm/gỡ trong hộp
+> Sửa (tải lên ngay, bấm Lưu mới gắn); tìm khách theo Tỉnh/Thành phố trở lại; hướng dẫn ĐKKD cho cả sáu vai trò. **Sáu
+> migration** (`0146`–`0151`), không tệp nào của bộ cài đổi: **`sudo csbh cap-nhat`**.
+>
+> - **`0147` DỪNG nếu hai khách trùng mã số thuế sau khi bỏ dấu cách, dấu chấm, gạch nối.** Chạy câu kiểm ở mục *Nâng cấp
+>   lên bản ĐĂNG KÝ KINH DOANH* (§5) TRƯỚC — phải ra 0 dòng. Câu ấy bỏ mọi ký tự không phải chữ số, rộng hơn phép chuẩn
+>   hoá của `0147`, nên 0 dòng là chắc chắn không dừng.
+> - **Lỡ dừng**: khác các bản trước, `lui-lai` KHÔNG dùng được ngay (`0146` đã áp) — làm theo dòng *Lỡ chạy rồi* của mục
+>   ấy: `phuc-hoi` bản sao lưu vừa tạo → `lui-lai` → sửa → `cap-nhat`.
+> - Qua được `0147` thì không lùi được nữa (đã có migration mới): muốn quay lại là phục hồi bản sao lưu.
+> - Báo trước người dùng: tên khách trên màn hình và tiêu đề thư đổi thành tên hiển thị; hộp *Lập khách hàng* hỏi mã số
+>   thuế trước. Tờ CSBH và hợp đồng không đổi.
+> - Kiểm sau khi xong: `csbh phien-ban` ra `1.8.0`; số đăng ký kinh doanh bằng số khách hàng
+>   (`sudo csbh psql -c "SELECT (SELECT count(*) FROM cus.customer), (SELECT count(*) FROM cus.dang_ky_kinh_doanh);"`);
+>   mở một khách hàng thấy khối *Đăng ký kinh doanh*.
+> - Diễn tập trên bản sao `1.7.2` (P375, tới `0149`): migrate 12 giây, 41 khách → 41 đăng ký kinh doanh, bảng kê mọi
+>   bảng ngoài phạm vi khớp. `0150` (`ADD VALUE`) và `0151` (dựng lại một chỉ mục) có ở hai ca nâng cấp của bộ kiểm.
 
 > **Từ `1.7.1` lên `1.7.2`** `mới 26/11`. Mã khách hàng và mã hồ sơ gộp khoảng trắng thừa lúc lưu (hai dấu cách liền
 > nhau, NBSP chép từ Excel) — trước đó mã như vậy không gõ lại khớp được ở hộp *Xoá vĩnh viễn*. **Một migration**

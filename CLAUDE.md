@@ -92,7 +92,7 @@ Người dùng đưa một phản hồi, thường bằng lời khách hàng. M�
    nên bỏ sót là đỏ; mã nội bộ không dành cho người dùng thì khai `dang: 'im'`.
 5. Thêm một mục `## P<số> — …` vào `agents/NHAT-KY-TRIEN-KHAI.md`, kết bằng dòng `**N/N xanh.**`.
    Ghi thứ mà sáu tháng sau đọc mã nguồn sẽ không tự suy ra được, không phải danh sách công việc.
-6. Commit sau khi test xanh, thông điệp `P<số>: <mô tả không dấu>`. Nhánh `v1.0`, **không push**.
+6. Commit sau khi test xanh, thông điệp `P<số>: <mô tả không dấu>`. Nhánh `main`, **không push**.
 
 Nghi ngờ một lỗi thì **dựng lại trên chồng demo thật** và dán con số đo được vào nhật ký, đừng mô tả
 suông — hai lỗi của `0085` đều tìm ra theo đường này.
@@ -122,7 +122,9 @@ chữ cái → 400; tên hiển thị ở ô chọn *Lập hồ sơ* và hộp x
 tạm và nói ra. **4447/4447 xanh.** **P380** (`0330`, chỉ hướng dẫn): trang *Hướng dẫn* có ĐKKD cho CẢ SÁU vai trò — mục chung *Khách hàng và
 đăng ký kinh doanh*, bước `buocDkkdChiXem` (năm vai trò chỉ xem, mỗi vai trò một ảnh), TDV thêm bước ảnh giấy (thẻ *Chưa
 lưu*); 18 ảnh chụp lại/mới; còn 81 ảnh cũ chỉ lệch tên khách. **1549/1549 xanh.** **P381** (`0331`): câu *"Sửa ở đây là sửa cho cả N"* của
-khối ĐKKD chỉ hiện khi `suaDuoc` (cùng cờ bày nút Sửa). **1550/1550 xanh.**
+khối ĐKKD chỉ hiện khi `suaDuoc` (cùng cờ bày nút Sửa). **1550/1550 xanh.** **P382**: **`VERSION` → `1.8.0`** (sáu migration
+`0146`–`0151` từ `1.7.2`; `04-TRIEN-KHAI` §8 — `0147` dừng thì `lui-lai` KHÔNG cứu được vì `0146` đã áp: `phuc-hoi` →
+`lui-lai` → sửa → `cap-nhat`). **Chưa dựng/đẩy ảnh; `kiem-nghiem.ts` chưa chạy với mã ĐKKD.**
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không
