@@ -99,8 +99,8 @@ suông — hai lỗi của `0085` đều tìm ra theo đường này.
 
 ## Trạng thái hiện tại (04/12/2026)
 
-**XONG — ĐĂNG KÝ KINH DOANH (ĐKKD)** trên nhánh `dkkd` (P372–P375, `0322`–`0325`, migration `0146`–`0149`), chưa
-gộp vào `v1.0`: thiết kế `agents/KE-HOACH-DANG-KY-KINH-DOANH.md`, kế hoạch `agents/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI.md`,
+**XONG — ĐĂNG KÝ KINH DOANH (ĐKKD)** (P372–P375, `0322`–`0325`, migration `0146`–`0149`; nhánh `dkkd` **đã gộp vào
+`main` 04/12**, fast-forward, cùng P376–P381 — `main` là nhánh làm việc, `v1.0` dừng ở P311): thiết kế `agents/KE-HOACH-DANG-KY-KINH-DOANH.md`, kế hoạch `agents/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI.md`,
 sổ tiến độ `.superpowers/sdd/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI/progress.md` (mọi quyết định tự chốt ghi ở đó). Khách
 hàng = ĐIỂM BÁN; sáu trường pháp nhân ở `cus.dang_ky_kinh_doanh` (MST duy nhất ở đây), khách đọc qua `KHACH_COT` giữ
 TÊN CỘT CŨ nên internal API không đổi hình dạng. Sửa ĐKKD: TDV phụ trách ≥1 khách đang hợp tác gắn nó (DẪN XUẤT, cờ
