@@ -2274,6 +2274,10 @@ describe('`0224` sửa thông tin khách hàng tại trang hồ sơ', () => {
     debtNote: null,
     tdvUserId: 'tdv-1',
     status: 'DANG_HOP_TAC',
+    // `0322` — tên hiển thị + ĐKKD.
+    tenHienThi: 'Cong ty TNHH Duoc pham ABC (Nguyễn Văn Phúc - Phòng khám Minh Châu)',
+    dkkdId: 'dk-1',
+    maSoThue: '0101234567',
   };
 
   const nut = () => screen.queryByRole('button', { name: 'Sửa thông tin khách hàng' });
@@ -2348,13 +2352,13 @@ describe('`0224` sửa thông tin khách hàng tại trang hồ sơ', () => {
     fireEvent.click(nut()!);
 
     const hop = await screen.findByRole('dialog');
-    expect(within(hop).getByRole('heading').textContent).toBe(`Sửa ${KHACH.code}`);
+    expect(within(hop).getByRole('heading', { level: 2 }).textContent).toBe(`Sửa ${KHACH.code}`);
     // Dựng từ `/customers/:id` chứ không từ `hoSo.khachHang`: khối ấy không
     // mang mã số thuế, nên dựng từ nó là lượt Lưu xoá trắng mã số thuế.
     expect(f.mock.calls.some((c) => String(c[0]).endsWith('/customers/kh-1'))).toBe(true);
-    expect((within(hop).getByDisplayValue(KHACH.idNumber) as HTMLInputElement).value).toBe(
-      KHACH.idNumber,
-    );
+    // `0325` — MST là của ĐKKD: hộp sửa khách bày nó (chỉ đọc) ở khối Đăng ký kinh doanh; ô điểm bán mang sẵn số cũ.
+    expect(within(hop).getByText(`MST ${KHACH.maSoThue}`)).toBeDefined();
+    expect((within(hop).getByDisplayValue(KHACH.coSoYTe) as HTMLInputElement).value).toBe(KHACH.coSoYTe);
   });
 
   it('Lưu → PATCH đúng khách hàng, đóng hộp và TẢI LẠI hồ sơ', async () => {
@@ -2372,7 +2376,7 @@ describe('`0224` sửa thông tin khách hàng tại trang hồ sơ', () => {
       ).length;
     const truoc = lanDocHoSo();
 
-    fireEvent.change(within(hop).getByDisplayValue(KHACH.name), {
+    fireEvent.change(within(hop).getByDisplayValue(KHACH.coSoYTe), {
       target: { value: 'Nhà thuốc Tên Mới' },
     });
     fireEvent.click(within(hop).getByRole('button', { name: 'Lưu' }));
@@ -2384,7 +2388,7 @@ describe('`0224` sửa thông tin khách hàng tại trang hồ sơ', () => {
         (c[1] as RequestInit | undefined)?.method === 'PATCH',
     );
     expect(goi, 'không thấy lượt PATCH /customers/kh-1').toBeDefined();
-    expect(JSON.parse(String((goi![1] as RequestInit).body)).name).toBe('Nhà thuốc Tên Mới');
+    expect(JSON.parse(String((goi![1] as RequestInit).body)).coSoYTe).toBe('Nhà thuốc Tên Mới');
     await waitFor(() =>
       expect(lanDocHoSo(), 'lưu xong phải đọc lại hồ sơ để khối hiện số mới').toBeGreaterThan(truoc),
     );

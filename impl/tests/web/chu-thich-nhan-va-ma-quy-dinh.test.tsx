@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { Truong } from '@csbh/web/chung';
 import { BieuMauKhachHang } from '@csbh/web/sua-khach-hang';
+import userEvent from '@testing-library/user-event';
 import { PhienProvider } from '@csbh/web/auth';
 import { TheChietKhau } from '@csbh/web/chiet-khau-ui';
 
@@ -73,29 +74,35 @@ describe('`0292` Truong: phần chú thích trong ngoặc của nhãn', () => {
 });
 
 describe('`0292` hộp khách hàng: ĐÚNG hai nhãn có chú thích đỏ', () => {
-  const dungHop = () => {
+  /*
+   * `0325` — *Số nhà, Phường xã* dời vào khối ĐĂNG KÝ KINH DOANH và chỉ hiện ở nhánh TẠO MỚI (tra MST trả 404), nên
+   * hộp phải đi tới nhánh ấy trước. Khối ĐKKD đứng ĐẦU hộp, nên thứ tự hai nhãn đảo so với `0292`.
+   */
+  const dungHop = async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }))));
-    return render(
+    render(
       <PhienProvider>
-        <BieuMauKhachHang dong={() => undefined} xong={() => undefined} />
+        <BieuMauKhachHang dong={() => undefined} xong={() => undefined} goiTra={async () => null} />
       </PhienProvider>,
     );
+    await userEvent.setup().type(screen.getByLabelText(/^Mã số thuế/), '0109772345');
+    await screen.findByLabelText(/^Số nhà, Phường xã/, {}, { timeout: 2000 });
   };
 
-  it('Tỉnh/Thành phố và Số nhà, Phường xã, đúng chữ đã duyệt', () => {
-    dungHop();
+  it('Tỉnh/Thành phố và Số nhà, Phường xã, đúng chữ đã duyệt', async () => {
+    await dungHop();
     const chu = [...document.querySelectorAll('label .chu-thich-nhan')].map((e) => e.textContent?.trim());
-    expect(chu).toEqual(['(theo phân cách hành chính cũ)', '(theo đăng ký kinh doanh)']);
+    expect(chu).toEqual(['(theo đăng ký kinh doanh)', '(theo phân cách hành chính cũ)']);
   });
 
-  it('chữ của nhãn không đổi so với trước: tên ô ghép chú thích vẫn đúng câu cũ', () => {
-    dungHop();
+  it('chữ của nhãn không đổi so với trước: tên ô ghép chú thích vẫn đúng câu cũ', async () => {
+    await dungHop();
     expect(screen.getByLabelText(/Tỉnh\/Thành phố \(theo phân cách hành chính cũ\)/)).toBeDefined();
     expect(screen.getByLabelText(/Số nhà, Phường xã \(theo đăng ký kinh doanh\)/)).toBeDefined();
   });
 
-  it('không nhãn nào khác trong hộp bị tô đỏ nhầm', () => {
-    dungHop();
+  it('không nhãn nào khác trong hộp bị tô đỏ nhầm', async () => {
+    await dungHop();
     const khac = [...document.querySelectorAll('label')].filter((l) => !/Tỉnh\/Thành phố|Số nhà/.test(l.textContent ?? ''));
     expect(khac.length).toBeGreaterThan(3);
     for (const l of khac) expect(l.querySelector('.chu-thich-nhan'), l.textContent ?? '').toBeNull();

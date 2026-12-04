@@ -5299,3 +5299,45 @@ svg.bd-nho { width: 62px; margin: 0; }
 @media (pointer: coarse) {
   .xem-tat-ca label { min-height: var(--vung-cham); }
 }
+
+/* --- Đăng ký kinh doanh trong hộp lập/sửa khách hàng (`0325`, mockup duyệt 03/12) -----------------------------
+   Hai nhóm có tiêu đề — *Đăng ký kinh doanh* rồi *Điểm bán* — ngăn bằng một đường kẻ. `dkkd-mat-phu` là mặt phụ nền
+   xám nhạt cho thứ ĐÃ CÓ (gợi ý dùng lại, ĐKKD đã gắn); ô nhập để trên nền trắng của hộp. */
+.dkkd-nhom { display: flex; flex-direction: column; gap: var(--k3); margin: 0 0 var(--k4); }
+.dkkd-nhom + .dkkd-nhom,
+.dkkd-nhac + .dkkd-nhom { border-top: 1px solid var(--mau-vien); padding-top: var(--k4); }
+.dkkd-nhom .truong { margin-bottom: 0; }
+.dkkd-nhom-dau h3 { margin: 0; font-size: var(--chu-thuong); font-weight: 600; }
+.dkkd-nhom-dau p { margin: var(--k1) 0 0; font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.dkkd-o-mst { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: var(--k3); align-items: end; }
+.dkkd-loi-ich { margin: 0 0 var(--k2); font-size: var(--chu-nho); color: var(--mau-chu-phu); }
+.dkkd-hai-cot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k3) var(--k4); }
+.dkkd-mat-phu {
+  display: flex; flex-direction: column; gap: var(--k3);
+  padding: var(--k3) var(--k4);
+  background: var(--mau-nen-phu); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc);
+}
+.dkkd-mat-phu .nhom-nut { margin: 0; }
+.dkkd-mat-phu-dau { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k3); flex-wrap: wrap; }
+.dkkd-mat-phu-dau > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.dkkd-mat-phu-dau b { font-weight: 600; }
+.dkkd-mat-phu-dau .phu { display: block; color: var(--mau-chu-phu); font-size: var(--chu-nho); }
+.dkkd-xem-lai { margin: 0; display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: var(--k1) var(--k4); font-size: var(--chu-nho); }
+.dkkd-xem-lai dt { color: var(--mau-chu-phu); }
+.dkkd-xem-lai dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.dkkd-bao {
+  padding: var(--k3); border-radius: var(--bo-goc-nho); font-size: var(--chu-nho);
+  background: var(--mau-thuong-hieu-nhat); border-left: 4px solid var(--mau-thuong-hieu);
+}
+.dkkd-bao p { margin: 0; }
+/* Dòng nhắc khách đã xoá (luật 3.14) và câu khối vừa tự đổi trạng thái — màu CẢNH BÁO, không màu lỗi: không chặn gì. */
+.dkkd-nhac {
+  margin: 0; padding: var(--k2) var(--k3); border-radius: var(--bo-goc-nho); font-size: var(--chu-nho);
+  background: var(--mau-canh-bao-nen); border-left: 4px solid var(--mau-canh-bao); overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .dkkd-o-mst,
+  .dkkd-hai-cot,
+  .dkkd-xem-lai { grid-template-columns: minmax(0, 1fr); }
+  .dkkd-xem-lai dd { margin-bottom: var(--k1); }
+}

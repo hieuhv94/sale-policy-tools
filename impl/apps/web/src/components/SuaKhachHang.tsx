@@ -9,24 +9,21 @@
  *     khác"* — tiền đề ấy sai: hồ sơ nối với khách bằng `id`, và tờ giấy đã ký
  *     giữ ảnh chụp mã lúc gửi. Người khác thấy ô mã nhưng không gõ được, kèm
  *     một câu nói vì sao — chứ không để họ gõ rồi nhận 403.
- *   - **Trùng mã số thuế thì KHÔNG lập được** (`0175`, chốt 05/09) — đảo hẳn
- *     `CUST-07`. Hỏi máy chủ NGAY LÚC GÕ và báo ngay dưới ô, chứ không đợi lượt
- *     bấm Lưu: người ta gõ xong mã số thuế rồi mới điền nốt mười ô còn lại, và
- *     báo ở cuối là bắt họ làm lại cả biểu mẫu.
+ *   - **Mã số thuế đi TRƯỚC** (`0325`, luật 3.5): thông tin pháp nhân nằm ở
+ *     ĐĂNG KÝ KINH DOANH dùng chung được giữa nhiều điểm bán. Gõ đủ MST thì hỏi
+ *     máy chủ NGAY — đã có thì gợi ý dùng lại, chưa có thì khai để tạo mới. Hỏi
+ *     ở đầu chứ không đợi lượt bấm Lưu: biết ĐKKD đã có thì người ta khỏi gõ
+ *     lại năm ô pháp nhân. (Thay luật *"trùng MST thì không lập được"* của
+ *     `0175`/`0311`.)
  */
 import { useEffect, useMemo, useState } from 'react';
-import { dang, layJson, va, xoa } from '../lib/api.js';
+import { LoiApi, dang, layJson, va, xoa } from '../lib/api.js';
 import {
-  CHUC_DANH_DAI_DIEN,
-  CHUC_DANH_KHAC,
   DIEU_KHOAN_NO,
   LOAI_KHACH_HANG,
   NHAN_DIEU_KHOAN_NO,
   TINH_THANH,
-  gopChucDanh,
-  laSoDienThoai,
   nhanLoaiKhach,
-  tachChucDanh,
 } from '../lib/danh-muc.js';
 import { BaoLoi, ChuThichBatBuoc, DangTai, HopThoai, Nhan, Truong } from './Chung.js';
 import { Lien } from '../lib/router.js';
@@ -35,7 +32,20 @@ import { useBaoLoi } from '../lib/bao-loi.js';
 import { usePhien } from '../lib/auth.js';
 import { la404 } from '../lib/loi.js';
 import { batTinhNang } from '@csbh/domain-policy';
-import type { DkkdCuaKhach } from '../lib/dkkd.js';
+import {
+  chuanMst,
+  duO,
+  oRong,
+  oTuDkkd,
+  sauTra,
+  vaoTuO,
+  type Dkkd,
+  type DkkdCuaKhach,
+  type ODkkd,
+  type TraMst,
+  type TrangThaiGan,
+} from '../lib/dkkd.js';
+import { KhoiDkkd, goiTraMst } from './KhoiDkkd.js';
 
 export type KhachHangDayDu = {
   id: string;
@@ -48,6 +58,8 @@ export type KhachHangDayDu = {
   /** Tên HKD/Công ty — của ĐĂNG KÝ KINH DOANH (`0322`). Sáu trường pháp nhân dưới đây đều đọc qua ĐKKD. */
   name: string;
   dkkdId: string;
+  /** MST của ĐKKD — bản chuẩn (`0322`). Cùng giá trị `idNumber`; vắng ở máy chủ cũ. */
+  maSoThue?: string | null;
   /** Khối ĐKKD — chỉ có ở `GET /customers/:id`, không có ở danh sách. */
   dkkd?: DkkdCuaKhach;
   customerType: number;
@@ -79,17 +91,8 @@ export type KhachHangDayDu = {
 
 type Gia = {
   code: string;
-  name: string;
   customerType: string;
   province: string;
-  streetWard: string;
-  ownerName: string;
-  /** Mục đang chọn của ô chức danh: một mục của danh sách, `CHUC_DANH_KHAC`, hoặc rỗng (`0223`). */
-  ownerTitleChon: string;
-  /** Chữ tự gõ khi chọn *Khác*. */
-  ownerTitleKhac: string;
-  phone: string;
-  idNumber: string;
   debtTerm: string;
   debtNote: string;
   nguoiPhuTrachMaHang: string;
@@ -98,15 +101,8 @@ type Gia = {
 
 const rong: Gia = {
   code: '',
-  name: '',
   customerType: '1',
   province: '',
-  streetWard: '',
-  ownerName: '',
-  ownerTitleChon: '',
-  ownerTitleKhac: '',
-  phone: '',
-  idNumber: '',
   debtTerm: 'SAU_NHAN_HANG',
   debtNote: '',
   nguoiPhuTrachMaHang: '',
@@ -115,7 +111,6 @@ const rong: Gia = {
 
 const tuDto = (k: KhachHangDayDu): Gia => ({
   code: k.code,
-  name: k.name,
   customerType: String(k.customerType),
   /*
    * Khách hàng lập TRƯỚC `0175` có thể còn ô tỉnh/thành RỖNG: migration chỉ tách
@@ -127,14 +122,6 @@ const tuDto = (k: KhachHangDayDu): Gia => ({
    *  chéo đóng luôn khối chú thích, và `tsc` báo lỗi ở ba dòng phía dưới.)
    */
   province: k.province,
-  streetWard: k.streetWard,
-  ownerName: k.ownerName,
-  ...(() => {
-    const { chon, khac } = tachChucDanh(k.ownerTitle ?? '');
-    return { ownerTitleChon: chon, ownerTitleKhac: khac };
-  })(),
-  phone: k.phone ?? '',
-  idNumber: k.idNumber ?? '',
   debtTerm: k.debtTerm,
   debtNote: k.debtNote ?? '',
   nguoiPhuTrachMaHang: k.nguoiPhuTrachMaHang ?? '',
@@ -144,21 +131,43 @@ const tuDto = (k: KhachHangDayDu): Gia => ({
 /*
  * `NhomDiaChi` (`0154`) ĐÃ GỠ ở `0298`: địa chỉ đăng ký thành hai ô từ `0175`, và địa chỉ giao hàng
  * — nhóm cuối cùng dùng nó — rời hộp này sang mục *Thông tin giao hàng* có luồng duyệt.
+ *
+ * `0325` — sáu ô PHÁP NHÂN (tên HKD/Công ty, số nhà, người đại diện, chức danh, số điện thoại, mã số thuế) rời
+ * hộp này sang khối ĐĂNG KÝ KINH DOANH (`KhoiDkkd`). Lượt hỏi `kiem-tra-mst` (`0175`) gỡ theo: MST trùng giờ là
+ * lời GỢI Ý dùng lại ĐKKD đã có, không phải lỗi chặn.
  */
+
+/** Khối `dkkd` của thân `POST /customers` theo trạng thái khối — `null` khi chưa gắn được gì (nút Lưu xám). */
+const dkkdGui = (t: TrangThaiGan, o: ODkkd): Record<string, unknown> | null => {
+  if (t.loai === 'moi') return duO(o) ? { moi: vaoTuO(o) } : null;
+  if (t.loai === 'da-gan') {
+    if (!t.sua) return { id: t.dkkd.id };
+    return duO(o) ? { id: t.dkkd.id, sua: { ...vaoTuO(o), phienBan: t.dkkd.phienBan } } : null;
+  }
+  return null;
+};
 
 export function BieuMauKhachHang({
   khach,
   dong,
   xong,
+  goiTra = goiTraMst,
 }: {
   /** Có thì là SỬA, không có thì là LẬP MỚI. */
   khach?: KhachHangDayDu | undefined;
   dong: () => void;
   xong: (id: string) => void;
+  /** Tra MST — chỉ bộ kiểm thay. */
+  goiTra?: (mst: string, signal?: AbortSignal) => Promise<TraMst | null>;
 }) {
   const { bao } = useBaoLoi();
   const { nguoiDung } = usePhien();
   const [g, datG] = useState<Gia>(khach ? tuDto(khach) : rong);
+  /** `0325` — khối ĐKKD (chỉ lượt LẬP; lượt SỬA chỉ bày tóm tắt, xem `TomTatDkkd`). */
+  const [trang, datTrang] = useState<TrangThaiGan>({ loai: 'nhap' });
+  const [o, datO] = useState<ODkkd>(oRong());
+  /** Câu nói vì sao khối ĐKKD vừa tự đổi trạng thái sau một lượt Lưu bị từ chối. */
+  const [nhacDkkd, datNhacDkkd] = useState<string | null>(null);
   /**
    * Người đang mở biểu mẫu có sửa được MÃ không (`0226`) — lập mới thì luôn có;
    * sửa thì chỉ TDV phụ trách. Máy chủ chốt cùng luật (`assertChinhTdv`).
@@ -202,54 +211,10 @@ export function BieuMauKhachHang({
   const [dangGui, datDangGui] = useState(false);
 
   const sua = (p: Partial<Gia>) => datG((cu) => ({ ...cu, ...p }));
-
-  /**
-   * Khách hàng đang giữ mã số thuế vừa gõ, hoặc `null` (`0175`).
-   *
-   * HỎI MÁY CHỦ, không tra trong danh sách đang có trên màn hình: danh sách ấy
-   * đã lọc theo phạm vi của người đang xem, nên một khách của TDV khác sẽ không
-   * có trong đó — và câu trả lời *"chưa ai dùng"* sẽ sai đúng ở chỗ nó phải
-   * đúng nhất.
-   */
-  const [trungMst, datTrungMst] = useState<KhachGiuMst | null>(null);
-
-  useEffect(() => {
-    const mst = g.idNumber.trim();
-    // Ô rỗng thì không hỏi: đó là trạng thái đầu của mọi biểu mẫu lập mới, và
-    // một lượt gọi mạng cho một ô chưa ai gõ là một lượt gọi thừa ở mọi lần mở.
-    if (mst === '') {
-      datTrungMst(null);
-      return;
-    }
-    /*
-     * ĐỢI 400ms sau phím cuối. Không có nó thì mã số thuế mười chữ số là mười
-     * lượt gọi, chín trong đó hỏi về một chuỗi chưa gõ xong.
-     *
-     * `huy` chặn lượt trả về ĐẾN MUỘN ghi đè lượt mới: gõ thêm một chữ số rồi
-     * xoá đi thì hai lượt gọi chạy song song, và lượt cũ về sau sẽ dán câu trả
-     * lời của chuỗi cũ lên ô đang mang chuỗi mới.
-     */
-    let huy = false;
-    const h = setTimeout(() => {
-      void layJson<{ trung: boolean; khachHang?: KhachGiuMst }>(
-        `/customers/kiem-tra-mst?mst=${encodeURIComponent(mst)}` +
-          (khach ? `&tru=${khach.id}` : ''),
-      )
-        .then((r) => {
-          if (!huy) datTrungMst(r.trung && r.khachHang ? r.khachHang : null);
-        })
-        .catch(() => {
-          // Hỏng thì IM LẶNG và coi như chưa trùng: đây là một phép hỏi trước
-          // cho tiện, còn chốt chặn thật nằm ở máy chủ lúc ghi. Dựng một khối
-          // lỗi đỏ ở đây là báo hỏng mạng cho một việc người dùng không yêu cầu.
-          if (!huy) datTrungMst(null);
-        });
-    }, 400);
-    return () => {
-      huy = true;
-      clearTimeout(h);
-    };
-  }, [g.idNumber, khach?.id]);
+  const doiTrang = (t: TrangThaiGan) => {
+    datNhacDkkd(null);
+    datTrang(t);
+  };
 
   /** Đang sửa một khách đã có, VÀ ô loại khách hàng thật sự đổi giá trị. */
   const doiLoai = khach !== undefined && Number(g.customerType) !== khach.customerType;
@@ -261,8 +226,8 @@ export function BieuMauKhachHang({
    *
    * Khách hàng lập trước `0205` mang tỉnh/thành gõ tay, và chuỗi ấy có thể không
    * trùng tên nào trong 63. Không bày nó ra thì ô chọn hiện một dòng trống, và
-   * lượt Lưu tiếp theo — dù người dùng chỉ sửa số điện thoại — **âm thầm ghi đè
-   * địa chỉ pháp nhân** bằng cái tên đầu danh sách hoặc bằng rỗng. Cùng lối
+   * lượt Lưu tiếp theo — dù người dùng chỉ sửa công nợ — **âm thầm ghi đè**
+   * tỉnh của điểm bán bằng cái tên đầu danh sách hoặc bằng rỗng. Cùng lối
    * `nhanLoaiKhach` đã chọn cho một loại khách hàng lạ: dữ liệu cũ không bao giờ
    * nên hiện thành ô trống.
    *
@@ -277,41 +242,44 @@ export function BieuMauKhachHang({
     return cu !== '' && !ds.includes(cu) ? { ds, cu } : { ds, cu: null };
   }, [khach?.province]);
 
-  // Trường tuỳ chọn để trống thì BỎ HẲN khỏi thân request, không gửi chuỗi rỗng:
-  // `str(1, …)` của máy chủ từ chối chuỗi rỗng, nên gửi đi là 400 ở một trường
-  // mà người dùng cố ý bỏ trống.
-  const coGiaTri = (v: string) => (v.trim() === '' ? undefined : v.trim());
+  /**
+   * Tra lại MST NGAY (không đợi 400ms) sau một lượt Lưu bị từ chối vì ĐKKD — người khác vừa tạo ĐKKD cùng MST, hoặc
+   * ĐKKD vừa chọn đã mất. Tra hỏng thì báo lỗi gốc, khối giữ nguyên.
+   */
+  const traLai = async (mst: string, loiGoc: unknown, nhac: string): Promise<void> => {
+    try {
+      const kq = await goiTra(mst);
+      datTrang(sauTra(kq, mst));
+      datO(oRong(mst));
+      datNhacDkkd(nhac);
+    } catch {
+      bao(loiGoc);
+    }
+  };
 
   const gui = async (e: React.FormEvent) => {
     e.preventDefault();
     datLoi(null);
     datDangGui(true);
+    const than = {
+      province: g.province.trim(),
+      // `0297` — gửi ở MỌI lượt: hai ô bắt buộc, cả lượt lập lẫn lượt sửa.
+      nguoiPhuTrachMaHang: g.nguoiPhuTrachMaHang.trim(),
+      coSoYTe: g.coSoYTe.trim(),
+      /*
+       * `debtTerm` gửi ở MỌI lượt, `debtNote` chỉ khi chọn *Khác* (`0138`).
+       *
+       * Máy chủ từ chối `debtNote` kèm phương án 1 hay 2 (`DEBT_NOTE_NOT_ALLOWED`),
+       * và đó là chốt đúng — nhưng nếu giao diện cứ gửi kèm chuỗi cũ thì người
+       * dùng đổi từ *Khác* sang phương án 1 sẽ nhận một lỗi mà họ không hiểu
+       * mình vừa làm gì sai.
+       */
+      debtTerm: g.debtTerm,
+      ...(g.debtTerm === 'KHAC' ? { debtNote: g.debtNote.trim() } : {}),
+    };
     try {
-      const than = {
-        name: g.name.trim(),
-        province: g.province.trim(),
-        streetWard: g.streetWard.trim(),
-        ownerName: g.ownerName.trim(),
-        // `0297` — gửi ở MỌI lượt: hai ô bắt buộc, cả lượt lập lẫn lượt sửa.
-        nguoiPhuTrachMaHang: g.nguoiPhuTrachMaHang.trim(),
-        coSoYTe: g.coSoYTe.trim(),
-        ...opt('ownerTitle', coGiaTri(gopChucDanh(g.ownerTitleChon, g.ownerTitleKhac))),
-        ...opt('phone', coGiaTri(g.phone)),
-        // MÃ SỐ THUẾ gửi ở MỌI lượt từ `0175` — nó thôi là ô tuỳ chọn.
-        idNumber: g.idNumber.trim(),
-        /*
-         * `debtTerm` gửi ở MỌI lượt, `debtNote` chỉ khi chọn *Khác* (`0138`).
-         *
-         * Máy chủ từ chối `debtNote` kèm phương án 1 hay 2 (`DEBT_NOTE_NOT_ALLOWED`),
-         * và đó là chốt đúng — nhưng nếu giao diện cứ gửi kèm chuỗi cũ thì người
-         * dùng đổi từ *Khác* sang phương án 1 sẽ nhận một lỗi mà họ không hiểu
-         * mình vừa làm gì sai.
-         */
-        debtTerm: g.debtTerm,
-        ...(g.debtTerm === 'KHAC' ? { debtNote: g.debtNote.trim() } : {}),
-      };
       if (khach) {
-        // Chỉ gửi khi ĐÃ ĐỔI. Gửi kèm ở mọi lượt sửa thì một lần sửa địa chỉ
+        // Chỉ gửi khi ĐÃ ĐỔI. Gửi kèm ở mọi lượt sửa thì một lần sửa tỉnh
         // cũng ghi một dòng "đổi loại khách hàng" vào nhật ký kiểm toán, và
         // nhật ký đầy những thay đổi không có thật thì không ai đọc nữa.
         await va(`/customers/${khach.id}`, {
@@ -325,37 +293,50 @@ export function BieuMauKhachHang({
           code: g.code.trim(),
           customerType: Number(g.customerType),
           ...than,
+          dkkd: dkkdGui(trang, o),
         });
         xong(moi.id);
       }
     } catch (err) {
-      bao(err);
+      /*
+       * Hai lượt từ chối VỀ ĐKKD mà khối tự chữa được — không bật hộp lỗi, khối đổi trạng thái và nói vì sao:
+       *   - `DKKD_MST_DUPLICATE` khi đang TẠO MỚI: người khác vừa tạo ĐKKD cùng MST (sau lượt tra của mình) → khối
+       *     chuyển sang gợi ý *Dùng đăng ký kinh doanh này*;
+       *   - `DKKD_NOT_FOUND` khi đã GẮN: ĐKKD vừa mất (khách cuối cùng của nó vừa rời đi) → tra lại MST ấy.
+       */
+      if (!khach && err instanceof LoiApi && err.code === 'DKKD_MST_DUPLICATE' && trang.loai === 'moi') {
+        await traLai(
+          chuanMst(o.maSoThue),
+          err,
+          'Vừa có người tạo đăng ký kinh doanh với mã số thuế này. Dùng đăng ký ấy cho khách hàng mới.',
+        );
+      } else if (!khach && err instanceof LoiApi && err.code === 'DKKD_NOT_FOUND' && trang.loai === 'da-gan') {
+        await traLai(
+          trang.dkkd.maSoThue ?? chuanMst(o.maSoThue),
+          err,
+          'Đăng ký kinh doanh vừa chọn không còn trong hệ thống. Kiểm tra lại bên dưới.',
+        );
+      } else if (!khach && err instanceof LoiApi && err.code === 'DKKD_CONCURRENT_UPDATE' && trang.loai === 'da-gan') {
+        // Người khác vừa sửa ĐKKD này: nạp bản mới vào ô (phiên bản mới), giữ chế độ sửa — người dùng sửa lại trên
+        // bản mới rồi Lưu, không ghi đè lặng lẽ (luật 3.13).
+        const hienTai = (err.body as { hienTai?: Dkkd }).hienTai;
+        if (hienTai) {
+          const so = trang.dkkd.soKhach;
+          datTrang({ loai: 'da-gan', dkkd: so === undefined ? hienTai : { ...hienTai, soKhach: so }, sua: true });
+          datO(oTuDkkd(hienTai));
+        }
+        bao(err);
+      } else {
+        bao(err);
+      }
     } finally {
       datDangGui(false);
     }
   };
 
-  /*
-   * SỐ ĐIỆN THOẠI SAI thì báo đỏ dưới ô và nút Lưu xám (`0223`). Ô vẫn TUỲ CHỌN
-   * — để trống là hợp lệ (xem chú thích ở ô); chỉ một số ĐÃ GÕ mà không đủ
-   * mười chữ số mới bị chặn. Máy chủ chốt cùng luật (`CUSTOMER_PHONE_INVALID`).
-   */
-  const sdtSai = g.phone.trim() !== '' && !laSoDienThoai(g.phone);
-  /** Chọn *Khác* mà chưa gõ chức danh — cùng lối ô công nợ *Khác* (`0138`). */
-  const thieuChucDanhKhac =
-    g.ownerTitleChon === CHUC_DANH_KHAC && g.ownerTitleKhac.trim() === '';
-
   const duGiaTri =
-    !sdtSai &&
-    !thieuChucDanhKhac &&
-    g.name.trim() !== '' &&
+    (khach !== undefined || dkkdGui(trang, o) !== null) &&
     g.province.trim() !== '' &&
-    g.streetWard.trim() !== '' &&
-    g.idNumber.trim() !== '' &&
-    // Đã biết trùng thì nút xám: máy chủ cũng chặn, nhưng bắt bấm Lưu mới biết
-    // là bắt người dùng đi một vòng thừa cho một câu trả lời đã có sẵn.
-    trungMst === null &&
-    g.ownerName.trim() !== '' &&
     g.nguoiPhuTrachMaHang.trim() !== '' &&
     g.coSoYTe.trim() !== '' &&
     // Chọn *Khác* mà chưa gõ gì thì nút Lưu xám (`0138`) — máy chủ cũng chặn,
@@ -368,312 +349,203 @@ export function BieuMauKhachHang({
       <form onSubmit={gui}>
         <ChuThichBatBuoc />
 
-        <Truong id="kh-ma" nhan="Mã khách hàng" bắtBuộc>
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              value={g.code}
-              disabled={!suaDuocMa}
-              onChange={(e) => sua({ code: e.target.value })}
-            />
-          )}
-        </Truong>
-        {/* `0226` — hai câu cho hai người. Câu của TDV phụ trách nói ra HỆ QUẢ
-            (hồ sơ đã gửi giữ mã cũ); câu của người khác nói VÌ SAO ô bị khoá —
-            ô xám không kèm lời là bắt người dùng đoán. */}
-        {khach && !laTdvPhuTrach && (
-          <p className="ghi-chu">Chỉ Trình dược viên phụ trách khách hàng này sửa được mã.</p>
-        )}
-        {khach && laTdvPhuTrach && hieuLuc !== null && typeof hieuLuc === 'object' && (
-          <p className="ghi-chu">
-            Khách hàng đang có CSBH hiệu lực (<strong>{hieuLuc.code}</strong>) nên không sửa được mã.
-          </p>
-        )}
-        {khach && laTdvPhuTrach && hieuLuc === 'khong-ro' && (
-          <p className="ghi-chu">
-            Chưa kiểm được khách hàng có CSBH đang hiệu lực không, nên tạm chưa sửa được mã. Mở lại
-            biểu mẫu để thử lại.
-          </p>
-        )}
-        {khach && suaDuocMa && (
-          <p className="ghi-chu">
-            Đổi mã thì hồ sơ CSBH <strong>đã gửi duyệt</strong> vẫn giữ mã cũ — đó là mã in trên tờ
-            giấy đã ký. Mã cũ được giải phóng, khách hàng khác dùng lại được.
-          </p>
-        )}
-
-        {/* LOẠI KHÁCH HÀNG sửa được, cả khi lập lẫn khi sửa. Trước đây khoá lại
-            vì nó quyết định ngưỡng chiết khấu — nhưng khách hàng có đổi hạng
-            thật, và cách duy nhất còn lại là lập một khách hàng mới với mã mới,
-            tức là cắt đôi lịch sử CSBH của cùng một khách. */}
-        <Truong id="kh-loai" nhan="Loại khách hàng" bắtBuộc>
-          {(p) => (
-            <select
-              {...p}
-              className="o-nhap"
-              value={g.customerType}
-              onChange={(e) => sua({ customerType: e.target.value })}
-            >
-              {LOAI_KHACH_HANG.map((l) => (
-                <option key={l} value={l}>
-                  {nhanLoaiKhach(l)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Truong>
-
-        {/*
-          Cảnh báo CHỈ hiện khi ô thật sự đổi giá trị. Bày sẵn một khối vàng ở
-          mọi lượt sửa tên hay địa chỉ là dạy người dùng bỏ qua nó, và lúc họ đổi
-          loại thật thì nó đã thành nền.
-        */}
-        {doiLoai && (
-          <div className="hop-canh-bao" role="note">
-            <strong>
-              Đổi từ {nhanLoaiKhach(khach!.customerType)} sang {nhanLoaiKhach(Number(g.customerType))}.
-            </strong>{' '}
-            Loại khách hàng quyết định ngưỡng chiết khấu.{' '}
-            {batTinhNang('yeuCauCapNhat') ? (
-              <>
-                Hồ sơ <strong>Nháp</strong> và hồ sơ bị trả lại sẽ{' '}
-                <strong>tự nhận ngưỡng mới</strong> ngay lần mở tiếp theo. Hồ sơ{' '}
-                <strong>đã gửi duyệt</strong> thì giữ nguyên ngưỡng đã đóng băng — chúng sẽ hiện
-                trong box <em>Yêu cầu cập nhật</em> ở trang Tổng quan để người phụ trách tự quyết
-                định.
-              </>
-            ) : (
-              /* `0239` — tính năng chưa mở: không có box nào để trỏ tới. Hồ sơ còn
-                 sửa được nhận ngưỡng mới ở lượt GỬI DUYỆT (`lamMoiDong`, `0194`),
-                 không phải lúc mở ra. */
-              <>
-                Hồ sơ <strong>Nháp</strong> và hồ sơ bị trả lại nhận ngưỡng mới{' '}
-                <strong>khi gửi duyệt</strong>. Hồ sơ <strong>đã gửi duyệt</strong> giữ nguyên
-                ngưỡng đã đóng băng.
-              </>
+        {khach ? (
+          <TomTatDkkd khach={khach} />
+        ) : (
+          <>
+            <KhoiDkkd trang={trang} doiTrang={doiTrang} o={o} doiO={datO} goi={goiTra} />
+            {nhacDkkd && (
+              <p className="dkkd-nhac" role="status">
+                {nhacDkkd}
+              </p>
             )}
-          </div>
+          </>
         )}
 
-        {/* `0175` — *Tên khách hàng* → *Tên Hộ kinh doanh/Tên Công ty*: khách của
-            Công ty là hộ kinh doanh hoặc doanh nghiệp, và cái tên phải điền là
-            tên trên giấy đăng ký kinh doanh chứ không phải tên chủ hộ. */}
-        <Truong id="kh-ten" nhan="Tên Hộ kinh doanh/Tên Công ty" bắtBuộc>
-          {(p) => (
-            <input {...p} className="o-nhap" value={g.name} onChange={(e) => sua({ name: e.target.value })} />
-          )}
-        </Truong>
-        {/*
-          HAI Ô BẮT BUỘC MỚI (`0297`, chốt 15/11/2026) — đứng ngay dưới tên vì cả ba đi chung một
-          dòng trên tờ CSBH: `Tên (Người phụ trách - Tên cơ sở y tế) - Tỉnh/Thành phố`.
-          Khách cũ chưa khai mở hộp này ra là thấy hai ô trống có dấu sao, và nút Lưu xám tới
-          khi điền — đúng câu *"lần sửa tiếp theo bắt buộc điền"*.
-        */}
-        <Truong id="kh-co-so-y-te" nhan="Tên cơ sở y tế" bắtBuộc>
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              value={g.coSoYTe}
-              onChange={(e) => sua({ coSoYTe: e.target.value })}
-            />
-          )}
-        </Truong>
-        <Truong id="kh-phu-trach-ma-hang" nhan="Tên người phụ trách" bắtBuộc>
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              value={g.nguoiPhuTrachMaHang}
-              onChange={(e) => sua({ nguoiPhuTrachMaHang: e.target.value })}
-            />
-          )}
-        </Truong>
-        {/*
-          ĐỊA CHỈ ĐĂNG KÝ: HAI Ô, CHỈ MỘT (`0175`, chốt 05/09).
+        <section className="dkkd-nhom" aria-labelledby="diem-ban-tieu-de">
+          <div className="dkkd-nhom-dau">
+            <h3 id="diem-ban-tieu-de">Điểm bán</h3>
+          </div>
 
-          `0154` cho nó là một danh sách thêm bớt được, để một chủ hộ nhiều điểm
-          bán khai đủ. Khách hàng thu lại: địa chỉ đăng ký theo giấy đăng ký kinh
-          doanh, mà một pháp nhân chỉ có một tờ giấy ấy. Nhiều điểm bán vẫn khai
-          được ở khối *Địa chỉ giao hàng* ngay dưới.
-
-          TỈNH/THÀNH ĐỨNG TRƯỚC dù trên tờ giấy nó in sau: đây là thứ người nhập
-          biết chắc và gõ xong trong hai giây, còn số nhà thì phải nhìn vào giấy
-          tờ. Biểu mẫu xếp theo thứ tự người ta điền được, không theo thứ tự in.
-        */}
-        {/*
-          Ô CHỌN, không phải ô gõ (`0205`, khách hàng chốt 19/09) — 63 tỉnh,
-          thành phố theo danh sách CŨ, vì phần mềm ghi địa chỉ theo giấy đăng ký
-          kinh doanh và tờ giấy trong tay khách hàng vẫn mang tên cũ.
-
-          Mục trống đứng đầu là BẮT BUỘC chứ không phải cho đẹp: `rong.province`
-          là `''`, và một `<select>` không có mục nào mang `value=""` thì trình
-          duyệt tự chọn mục đầu tiên — biểu mẫu lập mới sẽ mở ra với *An Giang*
-          đã điền sẵn, và người dùng không đọc kỹ sẽ lưu đúng cái tên ấy.
-        */}
-        <Truong id="kh-tinh" nhan="Tỉnh/Thành phố" chuThich="(theo phân cách hành chính cũ)" bắtBuộc>
-          {(p) => (
-            <ChonCoGo
-              {...p}
-              giaTri={g.province}
-              doi={(v) => sua({ province: v })}
-              goiY="Gõ hoặc chọn tỉnh/thành phố"
-              khongCoKetQua={(q) => `Không có tỉnh/thành phố nào khớp “${q}”. Kiểm tra chính tả hoặc chọn từ danh sách.`}
-              ds={[
-                ...(dsTinhThanh.cu !== null
-                  ? [{ gia: dsTinhThanh.cu, nhan: `${dsTinhThanh.cu} — giá trị cũ, phải chọn lại`, tat: true }]
-                  : []),
-                ...dsTinhThanh.ds.map((t) => ({ gia: t, nhan: t })),
-              ]}
-            />
-          )}
-        </Truong>
-        <Truong id="kh-so-nha" nhan="Số nhà, Phường xã" chuThich="(theo đăng ký kinh doanh)" bắtBuộc>
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              value={g.streetWard}
-              onChange={(e) => sua({ streetWard: e.target.value })}
-            />
-          )}
-        </Truong>
-        {/* `0298` — ô *Địa chỉ giao hàng* RỜI hộp này: thông tin giao hàng (địa chỉ · người nhận ·
-            SĐT) khai riêng ở trang khách hàng và phải qua Trưởng bộ phận, Kế toán duyệt. */}
-        <Truong id="kh-nguoi" nhan="Người đại diện" bắtBuộc>
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              value={g.ownerName}
-              onChange={(e) => sua({ ownerName: e.target.value })}
-            />
-          )}
-        </Truong>
-        {/*
-          CHỨC DANH là ô chọn cộng *Khác* tự gõ (`0223`, chốt 27/09). Thứ lưu là
-          câu chữ, không phải mã — xem `CHUC_DANH_DAI_DIEN`. Mục trống đứng đầu
-          vì ô này KHÔNG bắt buộc, và `<select>` thiếu mục `value=""` thì tự chọn
-          mục đầu tiên (bài học `0205`).
-        */}
-        <Truong id="kh-chuc" nhan="Chức danh người đại diện">
-          {(p) => (
-            <select
-              {...p}
-              className="o-nhap"
-              value={g.ownerTitleChon}
-              onChange={(e) => sua({ ownerTitleChon: e.target.value })}
-            >
-              <option value="">— Chọn chức danh —</option>
-              {CHUC_DANH_DAI_DIEN.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-              <option value={CHUC_DANH_KHAC}>Khác (tự nhập)</option>
-            </select>
-          )}
-        </Truong>
-        {g.ownerTitleChon === CHUC_DANH_KHAC && (
-          <Truong id="kh-chuc-khac" nhan="Ghi rõ chức danh" bắtBuộc>
+          <Truong id="kh-ma" nhan="Mã khách hàng" bắtBuộc>
             {(p) => (
               <input
                 {...p}
                 className="o-nhap"
-                maxLength={120}
-                value={g.ownerTitleKhac}
-                onChange={(e) => sua({ ownerTitleKhac: e.target.value })}
+                value={g.code}
+                disabled={!suaDuocMa}
+                onChange={(e) => sua({ code: e.target.value })}
               />
             )}
           </Truong>
-        )}
-        {/*
-          SỐ ĐIỆN THOẠI (`0128`) — đứng cạnh người đại diện, vì nó là cách liên
-          hệ CHÍNH của khách hàng và người nhập điền hai ô ấy cùng một lúc.
-
-          Không phải ô bắt buộc của biểu mẫu này: khách hàng lập trước `0128`
-          chưa ai khai, và bắt điền ngay là chặn cả những lượt sửa chẳng liên
-          quan. Chốt nằm ở lượt GỬI DUYỆT — số này in ra bản CSBH, nên hồ sơ
-          không rời trạng thái Nháp khi nó còn trống.
-        */}
-        <Truong
-          id="kh-dien-thoai"
-          nhan="Số điện thoại"
-          {...(sdtSai ? { loi: 'Số điện thoại phải gồm đúng 10 chữ số.' } : {})}
-        >
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              type="tel"
-              inputMode="tel"
-              value={g.phone}
-              onChange={(e) => sua({ phone: e.target.value })}
-            />
+          {/* `0226` — hai câu cho hai người. Câu của TDV phụ trách nói ra HỆ QUẢ
+              (hồ sơ đã gửi giữ mã cũ); câu của người khác nói VÌ SAO ô bị khoá —
+              ô xám không kèm lời là bắt người dùng đoán. */}
+          {khach && !laTdvPhuTrach && (
+            <p className="ghi-chu">Chỉ Trình dược viên phụ trách khách hàng này sửa được mã.</p>
           )}
-        </Truong>
-        {/*
-          MÃ SỐ THUẾ: BẮT BUỘC và DUY NHẤT (`0175`, chốt 05/09) — đảo hẳn
-          `CUST-07`, thứ vốn cho trùng và chỉ cảnh báo.
-
-          Câu báo trùng đi qua `loi` của `Truong`, tức nằm NGAY DƯỚI ô và gắn với
-          nó bằng `aria-describedby`. Một dòng chữ đặt cạnh mà không gắn thì trình
-          đọc màn hình đọc nhãn ô rồi im — người dùng bàn phím không bao giờ biết
-          vì sao nút Lưu xám.
-        */}
-        <Truong
-          id="kh-mst"
-          nhan="Mã số thuế"
-          bắtBuộc
-          {...(trungMst ? { loi: <CauTrungMst k={trungMst} toiId={nguoiDung?.id} /> } : {})}
-        >
-          {(p) => (
-            <input
-              {...p}
-              className="o-nhap"
-              value={g.idNumber}
-              onChange={(e) => sua({ idNumber: e.target.value })}
-            />
+          {khach && laTdvPhuTrach && hieuLuc !== null && typeof hieuLuc === 'object' && (
+            <p className="ghi-chu">
+              Khách hàng đang có CSBH hiệu lực (<strong>{hieuLuc.code}</strong>) nên không sửa được mã.
+            </p>
           )}
-        </Truong>
-        {/*
-          CÔNG NỢ là một ĐIỀU KHOẢN, không phải số tiền (`0138`, chốt 27/08).
-
-          Ô gõ nội dung chỉ hiện khi chọn *Khác*, và nó BẮT BUỘC khi hiện — máy
-          chủ chặn cả hai chiều, ô này chỉ nói trước để không ai phải bấm Lưu
-          mới biết.
-        */}
-        <Truong id="kh-no" nhan="Công nợ" bắtBuộc>
-          {(p) => (
-            <select
-              {...p}
-              className="o-nhap"
-              value={g.debtTerm}
-              onChange={(e) => sua({ debtTerm: e.target.value })}
-            >
-              {DIEU_KHOAN_NO.map((d) => (
-                <option key={d} value={d}>
-                  {NHAN_DIEU_KHOAN_NO[d]}
-                </option>
-              ))}
-            </select>
+          {khach && laTdvPhuTrach && hieuLuc === 'khong-ro' && (
+            <p className="ghi-chu">
+              Chưa kiểm được khách hàng có CSBH đang hiệu lực không, nên tạm chưa sửa được mã. Mở lại
+              biểu mẫu để thử lại.
+            </p>
           )}
-        </Truong>
-        {g.debtTerm === 'KHAC' && (
-          <Truong id="kh-no-khac" nhan="Ghi rõ điều khoản" bắtBuộc>
+          {khach && suaDuocMa && (
+            <p className="ghi-chu">
+              Đổi mã thì hồ sơ CSBH <strong>đã gửi duyệt</strong> vẫn giữ mã cũ — đó là mã in trên tờ
+              giấy đã ký. Mã cũ được giải phóng, khách hàng khác dùng lại được.
+            </p>
+          )}
+
+          {/* LOẠI KHÁCH HÀNG sửa được, cả khi lập lẫn khi sửa. Trước đây khoá lại
+              vì nó quyết định ngưỡng chiết khấu — nhưng khách hàng có đổi hạng
+              thật, và cách duy nhất còn lại là lập một khách hàng mới với mã mới,
+              tức là cắt đôi lịch sử CSBH của cùng một khách. */}
+          <Truong id="kh-loai" nhan="Loại khách hàng" bắtBuộc>
             {(p) => (
-              <textarea
+              <select
                 {...p}
                 className="o-nhap"
-                rows={2}
-                maxLength={500}
-                value={g.debtNote}
-                onChange={(e) => sua({ debtNote: e.target.value })}
+                value={g.customerType}
+                onChange={(e) => sua({ customerType: e.target.value })}
+              >
+                {LOAI_KHACH_HANG.map((l) => (
+                  <option key={l} value={l}>
+                    {nhanLoaiKhach(l)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Truong>
+
+          {/*
+            Cảnh báo CHỈ hiện khi ô thật sự đổi giá trị. Bày sẵn một khối vàng ở
+            mọi lượt sửa là dạy người dùng bỏ qua nó, và lúc họ đổi loại thật thì
+            nó đã thành nền.
+          */}
+          {doiLoai && (
+            <div className="hop-canh-bao" role="note">
+              <strong>
+                Đổi từ {nhanLoaiKhach(khach!.customerType)} sang {nhanLoaiKhach(Number(g.customerType))}.
+              </strong>{' '}
+              Loại khách hàng quyết định ngưỡng chiết khấu.{' '}
+              {batTinhNang('yeuCauCapNhat') ? (
+                <>
+                  Hồ sơ <strong>Nháp</strong> và hồ sơ bị trả lại sẽ{' '}
+                  <strong>tự nhận ngưỡng mới</strong> ngay lần mở tiếp theo. Hồ sơ{' '}
+                  <strong>đã gửi duyệt</strong> thì giữ nguyên ngưỡng đã đóng băng — chúng sẽ hiện
+                  trong box <em>Yêu cầu cập nhật</em> ở trang Tổng quan để người phụ trách tự quyết
+                  định.
+                </>
+              ) : (
+                /* `0239` — tính năng chưa mở: không có box nào để trỏ tới. Hồ sơ còn
+                   sửa được nhận ngưỡng mới ở lượt GỬI DUYỆT (`lamMoiDong`, `0194`),
+                   không phải lúc mở ra. */
+                <>
+                  Hồ sơ <strong>Nháp</strong> và hồ sơ bị trả lại nhận ngưỡng mới{' '}
+                  <strong>khi gửi duyệt</strong>. Hồ sơ <strong>đã gửi duyệt</strong> giữ nguyên
+                  ngưỡng đã đóng băng.
+                </>
+              )}
+            </div>
+          )}
+
+          {/*
+            HAI Ô BẮT BUỘC (`0297`, chốt 15/11/2026) — cùng Tên HKD/Công ty của ĐKKD dựng nên TÊN HIỂN THỊ của khách
+            (luật 3.8): `Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)`. Khách cũ chưa khai mở hộp này ra là thấy
+            hai ô trống có dấu sao, và nút Lưu xám tới khi điền.
+          */}
+          <Truong id="kh-co-so-y-te" nhan="Tên cơ sở y tế" bắtBuộc>
+            {(p) => (
+              <input
+                {...p}
+                className="o-nhap"
+                value={g.coSoYTe}
+                onChange={(e) => sua({ coSoYTe: e.target.value })}
               />
             )}
           </Truong>
-        )}
+          <Truong id="kh-phu-trach-ma-hang" nhan="Tên người phụ trách" bắtBuộc>
+            {(p) => (
+              <input
+                {...p}
+                className="o-nhap"
+                value={g.nguoiPhuTrachMaHang}
+                onChange={(e) => sua({ nguoiPhuTrachMaHang: e.target.value })}
+              />
+            )}
+          </Truong>
+          {/*
+            TỈNH/THÀNH PHỐ thuộc ĐIỂM BÁN, không thuộc ĐKKD (luật 3.2) — dòng địa chỉ đăng ký in trên tờ CSBH ghép
+            *Số nhà, Phường xã* của ĐKKD với tỉnh này.
+
+            Ô CHỌN, không phải ô gõ (`0205`, khách hàng chốt 19/09) — 63 tỉnh,
+            thành phố theo danh sách CŨ. Mục trống đứng đầu là BẮT BUỘC: một
+            `<select>` không có mục nào mang `value=""` thì trình duyệt tự chọn mục
+            đầu tiên, và biểu mẫu lập mới sẽ mở ra với *An Giang* đã điền sẵn.
+          */}
+          <Truong id="kh-tinh" nhan="Tỉnh/Thành phố" chuThich="(theo phân cách hành chính cũ)" bắtBuộc>
+            {(p) => (
+              <ChonCoGo
+                {...p}
+                giaTri={g.province}
+                doi={(v) => sua({ province: v })}
+                goiY="Gõ hoặc chọn tỉnh/thành phố"
+                khongCoKetQua={(q) => `Không có tỉnh/thành phố nào khớp “${q}”. Kiểm tra chính tả hoặc chọn từ danh sách.`}
+                ds={[
+                  ...(dsTinhThanh.cu !== null
+                    ? [{ gia: dsTinhThanh.cu, nhan: `${dsTinhThanh.cu} — giá trị cũ, phải chọn lại`, tat: true }]
+                    : []),
+                  ...dsTinhThanh.ds.map((t) => ({ gia: t, nhan: t })),
+                ]}
+              />
+            )}
+          </Truong>
+          {/* `0298` — ô *Địa chỉ giao hàng* RỜI hộp này: thông tin giao hàng (địa chỉ · người nhận ·
+              SĐT) khai riêng ở trang khách hàng và phải qua Trưởng bộ phận, Kế toán duyệt. */}
+          {/*
+            CÔNG NỢ là một ĐIỀU KHOẢN, không phải số tiền (`0138`, chốt 27/08).
+
+            Ô gõ nội dung chỉ hiện khi chọn *Khác*, và nó BẮT BUỘC khi hiện — máy
+            chủ chặn cả hai chiều, ô này chỉ nói trước để không ai phải bấm Lưu
+            mới biết.
+          */}
+          <Truong id="kh-no" nhan="Công nợ" bắtBuộc>
+            {(p) => (
+              <select
+                {...p}
+                className="o-nhap"
+                value={g.debtTerm}
+                onChange={(e) => sua({ debtTerm: e.target.value })}
+              >
+                {DIEU_KHOAN_NO.map((d) => (
+                  <option key={d} value={d}>
+                    {NHAN_DIEU_KHOAN_NO[d]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Truong>
+          {g.debtTerm === 'KHAC' && (
+            <Truong id="kh-no-khac" nhan="Ghi rõ điều khoản" bắtBuộc>
+              {(p) => (
+                <textarea
+                  {...p}
+                  className="o-nhap"
+                  rows={2}
+                  maxLength={500}
+                  value={g.debtNote}
+                  onChange={(e) => sua({ debtNote: e.target.value })}
+                />
+              )}
+            </Truong>
+          )}
+        </section>
 
         {loi !== null && <BaoLoi loi={loi} />}
         <div className="nhom-nut">
@@ -689,7 +561,33 @@ export function BieuMauKhachHang({
   );
 }
 
-const opt = (k: string, v: string | undefined) => (v === undefined ? {} : { [k]: v });
+/**
+ * Lượt SỬA khách hàng chỉ BÀY ĐKKD đang gắn (`0325`). Sửa hay đổi ĐKKD đi đường riêng — khối *Đăng ký kinh doanh*
+ * trên trang khách hàng — vì đó là hai lượt ghi khác (`PATCH /customers/dkkd/:id`, `POST …/doi-dkkd`); gộp vào nút
+ * Lưu của hộp này là một lượt Lưu có thể để lại nửa việc (phản mục tiêu của bản thiết kế).
+ */
+function TomTatDkkd({ khach }: { khach: KhachHangDayDu }) {
+  const d = khach.dkkd;
+  return (
+    <section className="dkkd-nhom" aria-labelledby="dkkd-tom-tat">
+      <div className="dkkd-nhom-dau">
+        <h3 id="dkkd-tom-tat">Đăng ký kinh doanh</h3>
+      </div>
+      <div className="dkkd-mat-phu">
+        <div className="dkkd-mat-phu-dau">
+          <div>
+            <b>{d?.ten ?? khach.name}</b>
+            <span className="phu">MST {(d ? d.maSoThue : khach.maSoThue) ?? '—'}</span>
+          </div>
+        </div>
+      </div>
+      <p className="ghi-chu">
+        Sửa hoặc đổi đăng ký kinh doanh ở khối <b>Đăng ký kinh doanh</b> trên{' '}
+        <Lien den={`/khach-hang/${khach.id}`}>trang khách hàng</Lien>.
+      </p>
+    </section>
+  );
+}
 
 // --- Đổi TDV phụ trách -------------------------------------------------------
 
@@ -1001,43 +899,6 @@ export function HopThoaiKhoiPhuc({
         </button>
       </div>
     </HopThoai>
-  );
-}
-
-/** Khách đang giữ mã số thuế vừa gõ — `kiem-tra-mst` của máy chủ (`0175`, thêm ba trường ở `0311`). */
-export type KhachGiuMst = {
-  id?: string;
-  code: string;
-  name: string;
-  /** `0311` — khách giữ mã đã xoá: việc phải làm là KHÔI PHỤC khách ấy, không lập mới. */
-  daXoa?: boolean;
-  tdvUserId?: string;
-  tdvTen?: string;
-};
-
-/**
- * Câu báo trùng mã số thuế dưới ô (`0311`, mockup duyệt 23/11/2026).
- *
- * Khách giữ mã ĐÃ XOÁ thì có hai câu, theo việc người đang gõ LÀM ĐƯỢC: khách của chính họ → liên kết
- * mở khách ấy (nút *Khôi phục* nằm ở đó); khách của người khác → tên người phụ trách, vì chỉ người ấy
- * khôi phục được (`assertChinhTdv`), còn Quản trị thì đổi được TDV phụ trách.
- */
-export function CauTrungMst({ k, toiId }: { k: KhachGiuMst; toiId: string | undefined }) {
-  if (!k.daXoa) return <>Mã số thuế này đã thuộc về khách hàng {k.code} — {k.name}.</>;
-  if (k.id && k.tdvUserId && k.tdvUserId === toiId) {
-    return (
-      <>
-        Mã số thuế này thuộc khách hàng đã xoá {k.code} — {k.name}.{' '}
-        <Lien den={`/khach-hang/${k.id}`}>Mở khách hàng ấy để khôi phục</Lien> thay vì lập mới.
-      </>
-    );
-  }
-  return (
-    <>
-      Mã số thuế này thuộc khách hàng đã xoá {k.code} — {k.name}
-      {k.tdvTen ? `, do ${k.tdvTen} phụ trách` : ''}. Nhờ người phụ trách khôi phục, hoặc nhờ Quản trị đổi
-      TDV phụ trách sang bạn.
-    </>
   );
 }
 

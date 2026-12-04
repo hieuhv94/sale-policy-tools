@@ -20,7 +20,7 @@ import {
   duongDanhSachKhach,
   KHOA_XEM_TAT_CA_KHACH,
 } from '@csbh/web/khach-hang-ui';
-import { CauTrungMst, HopThoaiNgungHopTac, type KhachHangDayDu } from '@csbh/web/sua-khach-hang';
+import { HopThoaiNgungHopTac, type KhachHangDayDu } from '@csbh/web/sua-khach-hang';
 
 const TOI = '11111111-1111-1111-1111-111111111111';
 const NGUOI_KHAC = '22222222-2222-2222-2222-222222222222';
@@ -375,46 +375,8 @@ describe('`0311` hộp Xoá khách hàng nói rõ xoá hẳn hay khôi phục đ
   });
 });
 
-// --- Câu báo trùng mã số thuế ---------------------------------------------------------------------------
-
-const veCau = (k: Parameters<typeof CauTrungMst>[0]['k'], toiId: string | undefined) =>
-  render(
-    <BoDinhTuyen>
-      <p data-testid="cau">
-        <CauTrungMst k={k} toiId={toiId} />
-      </p>
-    </BoDinhTuyen>,
-  );
-
-describe('`0311` câu báo trùng mã số thuế', () => {
-  it('khách ĐANG hợp tác: câu cũ, không liên kết', () => {
-    veCau({ code: 'KH1', name: 'A', daXoa: false }, TOI);
-    expect(screen.getByTestId('cau').textContent).toBe('Mã số thuế này đã thuộc về khách hàng KH1 — A.');
-    expect(screen.queryByRole('link')).toBeNull();
-  });
-
-  it('khách ĐÃ XOÁ của CHÍNH người đang gõ: liên kết mở khách ấy để khôi phục', () => {
-    veCau({ id: 'kh-9', code: 'KH0102', name: 'Hồng Phúc', daXoa: true, tdvUserId: TOI, tdvTen: 'An' }, TOI);
-    const lien = screen.getByRole('link', { name: 'Mở khách hàng ấy để khôi phục' });
-    expect(lien.getAttribute('href')).toBe('/khach-hang/kh-9');
-    expect(screen.getByTestId('cau').textContent).toContain('khách hàng đã xoá KH0102 — Hồng Phúc');
-  });
-
-  it('khách ĐÃ XOÁ của TDV khác: tên người phụ trách, KHÔNG liên kết (mở ra cũng không khôi phục được)', () => {
-    veCau({ id: 'kh-9', code: 'KH0102', name: 'Hồng Phúc', daXoa: true, tdvUserId: NGUOI_KHAC, tdvTen: 'Trần Thị Bình' }, TOI);
-    expect(screen.queryByRole('link')).toBeNull();
-    const cau = screen.getByTestId('cau').textContent!;
-    expect(cau).toContain('do Trần Thị Bình phụ trách');
-    expect(cau).toContain('Nhờ người phụ trách khôi phục, hoặc nhờ Quản trị đổi TDV phụ trách sang bạn.');
-  });
-
-  it('khách ĐÃ XOÁ, máy chủ không tra được tên: câu vẫn đủ nghĩa, không chèn "do undefined"', () => {
-    veCau({ id: 'kh-9', code: 'KH0102', name: 'Hồng Phúc', daXoa: true, tdvUserId: NGUOI_KHAC }, TOI);
-    const cau = screen.getByTestId('cau').textContent!;
-    expect(cau).not.toContain('undefined');
-    expect(cau).toContain('KH0102 — Hồng Phúc. Nhờ người phụ trách khôi phục');
-  });
-});
+// `0311` câu báo trùng mã số thuế (`CauTrungMst`) GỠ ở `0325`: MST trùng thôi là lỗi chặn — nó là lời gợi ý dùng lại
+// ĐKKD đã có, kèm dòng nhắc khách đã xoá (luật 3.14). Ca thay thế: W10 ở `tests/web/dkkd.test.tsx`.
 
 describe('`0316` nút Xoá vĩnh viễn trên trang khách hàng', () => {
   it('Quản trị thấy nút (kể cả khách đã xoá); TDV phụ trách thì không', async () => {

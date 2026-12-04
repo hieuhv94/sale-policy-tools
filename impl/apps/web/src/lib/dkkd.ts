@@ -6,6 +6,8 @@
  * trả 400, hoặc giao diện chặn một MST máy chủ nhận (lối `0205`, `0223`).
  */
 
+import { CHUC_DANH_KHAC, gopChucDanh, laSoDienThoai, tachChucDanh } from './danh-muc.js';
+
 /** Một ĐKKD — khớp `tomTatDkkd` của máy chủ. */
 export type Dkkd = {
   id: string;
@@ -63,7 +65,7 @@ export type TrangThaiGan =
   | { loai: 'dang-tra'; mst: string }
   | { loai: 'da-co'; mst: string; kq: TraMst }
   | { loai: 'moi'; mst: string; traLoi?: true }
-  | { loai: 'da-gan'; dkkd: Dkkd; sua: boolean };
+  | { loai: 'da-gan'; dkkd: Dkkd & { soKhach?: number }; sua: boolean };
 
 /** Bản chép của `chuanMst` máy chủ — chỉ giữ chữ số. */
 export function chuanMst(v: string): string {
@@ -90,23 +92,75 @@ export function loiMst(go: string): string | null {
   return null;
 }
 
-/** Sáu ô rỗng của một ĐKKD mới, MST đã gõ sẵn. */
-export const dkkdVaoRong = (maSoThue = ''): DkkdVao => ({
+/**
+ * Sáu ô ĐKKD của MỘT biểu mẫu (hộp lập khách, hộp *Sửa đăng ký kinh doanh*) — toàn chuỗi, đúng như người dùng đang
+ * gõ. Chức danh tách hai ô như ô chức danh cũ (`0223`): mục chọn và chữ tự gõ khi chọn *Khác*.
+ */
+export type ODkkd = {
+  ten: string;
+  soNhaPhuongXa: string;
+  nguoiDaiDien: string;
+  chucChon: string;
+  chucKhac: string;
+  dienThoai: string;
+  maSoThue: string;
+};
+
+/** Sáu ô rỗng, MST đã gõ sẵn (nhánh tạo mới: MST là ô người dùng gõ TRƯỚC). */
+export const oRong = (maSoThue = ''): ODkkd => ({
   ten: '',
   soNhaPhuongXa: '',
   nguoiDaiDien: '',
-  chucDanh: null,
-  dienThoai: null,
+  chucChon: '',
+  chucKhac: '',
+  dienThoai: '',
   maSoThue,
 });
 
-/** Năm trường bắt buộc của ĐKKD đã điền và MST hợp lệ — điều kiện để nút Lưu sáng ở nhánh tạo mới / sửa. */
-export const duDkkdVao = (v: DkkdVao): boolean =>
-  v.ten.trim() !== '' &&
-  v.soNhaPhuongXa.trim() !== '' &&
-  v.nguoiDaiDien.trim() !== '' &&
-  chuanMst(v.maSoThue) !== '' &&
-  loiMst(v.maSoThue) === null;
+/** Sáu ô mang sẵn giá trị một ĐKKD (nhánh sửa). Chức danh cũ ngoài danh sách mở thành *Khác* (bài học `0205`). */
+export const oTuDkkd = (d: Dkkd): ODkkd => {
+  const { chon, khac } = tachChucDanh(d.chucDanh ?? '');
+  return {
+    ten: d.ten,
+    soNhaPhuongXa: d.soNhaPhuongXa,
+    nguoiDaiDien: d.nguoiDaiDien,
+    chucChon: chon,
+    chucKhac: khac,
+    dienThoai: d.dienThoai ?? '',
+    maSoThue: d.maSoThue ?? '',
+  };
+};
+
+/** Câu lỗi ô số điện thoại (luật `0223`: tuỳ chọn, nhưng đã gõ thì đúng 10 chữ số). */
+export const loiSdt = (v: string): string | null =>
+  v.trim() !== '' && !laSoDienThoai(v) ? 'Số điện thoại phải gồm đúng 10 chữ số.' : null;
+
+/** Đủ và đúng để gửi: năm ô bắt buộc (gồm *Khác* đã chọn thì phải gõ) + MST, SĐT hợp lệ. */
+export const duO = (o: ODkkd): boolean =>
+  o.ten.trim() !== '' &&
+  o.soNhaPhuongXa.trim() !== '' &&
+  o.nguoiDaiDien.trim() !== '' &&
+  (o.chucChon !== CHUC_DANH_KHAC || o.chucKhac.trim() !== '') &&
+  chuanMst(o.maSoThue) !== '' &&
+  loiMst(o.maSoThue) === null &&
+  loiSdt(o.dienThoai) === null;
+
+/**
+ * Thân gửi máy chủ: cắt khoảng trắng hai đầu; ô tuỳ chọn để trống thành `null`. SĐT và MST gửi ĐÚNG chữ đã gõ — bỏ
+ * dấu ngăn cách là việc của máy chủ (một chỗ, `docDkkdVao`); hai bản luật ở giao diện chỉ để báo đỏ và làm xám nút.
+ */
+export const vaoTuO = (o: ODkkd): DkkdVao => {
+  const chuc = gopChucDanh(o.chucChon, o.chucKhac).trim();
+  const sdt = o.dienThoai.trim();
+  return {
+    ten: o.ten.trim(),
+    soNhaPhuongXa: o.soNhaPhuongXa.trim(),
+    nguoiDaiDien: o.nguoiDaiDien.trim(),
+    chucDanh: chuc === '' ? null : chuc,
+    dienThoai: sdt === '' ? null : sdt,
+    maSoThue: o.maSoThue.trim(),
+  };
+};
 
 /** Kết quả một lượt tra: có ĐKKD, chưa có (`null`), hoặc tra hỏng (`'loi'`). */
 export type KetQuaTra = TraMst | null | 'loi';

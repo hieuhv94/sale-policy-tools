@@ -146,19 +146,24 @@ describe('0023 cảnh báo hệ quả khi đổi loại', () => {
 });
 
 describe('0023 chỉ gửi customerType khi thật sự đổi', () => {
-  it('sửa tên mà không đụng loại thì thân request KHÔNG có customerType', async () => {
+  it('sửa tên cơ sở y tế mà không đụng loại thì thân request KHÔNG có customerType', async () => {
     // Gửi kèm ở mọi lượt sửa thì một lần sửa địa chỉ cũng ghi một dòng "đổi loại
     // khách hàng" vào nhật ký kiểm toán — và nhật ký đầy những thay đổi không có
-    // thật thì không ai đọc nữa.
+    // thật thì không ai đọc nữa. (`0325`: tên HKD rời hộp này sang ĐKKD — ca sửa ô
+    // tên cơ sở y tế, ô điểm bán.)
     const nguoi = userEvent.setup();
     const f = chanFetch();
     moSua();
-    await nguoi.type(screen.getByLabelText(/Tên Hộ kinh doanh/), ' B');
+    await nguoi.type(screen.getByLabelText(/Tên cơ sở y tế/), ' B');
     await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => expect(thanDaGui(f)).toBeDefined());
     expect(thanDaGui(f)).not.toHaveProperty('customerType');
-    expect(thanDaGui(f).name).toBe('Nha thuoc Minh Chau B');
+    expect(thanDaGui(f).coSoYTe).toBe('Phòng khám Minh Châu B');
+    // Sáu trường pháp nhân KHÔNG đi theo lượt sửa khách (máy chủ trả 400 CUSTOMER_FIELD_MOVED).
+    for (const k of ['name', 'idNumber', 'streetWard', 'ownerName', 'ownerTitle', 'phone']) {
+      expect(thanDaGui(f), k).not.toHaveProperty(k);
+    }
   });
 
   it('đổi loại thì gửi customerType dạng SỐ, không phải chuỗi', async () => {
@@ -306,20 +311,45 @@ describe('`0176` nút Xoá của hàng địa chỉ thẳng hàng với ô nhậ
 });
 
 /**
- * `0223` — SỐ ĐIỆN THOẠI ĐÚNG 10 CHỮ SỐ, báo đỏ dưới ô và chặn nút Lưu.
+ * `0223` → `0325` — ô SỐ ĐIỆN THOẠI và ô CHỨC DANH NGƯỜI ĐẠI DIỆN dời sang ĐĂNG KÝ KINH DOANH (luật 3.1); luật của
+ * hai ô giữ nguyên. Ca dựng qua nhánh TẠO MỚI ĐKKD của hộp lập khách (tra MST trả 404).
  *
- * Luật và bảng ca nằm ở `tests/http/so-dien-thoai.test.ts` (đối chiếu hai bản);
- * khối này hỏi ba chuyện chỉ màn hình trả lời được: câu lỗi nằm ĐÚNG dưới ô
- * (gắn `aria-describedby`), nút Lưu xám, và ô TRỐNG vẫn lưu được.
+ * Luật và bảng ca số điện thoại nằm ở `tests/http/so-dien-thoai.test.ts` (đối chiếu hai bản); khối này hỏi ba chuyện
+ * chỉ màn hình trả lời được: câu lỗi nằm ĐÚNG dưới ô (gắn `aria-describedby`), nút Lưu xám, và ô TRỐNG vẫn lưu được.
  */
-describe('`0223` ô số điện thoại', () => {
-  const oSdt = () => screen.getByLabelText(/Số điện thoại/) as HTMLInputElement;
-  const nutLuu = () => screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement;
+const chanFetchPost = () => {
+  const f = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(phanHoi({ id: 'kh-moi' })));
+  vi.stubGlobal('fetch', f);
+  return f;
+};
+const thanPost = (f: ReturnType<typeof chanFetchPost>): Record<string, unknown> | undefined => {
+  const ghi = f.mock.calls.find((c) => c[1]?.method === 'POST');
+  return ghi ? (JSON.parse(String(ghi[1]!.body)) as Record<string, unknown>) : undefined;
+};
+const MST_MOI = '0109772345';
+/** Mở hộp LẬP, gõ MST chưa có, đợi nhánh tạo mới; điền đủ năm ô ĐKKD bắt buộc và bốn ô điểm bán. */
+const moLapTaoMoi = async (nguoi: ReturnType<typeof userEvent.setup>, goiTra = vi.fn(async () => null)) => {
+  dung(<BieuMauKhachHang dong={() => undefined} xong={() => undefined} goiTra={goiTra} />);
+  await nguoi.type(screen.getByLabelText(/^Mã số thuế/), MST_MOI);
+  await screen.findByText(/Chưa có đăng ký kinh doanh nào với mã số thuế này/, {}, { timeout: 2000 });
+  await nguoi.type(screen.getByLabelText(/^Tên Hộ kinh doanh/), 'HKD Gia An');
+  await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 7 Nguyễn Văn Cừ');
+  await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'Đỗ Quang Huy');
+  await nguoi.type(screen.getByLabelText(/^Mã khách hàng/), 'KH-00242');
+  await nguoi.type(screen.getByLabelText(/^Tên cơ sở y tế/), 'Nhà thuốc Gia An');
+  await nguoi.type(screen.getByLabelText(/^Tên người phụ trách/), 'Lý Thị Ngọc');
+  await chonMuc(nguoi, screen.getByLabelText(/^Tỉnh\/Thành phố/) as HTMLInputElement, 'Hà Nội');
+};
+const nutLap = () => screen.getByRole('button', { name: 'Lập khách hàng' }) as HTMLButtonElement;
+
+describe('`0223`/`0325` ô số điện thoại (trong ĐKKD)', () => {
+  const oSdt = () => screen.getByLabelText(/^Số điện thoại/) as HTMLInputElement;
 
   it('gõ 9 chữ số thì báo đỏ NGAY DƯỚI Ô và nút Lưu xám', async () => {
     const nguoi = userEvent.setup();
-    chanFetch();
-    moSua();
+    chanFetchPost();
+    await moLapTaoMoi(nguoi);
+    expect(nutLap().disabled).toBe(false);
     await nguoi.type(oSdt(), '091234567');
 
     const idLoi = oSdt().getAttribute('aria-describedby');
@@ -328,55 +358,55 @@ describe('`0223` ô số điện thoại', () => {
     expect(loi.className).toContain('truong-loi');
     expect(loi.textContent).toContain('đúng 10 chữ số');
     expect(oSdt().getAttribute('aria-invalid')).toBe('true');
-    expect(nutLuu().disabled).toBe(true);
+    expect(nutLap().disabled).toBe(true);
   });
 
-  it('gõ thêm chữ số thứ mười thì lỗi biến mất và lưu được', async () => {
+  it('gõ thêm chữ số thứ mười thì lỗi biến mất và lưu được — số đi trong khối `dkkd.moi`', async () => {
     const nguoi = userEvent.setup();
-    const f = chanFetch();
-    moSua();
+    const f = chanFetchPost();
+    await moLapTaoMoi(nguoi);
     await nguoi.type(oSdt(), '0912 345 67');
-    expect(nutLuu().disabled).toBe(true);
+    expect(nutLap().disabled).toBe(true);
     await nguoi.type(oSdt(), '8');
     expect(document.querySelector('.truong-loi')).toBeNull();
-    expect(nutLuu().disabled).toBe(false);
+    expect(nutLap().disabled).toBe(false);
 
-    await nguoi.click(nutLuu());
-    await waitFor(() => expect(thanDaGui(f)).toBeDefined());
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(thanPost(f)).toBeDefined());
     // Giao diện gửi đúng chữ đã gõ; bỏ dấu cách là việc của máy chủ (một chỗ).
-    expect(thanDaGui(f).phone).toBe('0912 345 678');
+    expect((thanPost(f)!.dkkd as { moi: { dienThoai: string } }).moi.dienThoai).toBe('0912 345 678');
+    expect(thanPost(f)).not.toHaveProperty('phone');
   });
 
   it('11 chữ số cũng bị chặn — "đúng 10", không phải "ít nhất 10"', async () => {
     const nguoi = userEvent.setup();
-    chanFetch();
-    moSua();
+    chanFetchPost();
+    await moLapTaoMoi(nguoi);
     await nguoi.type(oSdt(), '09123456789');
-    expect(nutLuu().disabled).toBe(true);
+    expect(nutLap().disabled).toBe(true);
   });
 
-  it('ô TRỐNG không báo lỗi — số điện thoại vẫn là ô tuỳ chọn', async () => {
+  it('ô TRỐNG không báo lỗi — số điện thoại vẫn là ô tuỳ chọn, gửi `null`', async () => {
     const nguoi = userEvent.setup();
-    chanFetch();
-    moSua();
-    await nguoi.type(screen.getByLabelText(/Tên Hộ kinh doanh/), ' B');
+    const f = chanFetchPost();
+    await moLapTaoMoi(nguoi);
     expect(oSdt().value).toBe('');
     expect(document.querySelector('.truong-loi')).toBeNull();
-    expect(nutLuu().disabled).toBe(false);
+    expect(nutLap().disabled).toBe(false);
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(thanPost(f)).toBeDefined());
+    expect((thanPost(f)!.dkkd as { moi: { dienThoai: unknown } }).moi.dienThoai).toBeNull();
   });
 });
 
-/**
- * `0223` — CHỨC DANH NGƯỜI ĐẠI DIỆN là ô chọn: *Giám đốc* · *Chủ hộ kinh doanh*
- * · *Khác* (tự nhập).
- */
-describe('`0223` ô chức danh người đại diện', () => {
-  const oChuc = () => screen.getByLabelText(/Chức danh người đại diện/) as HTMLSelectElement;
-  const nutLuu = () => screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement;
+describe('`0223`/`0325` ô chức danh người đại diện (trong ĐKKD)', () => {
+  const oChuc = () => screen.getByLabelText(/^Chức danh người đại diện/) as HTMLSelectElement;
+  const chucGui = (f: ReturnType<typeof chanFetchPost>) =>
+    (thanPost(f)!.dkkd as { moi: { chucDanh: unknown } }).moi.chucDanh;
 
-  it('là ô CHỌN: mục trống, hai chức danh, và Khác — đúng thứ tự', () => {
-    chanFetch();
-    moSua();
+  it('là ô CHỌN: mục trống, hai chức danh, và Khác — đúng thứ tự', async () => {
+    chanFetchPost();
+    await moLapTaoMoi(userEvent.setup());
     expect(oChuc().tagName).toBe('SELECT');
     expect([...oChuc().options].map((o) => o.textContent)).toEqual([
       '— Chọn chức danh —',
@@ -384,68 +414,55 @@ describe('`0223` ô chức danh người đại diện', () => {
       'Chủ hộ kinh doanh',
       'Khác (tự nhập)',
     ]);
-    // Khách chưa có chức danh thì mở ra ở mục trống, KHÔNG tự chọn mục đầu.
+    // Mở ra ở mục trống, KHÔNG tự chọn mục đầu.
     expect(oChuc().value).toBe('');
   });
 
   it('chọn một chức danh trong danh sách thì gửi đúng CÂU CHỮ ấy', async () => {
     const nguoi = userEvent.setup();
-    const f = chanFetch();
-    moSua();
+    const f = chanFetchPost();
+    await moLapTaoMoi(nguoi);
     await nguoi.selectOptions(oChuc(), 'Chủ hộ kinh doanh');
     expect(screen.queryByLabelText(/Ghi rõ chức danh/)).toBeNull();
-    await nguoi.click(nutLuu());
-    await waitFor(() => expect(thanDaGui(f)).toBeDefined());
-    expect(thanDaGui(f).ownerTitle).toBe('Chủ hộ kinh doanh');
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(thanPost(f)).toBeDefined());
+    expect(chucGui(f)).toBe('Chủ hộ kinh doanh');
   });
 
   it('chọn Khác thì hiện ô tự gõ, BẮT BUỘC, và gửi chữ đã gõ', async () => {
     const nguoi = userEvent.setup();
-    const f = chanFetch();
-    moSua();
+    const f = chanFetchPost();
+    await moLapTaoMoi(nguoi);
     await nguoi.selectOptions(oChuc(), 'Khác (tự nhập)');
     const oKhac = screen.getByLabelText(/Ghi rõ chức danh/) as HTMLInputElement;
     // Chưa gõ gì thì nút Lưu xám — cùng lối ô công nợ Khác (`0138`).
-    expect(nutLuu().disabled).toBe(true);
+    expect(nutLap().disabled).toBe(true);
     await nguoi.type(oKhac, 'Trưởng khoa');
-    expect(nutLuu().disabled).toBe(false);
-    await nguoi.click(nutLuu());
-    await waitFor(() => expect(thanDaGui(f)).toBeDefined());
-    expect(thanDaGui(f).ownerTitle).toBe('Trưởng khoa');
+    expect(nutLap().disabled).toBe(false);
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(thanPost(f)).toBeDefined());
+    expect(chucGui(f)).toBe('Trưởng khoa');
     // Giá trị nội bộ của mục Khác không bao giờ đi xuống máy chủ.
-    expect(JSON.stringify(thanDaGui(f))).not.toContain('__khac__');
+    expect(JSON.stringify(thanPost(f))).not.toContain('__khac__');
   });
 
-  it('chức danh CŨ ngoài danh sách mở ra thành Khác, chữ cũ nằm sẵn trong ô gõ', () => {
+  it('chức danh CŨ ngoài danh sách (ĐKKD đã có, bấm Sửa) mở ra thành Khác, chữ cũ nằm sẵn trong ô gõ', async () => {
     /*
-     * Không bao giờ để dữ liệu cũ hiện thành ô trống (bài học `0205`): lượt Lưu
-     * tiếp theo — dù chỉ sửa số điện thoại — sẽ lặng lẽ xoá mất chức danh.
+     * Không bao giờ để dữ liệu cũ hiện thành ô trống (bài học `0205`): lượt Lưu tiếp theo — dù chỉ sửa số điện
+     * thoại — sẽ lặng lẽ xoá mất chức danh.
      */
-    chanFetch();
-    dung(
-      <BieuMauKhachHang
-        khach={{ ...KHACH, ownerTitle: 'Chủ nhà thuốc' }}
-        dong={() => undefined}
-        xong={() => undefined}
-      />,
-    );
+    const nguoi = userEvent.setup();
+    chanFetchPost();
+    const goiTra = vi.fn(async () => ({
+      id: 'd-1', ten: 'HKD Cũ', soNhaPhuongXa: 'Số 1', nguoiDaiDien: 'A', chucDanh: 'Chủ nhà thuốc',
+      dienThoai: null, maSoThue: MST_MOI, phienBan: 3, soKhach: 1, khachDaXoa: [],
+    }));
+    dung(<BieuMauKhachHang dong={() => undefined} xong={() => undefined} goiTra={goiTra} />);
+    await nguoi.type(screen.getByLabelText(/^Mã số thuế/), MST_MOI);
+    await nguoi.click(await screen.findByRole('button', { name: 'Dùng đăng ký kinh doanh này' }, { timeout: 2000 }));
+    await nguoi.click(screen.getByRole('button', { name: 'Sửa' }));
     expect(oChuc().selectedOptions[0]!.textContent).toBe('Khác (tự nhập)');
-    expect((screen.getByLabelText(/Ghi rõ chức danh/) as HTMLInputElement).value).toBe(
-      'Chủ nhà thuốc',
-    );
-  });
-
-  it('chức danh cũ TRÙNG một mục thì mở ra đúng mục ấy', () => {
-    chanFetch();
-    dung(
-      <BieuMauKhachHang
-        khach={{ ...KHACH, ownerTitle: 'Giám đốc' }}
-        dong={() => undefined}
-        xong={() => undefined}
-      />,
-    );
-    expect(oChuc().value).toBe('Giám đốc');
-    expect(screen.queryByLabelText(/Ghi rõ chức danh/)).toBeNull();
+    expect((screen.getByLabelText(/Ghi rõ chức danh/) as HTMLInputElement).value).toBe('Chủ nhà thuốc');
   });
 });
 
@@ -604,14 +621,16 @@ describe('`0297` hai ô bắt buộc mới', () => {
     }
   });
 
-  it('hai ô đứng NGAY DƯỚI tên khách hàng — cùng một dòng trên tờ CSBH', () => {
+  it('`0325` hai ô thuộc nhóm ĐIỂM BÁN, sau khối Đăng ký kinh doanh, trước Tỉnh/Thành phố', () => {
     chanFetch();
     moSua();
-    const ten = screen.getByLabelText(/Tên Hộ kinh doanh/);
+    const dkkd = screen.getByRole('heading', { name: 'Đăng ký kinh doanh' });
+    const diemBan = screen.getByRole('heading', { name: 'Điểm bán' });
     const tinh = screen.getByLabelText(/Tỉnh\/Thành phố/);
     const truoc = (a: Element, b: Element) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    expect(truoc(ten, oCoSo())).toBe(true);
+    expect(truoc(dkkd, diemBan)).toBe(true);
+    expect(truoc(diemBan, oCoSo())).toBe(true);
     expect(truoc(oCoSo(), oPhuTrach())).toBe(true);
     expect(truoc(oPhuTrach(), tinh)).toBe(true);
   });
