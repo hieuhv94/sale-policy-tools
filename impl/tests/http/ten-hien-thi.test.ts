@@ -10,6 +10,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { chuanMst, tenHienThi } from '../../services/customer/src/dkkd/ten-hien-thi.js';
+import { docDkkdVao } from '../../services/customer/src/dkkd/dkkd.vao.js';
+import { chuanMst as chuanMstWeb, loiMst } from '../../apps/web/src/lib/dkkd.js';
 
 const TEN = 'Hộ kinh doanh Nhà thuốc Minh Châu';
 
@@ -47,6 +49,43 @@ const CA_CHUAN_MST: [string, string][] = [
 describe('`0322` chuanMst — chỉ giữ chữ số', () => {
   it.each(CA_CHUAN_MST)('%j → %j', (vao, ra) => {
     expect(chuanMst(vao)).toBe(ra);
+  });
+
+  it('`0325` bản chép ở giao diện trả lời CÙNG câu trên cùng bảng ca', () => {
+    for (const [vao, ra] of CA_CHUAN_MST) expect(chuanMstWeb(vao), JSON.stringify(vao)).toBe(ra);
+  });
+});
+
+/**
+ * `0325` — ô MST của giao diện (`loiMst`) và máy chủ (`docDkkdVao`) phải đồng ý MST nào HỢP LỆ. Lệch nhau là nút
+ * Lưu sáng rồi máy chủ trả 400, hoặc nút xám với một MST máy chủ nhận.
+ */
+describe('`0325` luật MST hai bản', () => {
+  const mayChu = (mst: string): string | null => {
+    try {
+      docDkkdVao({ ten: 'T', soNhaPhuongXa: 'S', nguoiDaiDien: 'N', maSoThue: mst });
+      return null;
+    } catch (e) {
+      return (e as { getResponse(): { code: string } }).getResponse().code;
+    }
+  };
+  it.each([
+    '0108456721',
+    '0108 456 721',
+    '0108.456.721',
+    '0108456721-001',
+    '010845672101',
+    '01084567',
+    '01084567211',
+    '01084567210012',
+    '0108A56721',
+    '+84108456721',
+    '0108_456721',
+  ])('%j', (mst) => {
+    const may = mayChu(mst);
+    const web = loiMst(mst);
+    expect(web === null, `máy chủ: ${may}, giao diện: ${web}`).toBe(may === null);
+    if (may !== null) expect(may).toBe('DKKD_MST_INVALID');
   });
 });
 

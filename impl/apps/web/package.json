@@ -49,6 +49,7 @@
     "./sua-khach-hang": "./src/components/SuaKhachHang.tsx",
     "./xoa-vinh-vien-ui": "./src/components/XoaVinhVien.tsx",
     "./xoa-vinh-vien": "./src/lib/xoa-vinh-vien.ts",
+    "./dkkd": "./src/lib/dkkd.ts",
     "./thong-tin-giao-hang": "./src/components/ThongTinGiaoHang.tsx",
     "./giao-hang": "./src/lib/giao-hang.ts",
     "./viec-giao-hang": "./src/components/khoi/ViecGiaoHang.tsx",

@@ -35,11 +35,21 @@ import { useBaoLoi } from '../lib/bao-loi.js';
 import { usePhien } from '../lib/auth.js';
 import { la404 } from '../lib/loi.js';
 import { batTinhNang } from '@csbh/domain-policy';
+import type { DkkdCuaKhach } from '../lib/dkkd.js';
 
 export type KhachHangDayDu = {
   id: string;
   code: string;
+  /**
+   * `0322` — *Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)*: MỘT chỗ ghép ở máy chủ (luật 3.8). Mọi chỗ hiển
+   * thị một khách hàng đọc trường này, không tự ghép lại.
+   */
+  tenHienThi: string;
+  /** Tên HKD/Công ty — của ĐĂNG KÝ KINH DOANH (`0322`). Sáu trường pháp nhân dưới đây đều đọc qua ĐKKD. */
   name: string;
+  dkkdId: string;
+  /** Khối ĐKKD — chỉ có ở `GET /customers/:id`, không có ở danh sách. */
+  dkkd?: DkkdCuaKhach;
   customerType: number;
   /** Bản GỘP — chỉ để hiện. Sửa thì dùng hai ô dưới (`0154`, `0175`). */
   registeredAddress: string;
