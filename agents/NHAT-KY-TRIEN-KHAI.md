@@ -23976,6 +23976,6 @@ Phá: đưa *Loại* về thẻ → ca thẻ đỏ; cho dấu gỡ trên trang k
 ảnh → hai ca thứ tự lượt gọi đỏ. Hai ca W6 cũ phải sửa máy chủ giả: chúng coi lượt gọi ĐẦU là `PATCH`, giờ hộp đọc danh
 sách ảnh lúc mở. QA trên demo đang bật: trang khách 0 vùng tải, hộp *Sửa* có vùng tải, khổ 390 không cuộn ngang; ảnh
 hướng dẫn `tdv/khach-hang-dkkd.png` chụp lại. `make test` đầy đủ KHÔNG chạy (demo bật, máy chủ không đổi): typecheck +
-`tests/web` + tệp thuần **1572/1572**; tổng bộ kiểm tính theo số ca = 4413 + 10.
+`tests/web` + tệp thuần **1572/1572**.
 
-**4423/4423 xanh** (phần chạy được khi demo bật: 1572/1572).
+**1572/1572 xanh** (typecheck + `tests/web` + tệp thuần — phần chạy được khi demo bật; `make test` đầy đủ chạy ở lượt tắt demo kế tiếp).
