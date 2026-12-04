@@ -124,7 +124,8 @@ tạm và nói ra. **4447/4447 xanh.** **P380** (`0330`, chỉ hướng dẫn): 
 lưu*); 18 ảnh chụp lại/mới; còn 81 ảnh cũ chỉ lệch tên khách. **1549/1549 xanh.** **P381** (`0331`): câu *"Sửa ở đây là sửa cho cả N"* của
 khối ĐKKD chỉ hiện khi `suaDuoc` (cùng cờ bày nút Sửa). **1550/1550 xanh.** **P382**: **`VERSION` → `1.8.0`** (sáu migration
 `0146`–`0151` từ `1.7.2`; `04-TRIEN-KHAI` §8 — `0147` dừng thì `lui-lai` KHÔNG cứu được vì `0146` đã áp: `phuc-hoi` →
-`lui-lai` → sửa → `cap-nhat`). **Chưa dựng/đẩy ảnh; `kiem-nghiem.ts` chưa chạy với mã ĐKKD.**
+`lui-lai` → sửa → `cap-nhat`). Ảnh `1.8.0` đã dựng; `csbh kiem-nghiem` với chính ba ảnh ấy **21/21** (91 giây). **Chưa đẩy**,
+`cap-nhat` VPS chưa chạy (người dùng tự chạy).
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

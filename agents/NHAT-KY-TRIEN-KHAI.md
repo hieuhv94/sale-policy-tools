@@ -24181,4 +24181,12 @@ phép chuẩn hoá của `0147` (chỉ bỏ dấu cách/chấm/gạch), nên 0 d
 đỏ ở bước 5/7 (an toàn — nó trả ảnh cũ — nhưng mất một lượt). Kiểm: `tai-lieu` · `dong-goi` · `cai-dat` · `phien-ban`
 77/77; mã không đổi từ P381 (`tests/web` 1550/1550, `make test` đầy đủ 4447/4447 ở P379).
 
+**Dựng ảnh và kiểm nghiệm (cùng ngày)**: `make anh` → `service`/`web`/`ops-1.8.0`, nhãn OCI đều `1.8.0`. Kiểm nghiệm hai
+tầng như P309: (1) `kiem-nghiem.ts` trên chồng demo (container `gateway` dùng một lần trong mạng demo, `admin01`) —
+**21/21**; (2) `csbh kiem-nghiem` THẬT với ba ảnh vừa dựng: cây chương trình bung bằng `ban-cai.sh`, tệp cấu hình và
+workspace tạm trong `workspace/`, ảnh gắn sang một tên kho CHỈ CÓ Ở MÁY NÀY (`csbh-kiem-local`) để thẻ `-latest` thật
+(đang `1.7.2`, chồng `csbh-prod` cũ trên máy dùng nó) không bị đụng — **21/21 trong 91 giây**, chồng kiểm dọn còn 0
+container · 0 volume · 0 mạng; thẻ tạm và thư mục tạm đã gỡ. **Chưa đẩy** (`make day-anh` cần `docker login`, người
+dùng tự chạy cùng `cap-nhat` trên VPS).
+
 **77/77 xanh.**
