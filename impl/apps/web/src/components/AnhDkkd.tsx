@@ -39,8 +39,11 @@ export const coDoiAnh = (k: KeHoachAnh): boolean => k.them.length > 0 || k.go.le
 
 const laAnh = (ten: string): boolean => /\.(png|jpe?g|gif|webp|bmp)$/i.test(ten);
 
-/** Danh sách ảnh của một ĐKKD; `dkkdId` vắng (ĐKKD chưa tạo) thì rỗng ngay. */
-function useDsAnh(dkkdId: string | undefined) {
+/**
+ * Danh sách ảnh của một ĐKKD; `dkkdId` vắng (ĐKKD chưa tạo) thì rỗng ngay. `lanNgoai` — số đếm của NGƯỜI GỌI: tăng là
+ * đọc lại (`0327`: lưu hộp *Sửa* xong thì id ĐKKD KHÔNG đổi, nên chỉ phụ thuộc id là giữ danh sách cũ trên trang).
+ */
+function useDsAnh(dkkdId: string | undefined, lanNgoai = 0) {
   const [ds, datDs] = useState<AnhDkkd[] | null>(dkkdId ? null : []);
   const [loi, datLoi] = useState<unknown>(null);
   const [lan, datLan] = useState(0);
@@ -58,7 +61,7 @@ function useDsAnh(dkkdId: string | undefined) {
         if (!huy.signal.aborted) datLoi(e);
       });
     return () => huy.abort();
-  }, [dkkdId, lan]);
+  }, [dkkdId, lan, lanNgoai]);
   return { ds, loi, taiLai: () => datLan((x) => x + 1) };
 }
 
@@ -127,8 +130,8 @@ function useMoAnh(dkkdId: string | undefined) {
 const phuCua = (a: AnhDkkd) => `${a.uploadedByTen ?? 'Không rõ người tải'} · ${ngayGio(a.uploadedAt)}`;
 
 /** Trang khách hàng: ảnh CHỈ XEM. `nhacSua` — người sửa được ĐKKD thì nói chỗ thêm/gỡ ảnh. */
-export function AnhDkkdXem({ dkkdId, nhacSua }: { dkkdId: string; nhacSua: boolean }) {
-  const { ds, loi, taiLai } = useDsAnh(dkkdId);
+export function AnhDkkdXem({ dkkdId, nhacSua, lan = 0 }: { dkkdId: string; nhacSua: boolean; lan?: number }) {
+  const { ds, loi, taiLai } = useDsAnh(dkkdId, lan);
   const duong = useDuongAnh(dkkdId, ds);
   const mo = useMoAnh(dkkdId);
   return (

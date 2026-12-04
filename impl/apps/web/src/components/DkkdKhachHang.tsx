@@ -62,6 +62,8 @@ export function KhoiDkkdTrang({
   taiLai: () => void;
 }) {
   const [mo, datMo] = useState<'sua' | 'doi' | null>(null);
+  /** `0327` — tăng sau mỗi lượt lưu của hộp Sửa/Đổi: khối ảnh đọc lại (id ĐKKD không đổi khi chỉ sửa). */
+  const [lanAnh, datLanAnh] = useState(0);
   const dungChung = dongDungChung(dkkd.soKhach, dkkd.soKhachTdvKhac);
   const doiDuoc = laTdvPhuTrach && dangHopTac;
 
@@ -118,7 +120,7 @@ export function KhoiDkkdTrang({
         </dl>
 
         {/* `0326` — trang khách hàng CHỈ XEM ảnh; thêm/gỡ trong hộp *Sửa đăng ký kinh doanh* (chốt 04/12). */}
-        <AnhDkkdXem dkkdId={dkkd.id} nhacSua={dkkd.suaDuoc} />
+        <AnhDkkdXem dkkdId={dkkd.id} nhacSua={dkkd.suaDuoc} lan={lanAnh} />
 
         <div className="dkkd-chan">
           {dungChung && <p className="dkkd-dung-chung">{dungChung}</p>}
@@ -132,6 +134,7 @@ export function KhoiDkkdTrang({
           dong={() => datMo(null)}
           xong={() => {
             datMo(null);
+            datLanAnh((x) => x + 1);
             taiLai();
           }}
         />
@@ -144,6 +147,7 @@ export function KhoiDkkdTrang({
           dong={() => datMo(null)}
           xong={() => {
             datMo(null);
+            datLanAnh((x) => x + 1);
             taiLai();
           }}
         />

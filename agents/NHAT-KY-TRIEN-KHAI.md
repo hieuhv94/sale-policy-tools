@@ -23979,3 +23979,17 @@ hướng dẫn `tdv/khach-hang-dkkd.png` chụp lại. `make test` đầy đủ 
 `tests/web` + tệp thuần **1572/1572**.
 
 **1572/1572 xanh** (typecheck + `tests/web` + tệp thuần — phần chạy được khi demo bật; `make test` đầy đủ chạy ở lượt tắt demo kế tiếp).
+
+## P377 — `0327`: ảnh ĐKKD trên trang khách cập nhật ngay sau lượt lưu hộp Sửa
+
+Lỗi người dùng báo khi xem demo (04/12): *"phải tải lại trang thông tin khách hàng mới thấy được ảnh của đăng ký kinh
+doanh thay đổi"*. Lỗi của chính `0326`: lưu hộp *Sửa* xong thì trang tải lại khách hàng, nhưng khối ảnh (`AnhDkkdXem`)
+chỉ đọc lại khi **id** ĐKKD đổi — chỉ sửa thì id giữ nguyên, danh sách ảnh cũ nằm lại. Hộp *Đổi* không dính (id đổi),
+hộp lập khách không dính (sang trang mới). Chữa: khối ảnh nhận `lan`, số đếm tăng mỗi lượt lưu của hộp Sửa/Đổi.
+
+Ca kiểm dựng CẢ trang khách hàng với máy chủ giả có trạng thái (danh sách ảnh rỗng trước, có ảnh sau lượt gắn), mở hộp
+*Sửa*, chọn ảnh, Lưu, rồi đòi ảnh hiện trong khối ĐKKD của trang. Lượt đầu ca đỏ vì lý do SAI — bộ chọn tệp của ca lấy ô
+tải CUỐI trang, tức ô *Thêm giấy tờ* của hồ sơ pháp lý, và mở hộp hỏi loại giấy tờ; giới hạn bộ chọn vào khối ảnh ĐKKD
+thì ca đỏ đúng lý do. Phá: bỏ bước tăng số đếm → ca đỏ.
+
+**1539/1539 xanh** (`tests/web`; typecheck sạch; `make test` đầy đủ chưa chạy — demo bật, máy chủ không đổi).

@@ -949,7 +949,8 @@ const mayGhi = (tra: (u: string, i?: RequestInit) => Response | undefined = () =
   return goi;
 };
 const chonTep = async (ten: string) => {
-  const o = [...document.querySelectorAll('.vung-tai-len input[type=file]')].at(-1) as HTMLInputElement;
+  // Ô tải của KHỐI ẢNH ĐKKD đang soạn — trang khách hàng còn ô *Thêm giấy tờ* của hồ sơ pháp lý.
+  const o = document.querySelector('.dkkd-anh-soan .vung-tai-len input[type=file]') as HTMLInputElement;
   await userEvent.setup().upload(o, new File(['%PDF-1.4'], ten, { type: 'application/pdf' }));
 };
 /** Chỉ các lượt ghi (bỏ GET), dạng `PHƯƠNG đường-không-query`. */
@@ -1154,5 +1155,41 @@ describe('`0326` hộp Đổi: ĐKKD MỚI tạo kèm ảnh', () => {
     await nguoi.click(screen.getByRole('button', { name: 'Tạo và đổi sang đăng ký này' }));
     await waitFor(() => expect(xong).toHaveBeenCalled());
     expect(ghi(goi)).toEqual(['POST /customers/kh-1/doi-dkkd', 'POST /files', 'POST /customers/dkkd/dk-2/anh']);
+  });
+});
+
+describe('`0327` lưu hộp Sửa ĐKKD xong thì ảnh trên trang khách CẬP NHẬT NGAY, không phải tải lại trang', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+  it('thêm một ảnh trong hộp Sửa → đóng hộp → ảnh mới hiện trên trang', async () => {
+    dangNhap(TOI, 'TDV');
+    let daThem = false;
+    mayGhi((u, i) => {
+      const m = i?.method ?? 'GET';
+      if (u.includes('/auth/me')) return json(JSON.parse(localStorage.getItem('csbh:phien')!).user);
+      if (u.endsWith('/customers/dkkd/dk-1/anh') && m === 'GET') return json(daThem ? [ANH_1] : []);
+      if (u.endsWith('/customers/dkkd/dk-1/anh') && m === 'POST') {
+        daThem = true;
+        return json({ id: ANH_1.id }, 201);
+      }
+      if (u.includes('/files?') && m === 'POST') return json({ objectKey: ANH_1.objectKey, sizeBytes: '8' }, 201);
+      if (m === 'PATCH') return json(DK);
+      if (/\/customers\/kh-1($|\?)/.test(u)) return json(KH);
+      if (u.includes('/policies/current')) return json({ code: 'NO_ACTIVE_POLICY' }, 404);
+      if (u.includes('/documents') || u.includes('/customers/dkkd/')) return json([]);
+      return json({ items: [], total: 0 });
+    });
+    moTrang();
+    await screen.findByText('Chưa có ảnh giấy đăng ký kinh doanh.');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sửa đăng ký kinh doanh' }));
+    await screen.findByRole('dialog');
+    await chonTep(ANH_1.fileName);
+    await userEvent.setup().click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await within(document.querySelector('.khoi-dkkd')!).findByText(ANH_1.fileName)).toBeDefined();
   });
 });
