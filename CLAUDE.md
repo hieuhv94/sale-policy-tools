@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 99 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 100 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -97,16 +97,19 @@ Người dùng đưa một phản hồi, thường bằng lời khách hàng. M�
 Nghi ngờ một lỗi thì **dựng lại trên chồng demo thật** và dán con số đo được vào nhật ký, đừng mô tả
 suông — hai lỗi của `0085` đều tìm ra theo đường này.
 
-## Trạng thái hiện tại (08/11/2026)
+## Trạng thái hiện tại (04/12/2026)
 
-**ĐANG LÀM — ĐĂNG KÝ KINH DOANH (ĐKKD)** trên nhánh `dkkd` (P372–P375, `0322`–`0325`): thiết kế
-`agents/KE-HOACH-DANG-KY-KINH-DOANH.md`, kế hoạch `agents/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI.md`, sổ tiến độ
-`.superpowers/sdd/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI/progress.md`. **P372 XONG** (máy chủ: lược đồ `0146`–`0148`,
-khách đọc/ghi qua ĐKKD, tra MST, sửa ĐKKD có khoá lạc quan) — **4338/4338**. **P373 XONG** (đổi ĐKKD, ĐKKD hết khách tự xoá cùng
-ảnh, ảnh giấy ĐKKD qua `document` chủ `DKKD`) — **4355/4355**. **P374 XONG** (tên hiển thị ở mọi thư, chuông,
-read-model — ghép ở MỘT chỗ `tenHienThi` của `customer`, nơi khác đọc trường `tenHienThi`; ca quét cấm
-`customerName: x.name`) — **4357/4357**. Biểu mẫu khách hàng của giao diện HỎNG với máy chủ mới cho tới chặng giao
-diện. Còn: giao diện (P375), demo.
+**XONG — ĐĂNG KÝ KINH DOANH (ĐKKD)** trên nhánh `dkkd` (P372–P375, `0322`–`0325`, migration `0146`–`0149`), chưa
+gộp vào `v1.0`: thiết kế `agents/KE-HOACH-DANG-KY-KINH-DOANH.md`, kế hoạch `agents/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI.md`,
+sổ tiến độ `.superpowers/sdd/KE-HOACH-DANG-KY-KINH-DOANH-TRIEN-KHAI/progress.md` (mọi quyết định tự chốt ghi ở đó). Khách
+hàng = ĐIỂM BÁN; sáu trường pháp nhân ở `cus.dang_ky_kinh_doanh` (MST duy nhất ở đây), khách đọc qua `KHACH_COT` giữ
+TÊN CỘT CŨ nên internal API không đổi hình dạng. Sửa ĐKKD: TDV phụ trách ≥1 khách đang hợp tác gắn nó (DẪN XUẤT, cờ
+`suaDuoc` của máy chủ), khoá lạc quan `phien_ban`; ĐKKD tự xoá khi khách cuối cùng rời đi. **Tên hiển thị** (luật 3.8)
+ghép ở MỘT chỗ `tenHienThi` của `customer` — bản SQL `public.ten_hien_thi` chỉ để `0149` chép cho read-model cũ, có ca
+đối chiếu. Giao diện: `lib/dkkd.ts` (`taoTraMst` chống đua), `KhoiDkkd.tsx` (hộp lập), `DkkdKhachHang.tsx` (trang
+khách, hộp Sửa/Đổi). **`0147` DỪNG khi hai khách trùng MST sau chuẩn hoá** — `04-TRIEN-KHAI` có câu SQL kiểm trước.
+Diễn tập nâng cấp từ `1.7.2` sạch (12 giây); `./csbh cap-nhat` thật chưa chạy, `VERSION` chưa nâng.
+**P375: 4413/4413 xanh.**
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

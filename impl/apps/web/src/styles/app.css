@@ -5381,5 +5381,9 @@ td .cat-hai-dong { display: -webkit-inline-box; vertical-align: top; }
   font-size: var(--chu-nho);
 }
 .dkkd-xung-dot p { margin: 0; }
-.dkkd-so-sanh { background: var(--mau-nen); border-radius: var(--bo-goc-nho); }
-.dkkd-so-sanh td { overflow-wrap: anywhere; }
+/* Bảng so sánh xung đột: ba cột CHIA ĐỀU và chữ XUỐNG DÒNG — luật chung `th, td { white-space: nowrap }` làm bảng
+   rộng hơn hộp ở khổ 390 và cột *Bạn đang sửa* bị cắt mất (QA thật P375; trang không cuộn ngang nên phép đo
+   `scrollWidth` không bắt được — chỉ ảnh chụp thấy). */
+.dkkd-so-sanh { background: var(--mau-nen); border-radius: var(--bo-goc-nho); table-layout: fixed; width: 100%; }
+.dkkd-so-sanh th,
+.dkkd-so-sanh td { white-space: normal; overflow-wrap: anywhere; padding: var(--k2); vertical-align: top; }

@@ -625,6 +625,10 @@ khách hàng dùng chung một ĐKKD.
 - **Không có nút xoá ĐKKD**; ĐKKD tự mất khi khách cuối cùng rời nó (đổi ĐKKD, xoá hẳn, xoá vĩnh viễn) — khách đã
   xoá thường vẫn giữ ĐKKD (và mã số thuế).
 - CSBH chụp thông tin ĐKKD lúc gửi duyệt như mọi thông tin khách hàng: sửa ĐKKD **không** đổi CSBH đã gửi duyệt.
+- Màn hình `sửa 04/12` (mockup duyệt 03/12): trang khách hàng có khối **Đăng ký kinh doanh** riêng, sau thông tin điểm
+  bán, trước *Thông tin giao hàng*; tiêu đề trang là **tên hiển thị**, dòng phụ *Mã KH · Tỉnh*. Thẻ danh sách khách
+  hàng: *Mã · Loại*, tên hiển thị (tối đa hai dòng), *Tỉnh · MST*. Hộp *Sửa khách hàng* chỉ sửa ô điểm bán — ĐKKD sửa
+  hoặc đổi ở khối ĐKKD.
 
 ### 6.1a. Thông tin giao hàng `mới 15/11`
 

@@ -382,6 +382,40 @@ hiện đúng một cột — cái tên — nên hai mẫu trùng tên là hai d
 phân biệt được. Hệ quả khi sửa một mẫu: tải bản mới lên phải đặt **tên khác**,
 rồi vô hiệu hoá bản cũ; tên cũ không dùng lại được.
 
+### Nâng cấp lên bản ĐĂNG KÝ KINH DOANH `mới 04/12`
+
+Ba migration: `0146` (thêm loại chủ tệp `DKKD`), `0147` (bảng đăng ký kinh doanh + ảnh; **mỗi khách hàng hiện có thành
+MỘT đăng ký kinh doanh riêng**, không gộp gì; giấy *Giấy đăng ký kinh doanh* trong hồ sơ pháp lý chuyển thành ảnh của
+đăng ký kinh doanh, cùng tệp trên kho), `0148` (gỡ sáu cột pháp nhân khỏi bảng khách hàng). Đi bằng `./csbh cap-nhat`.
+
+**`0147` DỪNG nếu hai khách hàng trùng mã số thuế SAU KHI bỏ dấu cách, dấu chấm, gạch nối** (ví dụ `0108 456 721` và
+`0108456721`) — mã số thuế duy nhất ở cấp đăng ký kinh doanh, và hệ thống không gộp hộ hai khách. Câu lỗi in từng nhóm
+`mst (mã khách, …)`, khách đã xoá có ghi *— đã xoá*. Kiểm TRƯỚC khi nâng cấp, trên bản đang chạy (chỉ đọc):
+
+```sh
+sudo csbh psql -c "SELECT regexp_replace(id_number, '\D', '', 'g') AS mst, string_agg(code, ', ') FROM cus.customer
+  WHERE regexp_replace(coalesce(id_number, ''), '\D', '', 'g') <> '' GROUP BY 1 HAVING count(*) > 1;"
+```
+
+| | |
+| --- | --- |
+| Rỗng | Nâng cấp được |
+| Có dòng | Sửa mã số thuế của một khách trong mỗi nhóm (gõ nhầm), rồi chạy lại `sudo csbh cap-nhat` |
+| Lỡ chạy rồi | Không mất gì — migration chạy trong một transaction. Sửa xong chạy lại `sudo csbh cap-nhat` |
+
+| Điều xảy ra | Ai làm gì sau đó |
+| --- | --- |
+| Mỗi khách một đăng ký kinh doanh; chưa khách nào **dùng chung** | Khi hai khách cũ thật ra là hai điểm bán của cùng một hộ kinh doanh (trước đây phải khai hai mã số thuế khác nhau), Trình dược viên dùng **Đổi đăng ký kinh doanh** để gắn khách thứ hai vào đăng ký của khách thứ nhất |
+| Tên khách hàng ở mọi màn hình, thư, file Excel thành **tên hiển thị** *Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)* | Báo trước người dùng — tiêu đề thư đổi theo. Tờ CSBH và hợp đồng **không đổi** |
+| Hộp *Lập khách hàng* hỏi **mã số thuế trước** | Hướng dẫn sử dụng §5 |
+| Hồ sơ pháp lý còn ba loại; giấy ĐKKD cũ nằm ở phần ảnh của khối *Đăng ký kinh doanh* | Không ai làm gì |
+| **`lui-lai` không dùng được** (đã có migration mới) | Muốn quay lại thì phục hồi bản sao lưu `cap-nhat` tạo ngay trước khi nâng cấp |
+
+Ca kiểm `tests/db/nang-cap-dkkd.test.ts` dựng CSDL ở lược đồ `0145`, nạp dữ liệu (khách đang hợp tác/đã xoá, MST có/rỗng,
+hồ sơ pháp lý đủ bốn loại, hồ sơ có ảnh chụp), chạy migration và đòi bảng kê mọi bảng ngoài phạm vi khớp; cộng ca DỪNG.
+
+---
+
 ### Nâng cấp lên bản GỘP KHOẢNG TRẮNG TRONG MÃ `mới 26/11`
 
 Migration `0145` dọn mã khách hàng và mã hồ sơ đã lưu: mọi dãy khoảng trắng giữa mã (dấu cách đôi, NBSP chép

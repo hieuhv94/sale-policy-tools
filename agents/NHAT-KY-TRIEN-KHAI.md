@@ -23856,3 +23856,90 @@ B12/B13/C8 (sửa hoặc đổi ĐKKD khi khách đang có hồ sơ) phủ bởi
 sang sửa qua ĐKKD ở P372: sửa SAU khi gửi → ảnh chụp và bản mềm không đổi; hồ sơ bị trả về → đọc sống.
 
 **4357/4357 xanh.**
+
+## P375 — `0325`: giao diện đăng ký kinh doanh, bộ nạp demo, hướng dẫn
+
+Việc 9–12 của kế hoạch ĐKKD. Mockup đã duyệt 03/12 bị xoá khỏi claude.ai sau khi duyệt; dựng lại được 11 khung từ lịch sử
+phiên (các lượt ghi tệp mockup), và đó là bản giao diện bám theo — trừ chỗ luật 3.8 (chốt sau mockup) đè lên.
+
+**Phần thuần** `apps/web/src/lib/dkkd.ts`: kiểu khớp máy chủ, bản chép `chuanMst`/`loiMst` (ca đối chiếu hai bản trên
+cùng bảng ca ở `tests/http/ten-hien-thi.test.ts` — jsdom không nạp được gói máy chủ), sáu ô `ODkkd` dùng chung cho ba
+biểu mẫu, và **`taoTraMst`** — bộ tra MST đợi 400ms, huỷ lượt trước bằng `AbortController` VÀ chỉ báo kết quả cho lượt
+mới nhất theo số thứ tự lượt (Review Focus 2). Huỷ thôi không đủ: lượt cũ có thể đã trả về và nằm trong hàng vi tác vụ
+lúc lượt mới tới. Phá: bỏ phép so số lượt → 3 ca W2 đỏ. `tra` trả `boolean` *đã hẹn gọi* để khối về trạng thái *nhập*
+khi MST thôi tra được — gõ tới chữ số thứ 11 của một MST 13 số thì gợi ý của 10 số đầu phải tắt, không đứng lại.
+
+**Hộp lập khách** (`KhoiDkkd`): MST trước → *đã có* (nút *Dùng đăng ký kinh doanh này*, dòng nhắc khách đã xoá) ·
+*chưa có* (năm ô) · *tra hỏng* (vẫn cho khai, máy chủ chốt lúc lưu) → *đã gắn* (Sửa/Đổi). Trạng thái và sáu ô do hộp
+cha giữ — chỉ cha dựng thân `POST /customers`, ĐKKD và khách đi CÙNG một transaction. `409 DKKD_MST_DUPLICATE` lúc Lưu
+(người khác vừa tạo cùng MST) → khối tự tra lại và chuyển sang gợi ý dùng lại, không bật hộp lỗi. Lỗi **độ dài** MST chỉ
+báo sau khi rời ô: bản đầu báo đỏ từ phím đầu tiên (ca W1 đỏ vì câu nhắc *"Gõ đủ mã số thuế…"* bị lỗi đè) — đang gõ dở
+thì MST nào cũng thiếu số. Lỗi ký tự lạ vẫn báo ngay. Phá: nút Lưu không xét ĐKKD → 5 ca đỏ; bỏ nhánh tự chữa
+`DKKD_MST_DUPLICATE` → ca 409 đỏ.
+
+**Hộp SỬA khách chỉ bày tóm tắt ĐKKD** (tên, MST, liên kết trang khách hàng). Gộp sửa/đổi ĐKKD vào nút Lưu của hộp này là
+hai lượt ghi rời (`PATCH` khách + `PATCH` ĐKKD hoặc `doi-dkkd`) — đúng phản mục tiêu *"một lượt Lưu để lại nửa việc"*.
+Cái giá: từ trang hồ sơ bị trả về (`0224`) muốn sửa MST/tên HKD phải sang trang khách hàng.
+
+**Trang khách hàng** (`DkkdKhachHang.tsx`): tiêu đề = tên hiển thị, dòng phụ *Mã KH · Tỉnh*; khối điểm bán còn năm ô;
+khối ĐKKD (sáu trường, ảnh, *Dùng chung…*, *Sửa lần cuối*). Nút **Sửa** và vùng thêm ảnh theo cờ `suaDuoc` CỦA MÁY CHỦ —
+phá *"tự suy từ TDV phụ trách"* → 2 ca F6 đỏ, đúng hai trường hợp hai luật khác nhau: TDV khác có quyền qua khách THỨ
+HAI cùng ĐKKD, và TDV phụ trách một khách đã xoá. Nút **Đổi** chỉ TDV phụ trách khách đang hợp tác. Hộp **Sửa** có khoá
+lạc quan: 409 → bảng *Vừa được lưu / Bạn đang sửa* chỉ các ô khác nhau (so theo bản CHUẨN — `0912 888 123` và
+`0912888123` không phải hai giá trị), nút *Tải bản mới rồi sửa tiếp* nạp bản mới và phiên bản mới. Hộp **Đổi**: ba nhánh
+(đã có · chưa có → *Tạo và đổi* · chính nó → *Đây là đăng ký đang gắn.*, nút xám).
+
+**Tên hiển thị dài** (Review Focus 5): lớp `cat-hai-dong` (line-clamp 2, `overflow-wrap: anywhere`) + `title` đủ chữ ở
+thẻ danh sách khách, thẻ kanban, bảng danh sách hồ sơ. Thẻ danh sách khách: dòng phụ *Tỉnh · MST* thay địa chỉ đầu
+(`0154`) — hai điểm bán chung ĐKKD trùng cả tên HKD lẫn địa chỉ ĐKKD, nên địa chỉ thôi phân biệt được gì.
+
+**Ca cũ đổi theo**: 4 ca `0311` *câu báo trùng MST* (`CauTrungMst`) GỠ — luật ấy thay bằng dòng nhắc (W10); 9 ca `0223`
+(SĐT, chức danh) chuyển sang nhánh tạo mới ĐKKD; `0297` *"hai ô ngay dưới tên"* → *"thuộc nhóm Điểm bán"*; `0292` thứ tự
+hai chú thích đảo (khối ĐKKD đứng đầu); `0153` dãy ô khối thông tin và ca *"thẻ giữ địa chỉ"* viết lại; dữ liệu giả của
+năm tệp thêm `tenHienThi`. Hồ sơ pháp lý: ô loại còn ba (F7), nhãn *Giấy đăng ký kinh doanh* giữ để đọc tệp cũ.
+
+**Bộ nạp demo**: ĐKKD của `KH-0039` (khách tdv01 đã xoá) gắn thêm cho `KH-0041` (tdv01) và `KH-0042` (tdv02) qua đường
+thật (tra MST → lập khách `dkkd: { id }`), kèm một ảnh giấy ĐKKD. Ca I4 đọc mã nguồn bộ nạp (bộ kiểm không chạy bộ nạp);
+con số đo trên demo ở dưới.
+
+**Read-model của hồ sơ ĐÃ CÓ — lỗ của chính P374, tìm ra lúc soạn diễn tập**: `reporting` chỉ ghi tên hiển thị cho dòng
+được ĐỒNG BỘ LẠI, nên CSBH đang hiệu lực không ai đụng sau nâng cấp sẽ hiện tên HKD trần ở danh sách hồ sơ, kanban,
+Tổng quan và file Excel mãi mãi. Migration **`0149`** chép tên hiển thị cho mọi dòng cũ (lối `0137`) bằng hàm SQL
+`public.ten_hien_thi` — bản thứ hai bất đắc dĩ của luật 3.8 (migration không gọi được TypeScript), có ca đối chiếu với
+`tenHienThi` trên cùng bảng ca (`tests/db/ten-hien-thi-sql.test.ts`); mã ứng dụng không gọi nó. `String.trim` bỏ cả tab,
+xuống dòng, NBSP mà `btrim` mặc định chỉ bỏ dấu cách — khai đủ tập ký tự. Phá: bỏ `UPDATE` → ca nâng cấp `0149` đỏ; hàm
+chỉ `btrim` mặc định → ca tab/NBSP đỏ. **Hai lượt phá đầu KHÔNG chạy**: (1) chú thích SQL tôi thêm vào ca nâng cấp có
+backtick trong template literal (bẫy ghi ở `CLAUDE.md`, lần thứ sáu) — cả tệp không biên dịch, và lượt chạy trước báo
+*"2 tệp đỏ, 1 ca đỏ"* mà tôi đọc lướt nên tưởng tệp ấy xanh; (2) trình ghi tệp đổi chuỗi `\u00a0` thành ký tự NBSP thật
+trong migration, nên phép `sed` của lượt phá không khớp gì — giờ migration viết dạng thoát `\u00a0` thấy được.
+
+**Hai ca quét `tinh-thanh.test.ts` cắt khúc tới mốc `id="kh-so-nha"`** — ô ấy dời sang khối ĐKKD, `indexOf` trả `-1`
+và `slice` chạy tới cuối tệp: ca một đỏ (vớ `<select>` của ô Công nợ), **ca hai XANH VÌ LÝ DO SAI** (`goiY=` của ô
+khác). Mốc cuối đổi sang `id="kh-no"`, và ca đòi cả hai mốc có thật.
+
+**QA trên demo thật** (`make demo-mau` bản mới, Chrome không giao diện + CDP; tdv01 và tdv02 trên cùng ĐKKD):
+I4 — `GROUP BY dkkd_id HAVING count(DISTINCT tdv_user_id) >= 2` ra **1 ĐKKD, 2 TDV, 3 khách (1 đã xoá), 1 ảnh**.
+Ba khổ 1440 · 768 · 390, năm màn hình (danh sách · hộp lập có gợi ý + dòng nhắc · trang khách · hộp sửa xung đột ·
+hộp đổi): **`scrollWidth − clientWidth = 0` ở mọi chỗ**. Nhưng **ảnh 390 bắt được thứ phép đo ấy không bắt**: bảng so
+sánh xung đột tràn trong hộp, cột *Bạn đang sửa* bị cắt — luật chung `th, td { white-space: nowrap }`; trang không cuộn
+ngang vì hộp ẩn phần tràn. Chữa: bảng `table-layout: fixed` + ô xuống dòng (ca đọc CSS). Xung đột: tdv02 lưu qua API
+trong lúc tdv01 mở hộp → *"Trinh duoc vien 02 vừa lưu thay đổi… lúc 10:08. Bản của bạn chưa được lưu."*, bảng hai
+hàng (người đại diện, số điện thoại). Đổi khách CUỐI CÙNG khỏi một ĐKKD qua giao diện → ĐKKD cũ còn **0 dòng**; gõ lại
+MST cũ ra nhánh *chưa có*. Ảnh hướng dẫn TDV: `khach-hang-lap-dkkd.png`, `khach-hang-dkkd.png` (mới),
+`khach-hang-chi-tiet.png` (chụp lại); `khach-hang-danh-sach.png` gỡ (thẻ đã đổi, bước của nó nay dùng ảnh hộp lập).
+
+**Diễn tập nâng cấp** (worktree `70aefd8` = bản `1.7.2` → `make demo` + `make demo-mau` bản cũ + hai giấy ĐKKD tải qua
+API cũ → bảng kê → dừng ứng dụng → `migrate` của nhánh này → bảng kê → dựng lại service KHÔNG xoá CSDL): migrate
+**12 giây**, áp `0146`–`0149`; 41 khách → **41 ĐKKD**; 2 giấy ĐKKD → 2 ảnh ĐKKD (hồ sơ pháp lý còn 0), tải lại qua
+`document` sha256 khớp; **122/122** dòng read-model mang tên hiển thị; bảng kê lệch ĐÚNG năm bảng đã chốt + hai bảng
+mới, **không bảng nào khác lệch**; dựng service 56 giây. **Không chạy `./csbh cap-nhat` thật và kiểm nghiệm 21 ca**
+(cần ảnh trên registry) — cùng giới hạn P350. `VERSION` CHƯA nâng.
+
+Tài liệu: HDSD §5 viết lại (ĐKKD, tên hiển thị, ô điểm bán, hồ sơ pháp lý ba loại, MST khi xoá khách), `04-TRIEN-KHAI`
+mục *Nâng cấp lên bản ĐĂNG KÝ KINH DOANH* (`0147` DỪNG khi MST trùng sau chuẩn hoá + câu SQL kiểm trước), YCNV §6.1b
+(màn hình), KIEN-TRUC (`0149`), trang *Hướng dẫn* của TDV (hai bước mới, hai câu hỏi thường gặp).
+
+Lượt đầy đủ cuối: 4412/4413 — ca đỏ là danh sách migration đích danh của `nang-cap-giao-hang.test.ts` (thêm
+`0149`), chạy lại xanh.
+
+**4413/4413 xanh.**

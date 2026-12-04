@@ -1845,6 +1845,8 @@ async function main(): Promise<void> {
     daLap += 3;
   }
 
+  const soDungChung = await dkkdDungChung();
+
   const bl = await binhLuanMau();
   const lech = await choDauVet();
   const tb = await donThongBao();
@@ -1857,8 +1859,51 @@ async function main(): Promise<void> {
       // sẽ nói về thứ nó không làm.
       `${SO_THU_HONG} thư hỏng, ` +
       `${lech} hồ sơ cần cập nhật, ${tb.tong} thông báo (${tb.chuaDoc} chưa đọc), ` +
-      `${bl} bình luận mẫu, ${soGiaoHang} thông tin giao hàng, ${soKhachDaXoa} khách hàng đã xoá`,
+      `${bl} bình luận mẫu, ${soGiaoHang} thông tin giao hàng, ${soKhachDaXoa} khách hàng đã xoá, ` +
+      `${soDungChung} điểm bán dùng chung đăng ký kinh doanh`,
   );
+}
+
+// --- Đăng ký kinh doanh dùng chung (`0325`) ---------------------------------------
+
+/**
+ * ĐKKD DÙNG CHUNG cho demo (I4). ĐKKD của `KH-0039` (khách tdv01 ĐÃ XOÁ — ĐKKD và MST vẫn giữ chỗ, luật 3.11) được
+ * gắn thêm cho hai điểm bán MỚI: `KH-0041` của tdv01 và `KH-0042` của tdv02 — đúng đường người dùng đi: tra MST rồi
+ * lập khách với `dkkd: { id }`. Người xem demo thấy: dòng nhắc khách đã xoá khi gõ MST ấy (luật 3.14), dòng *Dùng
+ * chung cho 2 khách hàng, 1 khách do trình dược viên khác phụ trách*, và cả tdv01 lẫn tdv02 sửa được ĐKKD ấy. Kèm
+ * một ảnh giấy ĐKKD (hai bước: tải lên `document` chủ `DKKD`, rồi gắn ở `customer`).
+ *
+ * Hai điểm bán mới KHÔNG có hồ sơ CSBH — chạy SAU mọi vòng sinh hồ sơ, nên không vòng nào chọn trúng chúng.
+ */
+async function dkkdDungChung(): Promise<number> {
+  const dk = await goi<{ id: string; khachDaXoa: unknown[] }>(`/customers/dkkd/tra-mst?mst=${mst(39)}`, 'tdv01');
+  if (dk.khachDaXoa.length === 0) throw new Error('ĐKKD dùng chung: ĐKKD của KH-0039 không có khách đã xoá');
+  const DIEM_BAN: [string, string, string, string][] = [
+    ['KH-0041', 'tdv01', 'Nhà thuốc Hồng Phúc – Lê Chân', 'Phạm Thị Hồng'],
+    ['KH-0042', 'tdv02', 'Nhà thuốc Hồng Phúc – Kiến An', 'Nguyễn Văn Kiên'],
+  ];
+  for (const [code, ai, coSoYTe, nguoi] of DIEM_BAN) {
+    await goi('/customers', ai, {
+      code,
+      customerType: 3,
+      province: 'Hải Phòng',
+      debtTerm: 'SAU_NHAN_HANG',
+      nguoiPhuTrachMaHang: nguoi,
+      coSoYTe,
+      dkkd: { id: dk.id },
+    });
+  }
+  const ten = 'giay-dang-ky-kinh-doanh-trang-1.png';
+  const buf = anhMau();
+  const f = new FormData();
+  f.append('file', new Blob([buf], { type: 'image/png' }), ten);
+  const tep = await guiTep<{ objectKey: string; sizeBytes: string }>(
+    `/files?ownerKind=DKKD&ownerId=${dk.id}&purpose=DKKD&fileName=${encodeURIComponent(ten)}`,
+    'tdv01',
+    f,
+  );
+  await goi(`/customers/dkkd/${dk.id}/anh`, 'tdv01', { fileName: ten, objectKey: tep.objectKey, sizeBytes: tep.sizeBytes });
+  return DIEM_BAN.length;
 }
 
 // --- Bình luận mẫu (`0265`) -----------------------------------------------------

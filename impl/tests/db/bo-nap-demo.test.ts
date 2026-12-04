@@ -300,3 +300,29 @@ describe('`0205` bộ nạp demo chỉ dùng tên tỉnh/thành hợp lệ', () 
     }
   });
 });
+
+/**
+ * `0325` I4 — demo có ít nhất một ĐKKD DÙNG CHUNG giữa HAI TDV, có khách đã xoá và có ảnh.
+ *
+ * Bộ kiểm không chạy bộ nạp (cần chồng demo), nên ca này đọc mã nguồn như các ca trên; con số thật — `SELECT dkkd_id
+ * FROM cus.customer GROUP BY dkkd_id HAVING count(DISTINCT tdv_user_id) >= 2` — đo trên chồng demo ở lượt QA và ghi
+ * vào nhật ký P375.
+ */
+describe('`0325` I4 bộ nạp demo dựng ĐKKD dùng chung', () => {
+  const s = readFileSync('scripts/seed-demo.ts', 'utf8');
+  const khoi = s.slice(s.indexOf('async function dkkdDungChung'), s.indexOf('// --- Bình luận mẫu'));
+
+  it('bước dùng chung CÓ chạy, và gắn ĐKKD đã có (`dkkd: { id }`) cho điểm bán của tdv01 VÀ tdv02', () => {
+    expect(s).toMatch(/const soDungChung = await dkkdDungChung\(\);/);
+    expect(khoi).toContain('dkkd: { id: dk.id }');
+    const diemBan = [...khoi.matchAll(/\['KH-\d+', '(tdv\d+)'/g)].map((m) => m[1]);
+    expect(new Set(diemBan)).toEqual(new Set(['tdv01', 'tdv02']));
+  });
+
+  it('ĐKKD được chọn là của khách ĐÃ XOÁ (dòng nhắc luật 3.14 có dữ liệu), và có ảnh qua đường thật', () => {
+    expect(khoi).toContain('tra-mst?mst=${mst(39)}');
+    expect(s).toMatch(/\['KH-0039', 'Nhà thuốc Hồng Phúc'/);
+    expect(khoi).toContain('ownerKind=DKKD&ownerId=${dk.id}&purpose=DKKD');
+    expect(khoi).toContain('/customers/dkkd/${dk.id}/anh');
+  });
+});

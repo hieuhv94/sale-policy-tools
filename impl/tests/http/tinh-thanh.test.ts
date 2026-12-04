@@ -148,8 +148,13 @@ describe('`0205` biểu mẫu khách hàng dùng Ô CHỌN, không phải ô gõ
      * trôi khỏi bảng của máy chủ ở lượt sửa danh sách đầu tiên.
      */
     const s = nguon();
-    const khoi = s.slice(s.indexOf('id="kh-tinh"'), s.indexOf('id="kh-so-nha"'));
-    expect(khoi).not.toBe('');
+    // `0325` — ô *Số nhà* (mốc cuối cũ) dời sang khối ĐKKD; mốc cuối giờ là ô Công nợ, ô kế tiếp của nhóm Điểm bán.
+    // Cả hai mốc phải CÓ: thiếu một là `slice` chạy tới cuối tệp và ca kiểm đọc nhầm khúc khác.
+    const dau = s.indexOf('id="kh-tinh"');
+    const cuoi = s.indexOf('id="kh-no"');
+    expect(dau, 'mất mốc id="kh-tinh"').toBeGreaterThan(0);
+    expect(cuoi, 'mất mốc id="kh-no" sau ô tỉnh').toBeGreaterThan(dau);
+    const khoi = s.slice(dau, cuoi);
     // `0280` — `<select>` thành `ChonCoGo`: gõ để tìm, nhưng vẫn là danh sách ĐÓNG.
     expect(khoi).toContain('<ChonCoGo');
     expect(khoi).not.toContain('<select');
@@ -166,7 +171,12 @@ describe('`0205` biểu mẫu khách hàng dùng Ô CHỌN, không phải ô gõ
      * chọn. Phép canh đổi từ "có mục rỗng" sang "không tự điền".
      */
     const s = nguon();
-    const khoi = s.slice(s.indexOf('id="kh-tinh"'), s.indexOf('id="kh-so-nha"'));
+    // `0325` — cùng mốc cuối với ca trên. Tới `0325` ca này XANH VÌ LÝ DO SAI: mốc `kh-so-nha` mất thì `slice` chạy
+    // tới cuối tệp, và `goiY=` của một ô khác cũng làm nó xanh.
+    const dau = s.indexOf('id="kh-tinh"');
+    const cuoi = s.indexOf('id="kh-no"');
+    expect(cuoi).toBeGreaterThan(dau);
+    const khoi = s.slice(dau, cuoi);
     expect(khoi).toContain('goiY=');
     expect(khoi).not.toContain('mucRong');
     expect(khoi).toContain('giaTri={g.province}');

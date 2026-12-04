@@ -188,7 +188,7 @@ viên (giữ bản ghi để tra cứu): **Xoá vĩnh viễn** xoá hẳn khỏi
 | Nút | **Xoá vĩnh viễn** ở đầu trang hồ sơ | **Xoá vĩnh viễn** ở đầu trang khách hàng |
 | Xoá cùng | dòng sản phẩm, tệp (bản mềm, bản scan, tệp bình luận), bình luận, thông báo, dòng báo cáo | **mọi hồ sơ của khách** (như cột bên), tệp hồ sơ pháp lý, thông tin giao hàng |
 | Điều kiện | mọi trạng thái; **chỉ phiên bản mới nhất** của khách — còn bản mới hơn thì hộp chỉ ra bản ấy để xoá trước | mọi trạng thái của khách (kể cả *Đã xoá*) |
-| Sau khi xoá | CSBH cũ mà bản thử đã thay thế **vẫn Hết hiệu lực** | mã khách hàng và mã số thuế **được trả lại**, lập lại được |
+| Sau khi xoá | CSBH cũ mà bản thử đã thay thế **vẫn Hết hiệu lực** | mã khách hàng **được trả lại**, lập lại được; mã số thuế trả lại khi đó là khách cuối cùng của đăng ký kinh doanh (đăng ký kinh doanh mất theo, `sửa 04/12`) |
 
 Hộp thoại bày đủ thứ sẽ mất **trước** ô xác nhận — đọc kỹ để chắc mình đang ở đúng hồ sơ / đúng khách. Rồi **gõ lại
 mã**, đúng từng ký tự **kể cả chữ hoa và chữ thường**; nút mới sáng. **Nhật ký giữ nguyên** (mọi dòng cũ của hồ sơ
@@ -664,13 +664,90 @@ trễ vài giây so với thực tế; riêng danh sách *Việc của tôi* th�
 
 ## 5. Lập khách hàng (TDV)
 
-*Khách hàng* → điền mã, **tên Hộ kinh doanh/tên Công ty**, **tên cơ sở y tế**, **tên người phụ trách mã
-hàng**, loại khách hàng, **Tỉnh/Thành phố** và **Số nhà, Phường xã** theo đăng ký kinh doanh, người đại
-diện, **mã số thuế**, số điện thoại.
+`sửa 04/12` — hộp *Lập khách hàng* có **hai nhóm**: **Đăng ký kinh doanh** (thông tin pháp nhân, theo giấy đăng ký
+kinh doanh) rồi **Điểm bán** (mã khách hàng, loại khách hàng, **tên cơ sở y tế**, **tên người phụ trách**,
+**Tỉnh/Thành phố**, công nợ). Một khách hàng trong phần mềm là **một điểm bán**; nhiều điểm bán của cùng một hộ kinh
+doanh/công ty — mỗi điểm một Trình dược viên, một CSBH riêng — **dùng chung một đăng ký kinh doanh**.
 
-- **Tên cơ sở y tế và Tên người phụ trách** `mới 15/11` — **bắt buộc**, nằm ngay dưới tên khách
-  hàng vì cả ba in chung một dòng trên tờ CSBH: *Tên khách hàng (Người phụ trách - Tên cơ sở y tế)
-  \- Tỉnh/Thành phố*. Khách hàng lập **trước 15/11** chưa có hai ô này: trang khách hàng hiện dấu gạch,
+### Đăng ký kinh doanh `mới 04/12`
+
+Sáu thông tin của một đăng ký kinh doanh: **Tên Hộ kinh doanh/Tên Công ty** · **Số nhà, Phường xã** *(theo đăng ký kinh
+doanh)* · **Người đại diện** · *Chức danh người đại diện* · *Số điện thoại* · **Mã số thuế** (in đậm là bắt buộc), cộng
+phần **ảnh giấy đăng ký kinh doanh**. Mỗi khách hàng gắn **đúng một** đăng ký kinh doanh; **mã số thuế không trùng giữa
+hai đăng ký kinh doanh**.
+
+**Gõ mã số thuế TRƯỚC.** Gõ đủ số (10, 12 hoặc 13 chữ số; dấu cách, dấu chấm, gạch nối gõ kèm được) là phần mềm tự kiểm
+tra:
+
+| Kết quả | Màn hình | Bạn làm gì |
+|---|---|---|
+| **Đã có** đăng ký kinh doanh với mã số thuế này (có thể do Trình dược viên khác tạo) | Khung *"Đăng ký kinh doanh này đã có trong hệ thống"* bày tên, địa chỉ, người đại diện, số điện thoại và **số khách hàng đang dùng** | Bấm **Dùng đăng ký kinh doanh này** — không gõ lại năm ô kia |
+| **Chưa có** | *"Chưa có đăng ký kinh doanh nào với mã số thuế này"* và năm ô để khai | Khai rồi *Lập khách hàng* — đăng ký kinh doanh được tạo cùng lúc |
+| Chưa kiểm tra được (mất kết nối) | Câu báo chưa kiểm được, năm ô vẫn mở | Khai tiếp; lúc lưu phần mềm kiểm lại |
+
+Nút *Lập khách hàng* xám cho tới khi khách đã gắn được một đăng ký kinh doanh (đã bấm *Dùng*, hoặc đã khai đủ năm ô).
+
+- **Đăng ký kinh doanh có khách đã xoá** — khung gợi ý kèm một dòng nhắc: *"ĐKKD này có 1 khách đã xoá: KH-0039 — …, do
+  Nguyễn Văn An phụ trách. Nếu đây là điểm bán cũ quay lại thì nhờ Nguyễn Văn An khôi phục thay vì lập mới."* Vẫn dùng
+  được — chủ cũ mở điểm bán **mới** là việc bình thường. Nhưng nếu đó **đúng là điểm bán cũ quay lại** thì khôi phục khách
+  cũ, đừng lập mới: lập mới là một điểm bán có hai mã khách và lịch sử CSBH bị tách đôi.
+- **Đã gắn rồi** thì khung đổi thành tóm tắt kèm hai nút: **Sửa** (mở năm ô cùng mã số thuế để sửa ngay trong lượt lập —
+  hộp nói rõ *"Đăng ký này đang dùng cho N khách hàng. Bấm Lưu là sửa cho cả N"*) và **Đổi** (về ô mã số thuế trống để
+  gắn đăng ký khác).
+- **Người khác vừa tạo** đăng ký kinh doanh cùng mã số thuế trong lúc bạn đang khai: bấm *Lập khách hàng* thì khung tự
+  chuyển sang gợi ý *Dùng đăng ký kinh doanh này*, không lập trùng.
+- **Ảnh giấy đăng ký kinh doanh** thêm ở trang khách hàng **sau khi lưu**.
+
+**Trên trang khách hàng** khối **Đăng ký kinh doanh** nằm ngay dưới khối thông tin điểm bán, trên *Thông tin giao
+hàng*: sáu thông tin, phần **ảnh giấy đăng ký kinh doanh**, và cuối khối hai dòng:
+
+- *"Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Sửa ở đây là sửa cho cả 3."* — chỉ hiện khi
+  có từ hai khách hàng **đang hợp tác** dùng chung. Phần mềm chỉ nói **số lượng**, không bày tên hay mã khách của
+  Trình dược viên khác.
+- *"Sửa lần cuối: Trần Thị Bích · 02/12/2026 14:20"*. Sửa đăng ký kinh doanh **không gửi thư hay thông báo** cho ai.
+
+| Nút | Ai thấy |
+|---|---|
+| **Sửa** (và thêm/gỡ ảnh) | **Mọi Trình dược viên phụ trách ít nhất một khách đang hợp tác** dùng đăng ký kinh doanh này — kể cả khi khách đang xem là của người khác |
+| **Đổi đăng ký kinh doanh** | Chỉ **Trình dược viên phụ trách chính khách này**, khách đang hợp tác |
+| (không nút nào) | Trưởng bộ phận, Kế toán, Sale Admin, Ban lãnh đạo, Quản trị — **chỉ xem** |
+
+**Sửa đăng ký kinh doanh** sửa cho **mọi khách hàng dùng chung**. **CSBH đã gửi duyệt và CSBH đang có hiệu lực giữ
+nguyên** thông tin đã chụp lúc gửi; hồ sơ *Nháp* hoặc đang bị trả về thì đọc thông tin mới, gửi duyệt là chụp thông tin
+mới. Mã số thuế chỉ sửa khi gõ nhầm, và không được trùng đăng ký kinh doanh khác.
+
+> **Hai người cùng sửa.** Bạn mở hộp *Sửa*, trong lúc đó một Trình dược viên khác lưu trước: bấm *Lưu* thì phần mềm
+> **không ghi đè** mà báo *"Trần Thị Bích vừa lưu thay đổi cho đăng ký kinh doanh này lúc 10:42. Bản của bạn chưa được
+> lưu."*, kèm bảng **Vừa được lưu / Bạn đang sửa** cho những ô khác nhau. Bấm **Tải bản mới rồi sửa tiếp**, xem lại,
+> sửa rồi lưu.
+
+**Đổi đăng ký kinh doanh** — gõ mã số thuế của đăng ký mới: đã có thì **Đổi sang đăng ký này**; chưa có thì khai năm ô
+rồi **Tạo và đổi sang đăng ký này**; gõ đúng mã số thuế đang gắn thì phần mềm báo *"Đây là đăng ký đang gắn."*. Đổi
+được cả khi khách đang có CSBH hiệu lực — CSBH ấy giữ nguyên thông tin cũ.
+
+**Đăng ký kinh doanh không có nút xoá.** Nó tự mất (cùng ảnh của nó) khi **khách cuối cùng** — kể cả khách đã xoá —
+rời nó: đổi sang đăng ký khác, bị xoá hẳn (khách chưa có hồ sơ nào), hoặc bị Quản trị *Xoá vĩnh viễn*. Khi ấy mã số
+thuế dùng lại được.
+
+### Tên hiển thị của khách hàng `mới 04/12`
+
+Mọi chỗ nhắc tới một khách hàng — **tiêu đề trang khách hàng**, danh sách khách hàng, thẻ kanban và bảng danh sách hồ
+sơ, Tổng quan, tiêu đề và nội dung **thông báo/thư**, cột *Tên khách hàng* của **file Excel** — dùng chung một tên:
+
+> **Tên Hộ kinh doanh/Tên Công ty (Tên người phụ trách - Tên cơ sở y tế)**
+> ví dụ *Hộ kinh doanh Nhà thuốc Minh Châu (Phạm Thu Hà - Nhà thuốc Minh Châu – Long Biên)*
+
+Thiếu phần nào thì bỏ phần ấy; thiếu cả hai thì chỉ còn tên HKD/Công ty. Dưới tiêu đề trang khách hàng là *Mã khách hàng
+· Tỉnh/Thành phố*. Tên dài thì thẻ danh sách và kanban cắt sau **hai dòng** bằng dấu *…* — rê chuột (hoặc giữ ngón tay)
+để đọc đủ. **Tờ CSBH và hợp đồng không đổi**: vẫn in dòng *Tên khách hàng* như trước.
+
+Thẻ ở danh sách khách hàng: dòng đầu *Mã · Loại khách hàng*, rồi tên hiển thị, rồi *Tỉnh/Thành phố · MST*.
+
+### Các ô của điểm bán
+
+- **Tên cơ sở y tế và Tên người phụ trách** `mới 15/11` — **bắt buộc**; cùng tên HKD/Công ty của đăng ký kinh doanh
+  chúng dựng nên **tên hiển thị** của khách (`sửa 04/12`) và dòng *Tên khách hàng* trên tờ CSBH: *Tên khách hàng
+  (Người phụ trách - Tên cơ sở y tế) \- Tỉnh/Thành phố*. Khách hàng lập **trước 15/11** chưa có hai ô này: trang khách hàng hiện dấu gạch,
   mở *Sửa* ra thấy hai ô trống và nút *Lưu* xám cho tới khi điền đủ — kể cả khi bạn chỉ định sửa số điện
   thoại. **Hồ sơ CSBH của khách ấy cũng không gửi duyệt được** tới khi điền (xem *Gửi duyệt*).
 
@@ -682,29 +759,17 @@ diện, **mã số thuế**, số điện thoại.
 - **Khoảng trắng thừa trong mã được gộp** `sửa 26/11` — gõ (hoặc dán từ Excel) mã có hai dấu cách liền
   nhau thì phần mềm lưu thành một dấu cách, đúng như màn hình hiển thị. Mã hồ sơ CSBH cũng vậy. Nhờ đó
   khi phải gõ lại mã để xác nhận (ví dụ *Xoá vĩnh viễn*), gõ đúng thứ nhìn thấy là khớp.
-- **Số điện thoại** `sửa 01/09` — không bắt buộc, và **không còn chặn lượt gửi duyệt**: hai mẫu hồ
-  sơ mặc định thôi in số điện thoại nên không có ô trắng nào để lo. Trường vẫn ở đó, vẫn nên điền,
-  và mẫu nào muốn in vẫn đặt ô trống được.
-  **Điền thì phải đúng 10 chữ số** `sửa 27/09` — thiếu hay thừa một số là một dòng chữ đỏ hiện ngay
-  dưới ô và nút *Lưu* không bấm được. Gõ `0912 345 678` hay `0912.345.678` đều được; phần mềm lưu
-  thành `0912345678`.
-- **Chức danh người đại diện** `sửa 27/09` — chọn *Giám đốc* hoặc *Chủ hộ kinh doanh*; chức danh
-  khác thì chọn **Khác (tự nhập)** rồi gõ vào ô hiện ra ngay dưới (ô ấy bắt buộc khi đã chọn
-  *Khác*). Khách hàng cũ mang chức danh ngoài danh sách sẽ mở ra ở *Khác* với đúng chữ cũ.
-- **Mã số thuế bắt buộc, và KHÔNG hai khách hàng nào được trùng** `sửa 05/09`. Gõ xong là phần mềm
-  hỏi ngay: trùng thì một dòng chữ đỏ hiện **ngay dưới ô**, nói rõ mã và tên khách hàng đang giữ mã
-  số thuế ấy, và nút *Lưu* không bấm được.
-  > Trước ngày 05/09 thì ngược lại — trùng vẫn lưu được, chỉ cảnh báo, vì *"một chủ hộ mở nhiều điểm
-  > bán"*. Nhiều điểm bán giờ khai bằng **nhiều địa chỉ giao hàng** trên cùng một khách hàng.
-  >
-  > **Khách đã ngừng hợp tác không giữ chỗ**: họ quay lại thì lập được khách hàng mới với đúng mã số
-  > thuế cũ.
-- **Địa chỉ đăng ký là HAI ô, và chỉ có một** `sửa 05/09` — theo giấy đăng ký kinh doanh. Khách hàng
-  lập trước ngày ấy có thể thấy **ô Tỉnh/Thành phố trống**: phần mềm chỉ tách được địa chỉ cũ khi
-  đoạn cuối của nó mở đầu bằng *Thành phố*, *Tỉnh* hay *TP*. Điền nốt ở lượt sửa tiếp theo — ô ấy
-  bắt buộc nên không lưu được khi còn trống.
+- **Số điện thoại, chức danh người đại diện, mã số thuế, số nhà/phường xã** `sửa 04/12` — **rời khỏi khách hàng**, nằm
+  ở *Đăng ký kinh doanh* (xem trên). Luật của từng ô giữ nguyên: số điện thoại tuỳ chọn nhưng điền thì đúng 10 chữ số;
+  chức danh chọn *Giám đốc*, *Chủ hộ kinh doanh* hoặc **Khác (tự nhập)**.
+  > Lịch sử: `05/09` cấm hai khách hàng trùng mã số thuế (*"cùng mã số thuế là cùng một pháp nhân"*), `23/11` giữ chỗ cả
+  > với khách đã xoá. Từ `04/12` một pháp nhân có **nhiều điểm bán**, nên mã số thuế thôi là của khách hàng — nó là của
+  > **đăng ký kinh doanh**, và vẫn không trùng giữa hai đăng ký kinh doanh.
+- **Tỉnh/Thành phố thuộc điểm bán** `sửa 04/12`, không thuộc đăng ký kinh doanh — hai điểm bán của cùng một hộ kinh
+  doanh có thể ở hai tỉnh. Dòng địa chỉ đăng ký in trên tờ CSBH ghép *Số nhà, Phường xã* của đăng ký kinh doanh với
+  tỉnh này.
 - **Nhãn ô Tỉnh/Thành phố** `sửa 12/11` đọc *Tỉnh/Thành phố (theo phân cách hành chính cũ)* — nói thẳng danh sách là 63 đơn vị trước sáp nhập.
-  Từ `11/11` phần **trong ngoặc đơn** của hai nhãn này — *(theo phân cách hành chính cũ)* ở ô Tỉnh/Thành phố và *(theo đăng ký kinh doanh)* ở ô Số nhà, Phường xã — hiện **đậm và màu đỏ** để không bị đọc lướt.
+  Từ `11/11` phần **trong ngoặc đơn** của hai nhãn *(theo phân cách hành chính cũ)* ở ô Tỉnh/Thành phố và *(theo đăng ký kinh doanh)* ở ô Số nhà, Phường xã — hiện **đậm và màu đỏ** để không bị đọc lướt.
 - **Tỉnh/Thành phố là ô CHỌN, không gõ tay** `sửa 19/09` — bấm vào ô là sổ xuống **63 tỉnh, thành
   phố theo danh sách CŨ**, xếp A–Z. **Gõ để tìm** `sửa 12/11`: bấm vào ô rồi gõ vài chữ, danh sách thu hẹp ngay — gõ **không dấu** (*ha noi*) vẫn ra *Hà Nội*. Chữ gõ chỉ để tìm, không bao giờ thành giá trị: phải chọn một tên trong danh sách. Bàn phím: ↑ ↓ di chuyển, Enter chọn, Esc đóng danh sách.
   > Danh sách cũ chứ không phải 34 đơn vị sau sáp nhập: ô này khai địa chỉ **theo giấy đăng ký kinh
@@ -723,11 +788,9 @@ Loại khách hàng hiện ở **cả hai chỗ**: cạnh mã trên từng thẻ
 màn hình chi tiết. Nó quyết định ngưỡng chiết khấu, nên người lập hồ sơ cần thấy nó trước khi mở
 khách hàng ra — và thẻ ở danh sách là chỗ họ đọc nó.
 
-Khối thông tin trên màn hình chi tiết bày **mười ô, theo thứ tự** `sửa 15/11`: ***Tên cơ sở y tế*** ·
-***Tên người phụ trách*** `mới 15/11` · *Mã số thuế* ·
-*Tỉnh/Thành phố* · *Số nhà, Phường xã* · *Người đại diện* · ***Chức danh người đại diện*** `mới
-29/09` · *Số điện thoại* · *Công nợ* · *Loại khách hàng*. Bảy ô đầu là thứ đi thẳng vào hợp đồng; *Loại khách hàng* xuống cuối vì nó là một
-phân loại chứ không phải thông tin liên hệ.
+Khối thông tin trên màn hình chi tiết bày **năm ô của điểm bán** `sửa 04/12`: *Tên cơ sở y tế* · *Tên người phụ
+trách* · *Tỉnh/Thành phố* · *Công nợ* · *Loại khách hàng*. Mã số thuế, số nhà, người đại diện, chức danh và số điện
+thoại nằm ở khối **Đăng ký kinh doanh** ngay dưới. (Từ `15/11` tới `04/12` khối này có mười ô.)
 
 **Địa chỉ giao hàng thôi là một ô của khối này** `sửa 15/11` — xem *Thông tin giao hàng* ngay dưới.
 Đoạn sau là cách hiển thị CŨ, giữ để đối chiếu: ~~**Địa chỉ giao hàng hiện thêm một ô — chỉ khi có** `mới 05/09`, mỗi địa chỉ một dòng. Không khai thì
@@ -809,6 +872,9 @@ khách cần tìm; muốn xem đủ thì mở khách ra rồi bấm *Sửa*.
 > hàng** cùng mã số thuế, mỗi bản một địa chỉ — nên lịch sử CSBH của cùng một người bị cắt làm nhiều
 > mảnh. Giờ đó là **một khách hàng**.
 
+> `sửa 04/12` — thẻ danh sách thôi in địa chỉ: dòng phụ là *Tỉnh/Thành phố · MST* (xem *Tên hiển thị*). Đoạn dưới là
+> lịch sử.
+>
 > **Địa chỉ đăng ký không còn trong khối ấy** `sửa 29/08`, nhưng **không mất khỏi hệ thống**. Nó vẫn
 > bắt buộc lúc lập khách hàng, vẫn sửa được trong hộp *Sửa*, vẫn **in trên tờ CSBH và hợp đồng**, và
 > vẫn hiện ngay dưới tên khách trên **từng thẻ ở danh sách** — chỗ ấy giữ, vì hai khách trùng tên chỉ
@@ -818,6 +884,10 @@ khách cần tìm; muốn xem đủ thì mở khách ra rồi bấm *Sửa*.
 hàng ấy thấy và dùng được `sửa 28/09`. Kế toán, Sale Admin, Trưởng bộ phận và Ban lãnh đạo **chỉ
 xem**; thấy thông tin sai thì báo Trình dược viên phụ trách. Quản trị hệ thống cũng không sửa thông
 tin khách hàng — việc duy nhất của họ ở đây là **Đổi TDV phụ trách**.
+
+Hộp *Sửa* chỉ sửa **các ô của điểm bán** `sửa 04/12`; đăng ký kinh doanh hiện ở đầu hộp dưới dạng tóm tắt (tên, mã số
+thuế). Sửa hay đổi đăng ký kinh doanh thì dùng hai nút ở khối **Đăng ký kinh doanh** trên trang khách hàng. Từ trang
+hồ sơ CSBH (hồ sơ bị trả về) cũng vậy: hộp *Sửa thông tin khách hàng* có liên kết sang trang khách hàng.
 
 **Lập hồ sơ ngay từ đây** `mới 21/08` — nút **Lập hồ sơ CSBH** ở góc trên bên phải màn hình chi tiết
 khách hàng. Bấm vào là sang thẳng bước xác nhận **lập phiên bản mới** với khách hàng ấy **đã chọn sẵn**,
@@ -850,7 +920,10 @@ bản cũ chết.
 
 ### Hồ sơ pháp lý `sửa 20/08`
 
-**Bốn loại** `sửa 05/09`: *Giấy đăng ký kinh doanh* · *Giấy GPP* · *Căn cước công dân* · *Khác*.
+**Ba loại** `sửa 04/12`: *Giấy GPP* · *Căn cước công dân* · *Khác*. **Giấy đăng ký kinh doanh** thôi tải vào đây —
+nó vào phần **ảnh giấy đăng ký kinh doanh** của khối *Đăng ký kinh doanh*, dùng chung cho mọi điểm bán; giấy đăng ký
+kinh doanh đã tải từ trước được chuyển sang đó lúc nâng cấp. Hồ sơ pháp lý giữ những giấy tờ của riêng điểm bán, ví dụ
+giấy tờ của người phụ trách. (Trước `04/12` có bốn loại.)
 Hiển thị giống hệt phần *File SCAN bản cứng* của
 hồ sơ: mỗi giấy tờ một **thẻ có ảnh thu nhỏ**, rê chuột hiện **con mắt** để xem và **mũi tên xuống**
 để tải, dấu **✕** ở góc để gỡ. Thêm bằng **vùng kéo thả** ở cuối hàng; chọn xong file thì phần mềm
@@ -925,11 +998,10 @@ Sau khi xoá: khách **biến khỏi ô chọn lúc lập hồ sơ** và không 
 khách hàng** họ **bị ẩn** `sửa 23/11` — tích ô **Xem tất cả** để thấy lại (xem ngay dưới); hồ sơ cũ của
 họ vẫn tra lại được. Việc cho hết hiệu lực có vết trong **lịch sử của từng hồ sơ**.
 
-**Mã số thuế KHÔNG được trả lại** `sửa 23/11`: cùng mã số thuế là cùng một pháp nhân, nên không lập được
-khách mới trùng mã số thuế với một khách đã xoá. Gõ trùng thì câu báo dưới ô nói ra khách đã xoá ấy và
-người phụ trách: nếu là khách của bạn, câu có liên kết **Mở khách hàng ấy để khôi phục**; nếu của người
-khác, nhờ người ấy khôi phục, hoặc nhờ Quản trị đổi TDV phụ trách sang bạn. Chỉ khách bị **xoá hẳn**
-(chưa từng có hồ sơ) mới trả lại mã số thuế.
+**Mã số thuế** `sửa 04/12`: xoá khách (thường) thì khách vẫn gắn đăng ký kinh doanh của mình, nên mã số thuế **vẫn giữ
+chỗ** ở đăng ký ấy. Người lập khách mới gõ đúng mã số thuế ấy sẽ được gợi ý **dùng lại** đăng ký kinh doanh kèm **dòng
+nhắc khách đã xoá** (xem *Đăng ký kinh doanh*) — không còn bị chặn như từ `23/11` tới `04/12`. Khách bị **xoá hẳn**
+(chưa từng có hồ sơ) mà là khách cuối cùng của đăng ký kinh doanh thì đăng ký ấy mất theo, mã số thuế dùng lại được.
 
 ### Ô *Xem tất cả* trên danh sách khách hàng `mới 23/11`
 

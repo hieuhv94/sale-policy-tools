@@ -1,5 +1,5 @@
 /**
- * `0322` — NÂNG CẤP HỆ ĐANG CHẠY lên bản có ĐĂNG KÝ KINH DOANH (migration `0146`–`0147`).
+ * `0322` — NÂNG CẤP HỆ ĐANG CHẠY lên bản có ĐĂNG KÝ KINH DOANH (migration `0146`–`0149`).
  *
  * Cùng khuôn `nang-cap-giao-hang.test.ts`: dựng CSDL RIÊNG ở lược đồ bản đang chạy (mọi migration trước
  * `0146`), nạp dữ liệu giống thật, BẢNG KÊ trước → migrate đủ thư mục → bảng kê sau. Câu hỏi là *"đổi ĐÚNG những
@@ -105,6 +105,13 @@ beforeAll(async () => {
            ('phap-ly/4', 'cccd-2.jpg', 'image/jpeg', 14, repeat('d', 64), 'CUSTOMER', '${K(2)}', 'PHAP_LY', '${TDV2}');
     INSERT INTO pol.policy (code, customer_id, kh_ten_snap, kh_ma_so_thue_snap, kh_nguoi_dai_dien_snap)
     VALUES ('NC-HS-1', '${K(1)}', 'Hộ kinh doanh Minh Châu', '0100000001', 'Nguyễn Minh Châu');
+    -- 0149: dòng read-model đồng bộ TRƯỚC nâng cấp mang tên HKD trần.
+    INSERT INTO rpt.policy_row (policy_id, code, version_no, status, created_at, customer_id, customer_code,
+                                customer_name, customer_name_norm, tdv_user_id)
+    VALUES ('22222222-0000-0000-0000-000000000001', 'NC-HS-1', 1, 'NHAP', now(), '${K(1)}', 'NC-1',
+            'Hộ kinh doanh Minh Châu', sys.khong_dau('Hộ kinh doanh Minh Châu'), '${TDV1}'),
+           ('22222222-0000-0000-0000-000000000002', 'NC-HS-2', 1, 'NHAP', now(), '${K(2)}', 'NC-2',
+            'Công ty TNHH An Bình', sys.khong_dau('Công ty TNHH An Bình'), '${TDV2}');
   `);
 
   truoc = await banKe();
@@ -120,7 +127,12 @@ afterAll(async () => {
 describe('`0322` nâng cấp lên đăng ký kinh doanh', () => {
   it('áp ĐÚNG các migration mới, theo thứ tự', () => {
     const ap = [...lanDau.matchAll(/áp dụng (\S+\.sql)/g)].map((m) => m[1]);
-    expect(ap).toEqual(['0146_dkkd_enum.sql', '0147_dang_ky_kinh_doanh.sql', '0148_khach_bo_cot_phap_nhan.sql']);
+    expect(ap).toEqual([
+      '0146_dkkd_enum.sql',
+      '0147_dang_ky_kinh_doanh.sql',
+      '0148_khach_bo_cot_phap_nhan.sql',
+      '0149_rpt_ten_hien_thi.sql',
+    ]);
   });
 
   it('bảng kê: CHỈ những bảng đã chốt đổi; mọi bảng và sequence khác KHỚP từng byte', () => {
@@ -128,6 +140,7 @@ describe('`0322` nâng cấp lên đăng ký kinh doanh', () => {
       'cus.customer', // thêm dkkd_id
       'cus.customer_document', // dòng Giấy ĐKKD rời đi
       'doc.stored_file', // tệp Giấy ĐKKD đổi chủ sang ĐKKD
+      'rpt.policy_row', // `0149` — tên hiển thị cho dòng đã đồng bộ trước nâng cấp
       'sys.schema_migration',
     ]);
     const MOI = new Set(['cus.dang_ky_kinh_doanh', 'cus.dkkd_anh']);
@@ -195,6 +208,18 @@ describe('`0322` nâng cấp lên đăng ký kinh doanh', () => {
                                     '|' ORDER BY f.object_key)
                     FROM doc.stored_file f`),
     ).toBe('phap-ly/1:DKKD:DKKD:NC-1|phap-ly/2:CUSTOMER:PHAP_LY:NC-1|phap-ly/3:DKKD:DKKD:NC-3|phap-ly/4:CUSTOMER:PHAP_LY:NC-2');
+  });
+
+  it('`0149` dòng read-model CŨ mang tên hiển thị (và bản không dấu) ngay sau nâng cấp — không đợi sự kiện', async () => {
+    expect(
+      await psql(`SELECT customer_code, customer_name, customer_name_norm FROM rpt.policy_row ORDER BY customer_code`),
+    ).toBe(
+      [
+        'NC-1|Hộ kinh doanh Minh Châu (Phúc - Nhà thuốc Minh Châu)|ho kinh doanh minh chau (phuc - nha thuoc minh chau)',
+        // Khách thiếu cả hai ô: tên hiển thị = tên HKD, dòng không đổi.
+        'NC-2|Công ty TNHH An Bình|cong ty tnhh an binh',
+      ].join('\n'),
+    );
   });
 
   it('ẢNH CHỤP trên hồ sơ đã gửi GIỮ NGUYÊN', async () => {

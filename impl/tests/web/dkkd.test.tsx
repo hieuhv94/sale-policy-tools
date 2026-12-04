@@ -887,3 +887,21 @@ describe('`0325` Review Focus 5 — tên hiển thị dài trên thẻ kanban', 
     expect(khoi).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
+
+describe('`0325` bảng so sánh xung đột không tràn hộp ở khổ hẹp', () => {
+  it('CSS: ba cột chia đều (`table-layout: fixed`) và ô được xuống dòng — đè luật `nowrap` chung của bảng', async () => {
+    /*
+     * QA thật P375: ở 390px cột *Bạn đang sửa* bị cắt mất. Trang KHÔNG cuộn ngang (bảng tràn trong hộp có `overflow`
+     * ẩn), nên phép đo `scrollWidth` của tài liệu xanh — chỉ ảnh chụp thấy. jsdom không tính bố cục, nên ca này
+     * đọc luật CSS (lối `0176`).
+     */
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('apps/web/src/styles/app.css', 'utf8');
+    const bang = css.slice(css.indexOf('.dkkd-so-sanh {'), css.indexOf('}', css.indexOf('.dkkd-so-sanh {')));
+    expect(bang).toMatch(/table-layout:\s*fixed/);
+    expect(bang).toMatch(/width:\s*100%/);
+    const o = css.slice(css.indexOf('.dkkd-so-sanh td {'), css.indexOf('}', css.indexOf('.dkkd-so-sanh td {')));
+    expect(o).toMatch(/white-space:\s*normal/);
+    expect(css.indexOf('.dkkd-so-sanh td {')).toBeGreaterThan(css.indexOf('th, td {'));
+  });
+});
