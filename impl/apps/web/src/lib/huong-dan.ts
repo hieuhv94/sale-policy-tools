@@ -105,6 +105,17 @@ export const HUONG_DAN_CHUNG: MucChung[] = [
     ],
   },
   {
+    id: 'khach-hang-dkkd',
+    ten: 'Khách hàng và đăng ký kinh doanh',
+    noiDung: [
+      'Mỗi khách hàng trong phần mềm là một ĐIỂM BÁN (nhà thuốc, phòng khám, quầy thuốc…), có một Trình dược viên phụ trách và CSBH riêng.',
+      'Thông tin pháp lý — tên hộ kinh doanh/công ty, mã số thuế, số nhà và phường xã, người đại diện, chức danh, số điện thoại, ảnh giấy đăng ký kinh doanh — nằm ở ĐĂNG KÝ KINH DOANH. Nhiều điểm bán của cùng một chủ dùng chung một đăng ký kinh doanh, kể cả khi do các Trình dược viên khác nhau phụ trách. Mã số thuế không trùng giữa hai đăng ký kinh doanh.',
+      'Tên hiển thị của khách hàng là “Tên HKD/Công ty (Tên người phụ trách - Tên cơ sở y tế)”, dùng ở mọi màn hình, thông báo, thư và file Excel. Hai điểm bán chung một đăng ký kinh doanh phân biệt nhau bằng phần trong ngoặc. Tờ CSBH và hợp đồng vẫn in như trước.',
+      'Ô tìm khách hàng khớp mã khách hàng, tên hộ kinh doanh/công ty, tên cơ sở y tế, tên người phụ trách, số nhà/phường xã, Tỉnh/Thành phố và mã số thuế. Gõ mã số thuế có dấu cách hay dấu chấm vẫn ra.',
+      'Chỉ Trình dược viên có khách đang dùng một đăng ký kinh doanh mới sửa được nó; các vai trò khác chỉ xem. Hồ sơ CSBH đã gửi duyệt giữ thông tin khách hàng lúc gửi, nên sửa đăng ký kinh doanh không làm đổi hồ sơ đang duyệt.',
+    ],
+  },
+  {
     id: 'loi',
     ten: 'Khi gặp lỗi',
     noiDung: [
@@ -142,6 +153,21 @@ const buocXuatExcel = (thuMuc: string, ai: string) => [
     anh: ANH(`${thuMuc}/xuat-excel-xem-truoc.png`, `Bản xem trước toàn màn hình của ${ai}: mọi dòng của file, đúng các cột đã chọn, nút Tải file Excel ở góc trên.`),
   },
 ];
+
+/*
+ * `0330` — khối Đăng ký kinh doanh trên trang khách hàng với năm vai trò CHỈ XEM (TBP · Kế toán · Sale Admin · Ban lãnh
+ * đạo · Quản trị): cùng câu chữ, ảnh chụp của chính vai trò ấy. `them` cho câu riêng của một vai trò (Quản trị).
+ */
+const buocDkkdChiXem = (thuMuc: string, ai: string, them: string[] = []): BuocHuongDan => ({
+  tieuDe: 'Đăng ký kinh doanh (chỉ xem)',
+  noiDung: [
+    'Trang khách hàng có khối Đăng ký kinh doanh ngay dưới thông tin điểm bán: tên hộ kinh doanh/công ty, mã số thuế, số nhà và phường xã, người đại diện, chức danh, số điện thoại và ảnh giấy đăng ký kinh doanh.',
+    'Bạn chỉ xem: không có nút Sửa hay Đổi. Bấm biểu tượng mắt trên ảnh để xem to, mũi tên xuống để tải về.',
+    'Dòng cuối khối ghi ai sửa lần cuối, lúc nào; đăng ký dùng chung cho nhiều khách hàng thì có thêm số khách đang dùng chung. Thấy thông tin sai thì báo Trình dược viên phụ trách khách hàng để sửa.',
+    ...them,
+  ],
+  anh: ANH(`${thuMuc}/khach-hang-dkkd.png`, `Khối Đăng ký kinh doanh trên trang khách hàng của ${ai}: chỉ xem, không có nút Sửa hay Đổi; ảnh giấy xem và tải được.`),
+});
 
 const TDV: HuongDanVaiTro = {
   tieuDe: 'Hướng dẫn cho Trình dược viên',
@@ -237,15 +263,24 @@ const TDV: HuongDanVaiTro = {
           anh: ANH('tdv/khach-hang-lap-dkkd.png', 'Hộp Lập khách hàng: mã số thuế đã có đăng ký kinh doanh, kèm dòng nhắc khách đã xoá.'),
         },
         {
-          tieuDe: 'Đăng ký kinh doanh dùng chung — sửa, đổi, ảnh',
+          tieuDe: 'Đăng ký kinh doanh dùng chung — sửa, đổi',
           noiDung: [
             'Khối Đăng ký kinh doanh trên trang khách hàng nói đăng ký đang dùng chung cho bao nhiêu khách hàng (chỉ con số, không tên khách của người khác) và ai sửa lần cuối.',
             'Mọi Trình dược viên có khách đang dùng đăng ký kinh doanh này đều thấy nút Sửa. Sửa là sửa cho mọi khách dùng chung; CSBH đã gửi duyệt giữ nguyên thông tin cũ.',
-            'Ảnh giấy đăng ký kinh doanh thêm hoặc gỡ trong hộp Sửa (hoặc ngay khi tạo đăng ký kinh doanh mới). Chọn ảnh là ảnh tải lên và xem được ngay (thẻ ghi Chưa lưu); bấm Lưu thì ảnh vào đăng ký kinh doanh, bấm Huỷ thì ảnh vừa tải bị xoá. Trang khách hàng chỉ để xem và tải ảnh.',
             'Hai người cùng sửa: người lưu sau được báo “vừa lưu thay đổi…”, thấy bảng so sánh, bấm “Tải bản mới rồi sửa tiếp”. Không ai ghi đè lặng lẽ.',
             'Đổi đăng ký kinh doanh (chỉ Trình dược viên phụ trách khách này): gõ mã số thuế của đăng ký mới — đã có thì đổi sang, chưa có thì khai để tạo và đổi. Đăng ký cũ tự mất khi không còn khách nào dùng.',
           ],
           anh: ANH('tdv/khach-hang-dkkd.png', 'Khối Đăng ký kinh doanh trên trang khách hàng: dùng chung cho hai khách hàng, sửa lần cuối, ảnh giấy đăng ký kinh doanh.'),
+        },
+        {
+          tieuDe: 'Ảnh giấy đăng ký kinh doanh',
+          noiDung: [
+            'Ảnh giấy đăng ký kinh doanh thêm hoặc gỡ trong hộp Sửa đăng ký kinh doanh, hoặc ngay trong hộp đang tạo đăng ký kinh doanh mới (lúc lập khách hàng, lúc Đổi đăng ký kinh doanh). Trang khách hàng chỉ để xem và tải ảnh.',
+            'Chọn ảnh (hoặc kéo thả vào ô Thêm ảnh): ảnh tải lên ngay và hiện thẻ ghi “Chưa lưu — vào đăng ký kinh doanh khi bấm Lưu”; bấm biểu tượng mắt để xem to. Nút Lưu xám trong lúc ảnh còn đang tải. Bấm ✕ trên ảnh chưa lưu là bỏ ảnh ấy.',
+            'Gỡ ảnh đã có: bấm ✕, ảnh chuyển xuống dòng “Sẽ gỡ”; đổi ý thì bấm Giữ lại. Ảnh chỉ thật sự gỡ khi bấm Lưu.',
+            'Bấm Huỷ, nút × hoặc Esc: ảnh vừa tải bị xoá, ảnh cũ giữ nguyên. Ảnh đã tải mà không lưu (đóng trình duyệt giữa chừng) tự xoá sau 24 giờ.',
+          ],
+          anh: ANH('tdv/khach-hang-sua-dkkd.png', 'Hộp Sửa đăng ký kinh doanh: một ảnh đã có và một ảnh vừa chọn mang thẻ Chưa lưu.'),
         },
         {
           tieuDe: 'Thông tin giao hàng — thêm và gửi duyệt',
@@ -321,6 +356,10 @@ const TDV: HuongDanVaiTro = {
           hoi: 'Bấm Lưu ở hộp Sửa đăng ký kinh doanh thì báo người khác vừa lưu?',
           traLoi: 'Một Trình dược viên khác dùng chung đăng ký này vừa sửa trước bạn. Xem bảng so sánh, bấm “Tải bản mới rồi sửa tiếp”, sửa lại rồi lưu.',
         },
+        {
+          hoi: 'Ảnh giấy đăng ký kinh doanh vừa chọn biến mất sau khi bấm Lập khách hàng (hoặc Tạo và đổi)?',
+          traLoi: 'Đúng lúc ấy một Trình dược viên khác vừa tạo đăng ký kinh doanh cùng mã số thuế. Phần mềm chuyển sang đăng ký đã có (nó giữ ảnh của nó) và bỏ ảnh bạn vừa chọn, kèm một dòng nói rõ. Dùng đăng ký ấy, rồi thêm ảnh ở hộp Sửa nếu cần.',
+        },
       ],
     },
     {
@@ -339,11 +378,11 @@ const TDV: HuongDanVaiTro = {
         {
           tieuDe: 'Lập hồ sơ',
           noiDung: [
-            'Vào Hồ sơ CSBH, bấm Lập hồ sơ, chọn khách hàng rồi chọn lập mới hay lập phiên bản mới.',
+            'Vào Hồ sơ CSBH, bấm Lập hồ sơ, chọn khách hàng rồi chọn lập mới hay lập phiên bản mới. Danh sách khách ghi mã và tên hiển thị; hai điểm bán chung một đăng ký kinh doanh phân biệt nhau bằng phần trong ngoặc (người phụ trách - tên cơ sở y tế).',
             'Mã hồ sơ đã được điền sẵn một mã đề xuất; cứ để nguyên nếu bạn không cần mã riêng. Mã không được trùng và không dùng các ký tự \\ / : * ? < > | vì mã trở thành tên tệp khi tải bản mềm.',
             'Mỗi khách chỉ có một hồ sơ đang xử lý. Khách đã có hồ sơ Nháp hoặc hồ sơ đang đi luồng duyệt thì phần mềm không cho lập thêm, và có nút mở thẳng hồ sơ đó.',
           ],
-          anh: ANH('tdv/lap-ho-so.png', 'Màn hình chọn khách hàng để lập hồ sơ.'),
+          anh: ANH('tdv/lap-ho-so.png', 'Màn hình chọn khách hàng để lập hồ sơ: mã khách và tên hiển thị.'),
         },
         {
           tieuDe: 'Thêm một dòng sản phẩm',
@@ -636,6 +675,7 @@ const TBP: HuongDanVaiTro = {
           ],
           anh: ANH('tbp/khach-hang.png', 'Danh sách khách hàng của Trưởng bộ phận.'),
         },
+        buocDkkdChiXem('tbp', 'Trưởng bộ phận'),
         {
           tieuDe: 'Duyệt thông tin giao hàng',
           noiDung: [
@@ -907,6 +947,7 @@ const KE_TOAN: HuongDanVaiTro = {
           ],
           anh: ANH('ke-toan/khach-hang.png', 'Danh sách khách hàng của Kế toán.'),
         },
+        buocDkkdChiXem('ke-toan', 'Kế toán'),
         {
           tieuDe: 'Duyệt thông tin giao hàng',
           noiDung: [
@@ -1195,6 +1236,7 @@ const SALE_ADMIN: HuongDanVaiTro = {
           ],
           anh: ANH('sale-admin/khach-hang.png', 'Danh sách khách hàng của Sale Admin.'),
         },
+        buocDkkdChiXem('sale-admin', 'Sale Admin'),
       ],
     },
     {
@@ -1505,6 +1547,7 @@ const BAN_LANH_DAO: HuongDanVaiTro = {
           ],
           anh: ANH('ban-lanh-dao/khach-hang.png', 'Danh sách khách hàng của Ban lãnh đạo.'),
         },
+        buocDkkdChiXem('ban-lanh-dao', 'Ban lãnh đạo'),
       ],
     },
     {
@@ -1741,7 +1784,7 @@ const QUAN_TRI: HuongDanVaiTro = {
       duong: '/khach-hang',
       ten: 'Khách hàng',
       mucDich: 'Tra cứu khách hàng, và đổi Trình dược viên phụ trách của một khách hàng.',
-      khoi: ['Danh sách khách hàng. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, có nút Đổi TDV phụ trách.'],
+      khoi: ['Danh sách khách hàng, tìm theo tên, địa chỉ hoặc mã số thuế. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.', 'Chi tiết khách hàng, đăng ký kinh doanh (chỉ xem), có nút Đổi TDV phụ trách.'],
       chiTiet: true,
       buoc: [
         {
@@ -1760,6 +1803,9 @@ const QUAN_TRI: HuongDanVaiTro = {
           ],
           anh: ANH('quan-tri/khach-hang-chi-tiet.png', 'Trang chi tiết khách hàng với nút Đổi TDV phụ trách.'),
         },
+        buocDkkdChiXem('quan-tri', 'Quản trị hệ thống', [
+          'Đổi TDV phụ trách không đổi đăng ký kinh doanh của khách; Trình dược viên mới tự có quyền sửa đăng ký ấy. Xoá vĩnh viễn khách cuối cùng của một đăng ký kinh doanh thì đăng ký và ảnh của nó mất theo; còn khách khác dùng chung thì đăng ký kinh doanh giữ nguyên.',
+        ]),
       ],
     },
     {

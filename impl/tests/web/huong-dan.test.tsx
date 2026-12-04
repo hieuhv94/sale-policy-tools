@@ -82,6 +82,51 @@ describe('`0273` bảng nội dung phủ đủ sáu vai trò', () => {
   });
 });
 
+describe('`0330` hướng dẫn về ĐĂNG KÝ KINH DOANH có ở mọi vai trò', () => {
+  /*
+   * Người dùng (04/12): *"đảm bảo đã thêm phần hướng dẫn về đăng ký kinh doanh"*. Tới `0330` bốn vai trò chỉ có một cụm
+   * *"đăng ký kinh doanh (chỉ xem)"* trong danh sách khối, Quản trị không có chữ nào, và nhiều ảnh trang khách hàng
+   * chụp trước khi có đăng ký kinh doanh.
+   */
+  const THU_MUC: Record<VaiTro, string> = {
+    TDV: 'tdv', TBP: 'tbp', KE_TOAN: 'ke-toan', SALE_ADMIN: 'sale-admin', BAN_LANH_DAO: 'ban-lanh-dao', QUAN_TRI: 'quan-tri',
+  };
+  const buocCua = (v: VaiTro) =>
+    HUONG_DAN_THEO_VAI_TRO[v].trang.find((t) => t.id === 'khach-hang')?.buoc ?? [];
+
+  it('phần chung có mục *Khách hàng và đăng ký kinh doanh*, nói ra tên hiển thị và chỗ tìm', () => {
+    const m = HUONG_DAN_CHUNG.find((x) => x.id === 'khach-hang-dkkd');
+    expect(m, 'thiếu mục chung').toBeDefined();
+    const chu = m!.noiDung.join(' ');
+    expect(chu).toContain('Tên HKD/Công ty (Tên người phụ trách - Tên cơ sở y tế)');
+    expect(chu).toContain('dùng chung một đăng ký kinh doanh');
+    expect(chu).toContain('Tỉnh/Thành phố và mã số thuế');
+  });
+
+  it('MỌI vai trò có ở trang Khách hàng một bước về đăng ký kinh doanh, kèm ảnh của CHÍNH vai trò ấy', () => {
+    for (const v of VAI_TRO) {
+      const b = buocCua(v).find((x) => /đăng ký kinh doanh/i.test(x.tieuDe));
+      expect(b, `${v}: không có bước nào về đăng ký kinh doanh`).toBeDefined();
+      expect(b!.anh, `${v}: bước đăng ký kinh doanh thiếu ảnh`).toBeDefined();
+      const thuMuc = THU_MUC[v];
+      expect(b!.anh!.tep.startsWith(`${thuMuc}/`), `${v}: ảnh ${b!.anh!.tep} không phải của vai trò này`).toBe(true);
+    }
+  });
+
+  it('năm vai trò chỉ xem: bước nói rõ CHỈ XEM; Trình dược viên: có bước sửa/đổi và bước ảnh giấy (thẻ Chưa lưu)', () => {
+    for (const v of VAI_TRO.filter((x) => x !== 'TDV')) {
+      expect(buocCua(v).map((x) => x.tieuDe), v).toContain('Đăng ký kinh doanh (chỉ xem)');
+    }
+    const tdv = buocCua('TDV');
+    expect(tdv.map((x) => x.tieuDe)).toEqual(expect.arrayContaining(['Đăng ký kinh doanh dùng chung — sửa, đổi', 'Ảnh giấy đăng ký kinh doanh']));
+    const anh = tdv.find((x) => x.tieuDe === 'Ảnh giấy đăng ký kinh doanh')!;
+    // Câu trích trong hướng dẫn phải là CHÍNH chữ trên thẻ ảnh — đổi một bên mà quên bên kia là chỉ người dùng tìm một
+    // dòng chữ không có trên màn hình.
+    expect(anh.noiDung.join(' ')).toContain('Chưa lưu — vào đăng ký kinh doanh khi bấm Lưu');
+    expect(doc('components/AnhDkkd.tsx')).toContain('phu="Chưa lưu — vào đăng ký kinh doanh khi bấm Lưu"');
+  });
+});
+
 describe('`0273` ảnh minh hoạ', () => {
   it('mọi ảnh được nhắc tới có thật trong public/huong-dan, và không ảnh nào bị nhắc hai lần', () => {
     const ds = moiAnh();

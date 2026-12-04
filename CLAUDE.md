@@ -119,7 +119,9 @@ chỉ gỡ tệp ĐÚNG CHỦ, và đường TỪ CHỐI đính kèm còn đòi 
 client) — lỗ CÓ TỪ `0149`: khoá kho do người dùng gửi lên, một lượt đính kèm bị từ chối xoá được bản scan của người khác;
 dạng thân cũ gắn ảnh ĐKKD gỡ hẳn (chỉ còn tệp tạm); tìm khách theo TỈNH trở lại (`0148` sót) + MST gõ có dấu; tra MST có
 chữ cái → 400; tên hiển thị ở ô chọn *Lập hồ sơ* và hộp xoá vĩnh viễn; 409 MST trùng / đóng hộp lúc đang tải thì xoá ảnh
-tạm và nói ra. **4447/4447 xanh.**
+tạm và nói ra. **4447/4447 xanh.** **P380** (`0330`, chỉ hướng dẫn): trang *Hướng dẫn* có ĐKKD cho CẢ SÁU vai trò — mục chung *Khách hàng và
+đăng ký kinh doanh*, bước `buocDkkdChiXem` (năm vai trò chỉ xem, mỗi vai trò một ảnh), TDV thêm bước ảnh giấy (thẻ *Chưa
+lưu*); 18 ảnh chụp lại/mới; còn 81 ảnh cũ chỉ lệch tên khách. **1549/1549 xanh.**
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

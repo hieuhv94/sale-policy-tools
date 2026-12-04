@@ -24092,3 +24092,48 @@ Trên chồng demo thật (`make demo` + `make demo-mau` bản mới, tdv01 qua 
 MST gõ `3000 002.740` → **1**; tra MST có chữ cái → **400 `DKKD_MST_INVALID`**.
 
 **4447/4447 xanh.**
+
+## P380 — `0330`: hướng dẫn về đăng ký kinh doanh cho cả sáu vai trò, chụp lại 18 ảnh
+
+Người dùng (04/12): *"phần hướng dẫn đã cập nhật hướng dẫn cho phần đăng ký kinh doanh và chụp lại ảnh chưa"*, rồi
+*"làm theo đề xuất, chú ý đảm bảo đã thêm phần hướng dẫn về đăng ký kinh doanh"*. Đo trước khi trả lời: chữ của Trình
+dược viên đủ (P375–P378); bốn vai trò chỉ có cụm *"đăng ký kinh doanh (chỉ xem)"* trong danh sách khối; **Quản trị không
+có chữ nào**; **92/95 ảnh chụp trước khi có ĐKKD**, và 11 ảnh SAI so với giao diện hiện tại — tệ nhất là
+`tdv/khach-hang-chi-tiet.png` (chụp ở P375, còn ✕ và ô *Thêm ảnh* trên trang khách mà P376 đã bỏ) và
+`quan-tri/khach-hang-chi-tiet.png` (ghi *"Không khả dụng"* ở hai khối CSBH — sai từ P361).
+
+**Chữ** (`lib/huong-dan.ts`): mục CHUNG mới *Khách hàng và đăng ký kinh doanh* (điểm bán · ĐKKD dùng chung · MST duy nhất
+ở ĐKKD · tên hiển thị · ô tìm · ai sửa được); bước **`buocDkkdChiXem`** dùng chung cho năm vai trò chỉ xem, ảnh của
+CHÍNH vai trò ấy (lối `buocXuatExcel` — ca *"không ảnh nào dùng hai lần"* buộc mỗi vai trò một ảnh); Quản trị thêm một
+câu (đổi TDV không đổi ĐKKD; xoá vĩnh viễn khách cuối cùng thì ĐKKD mất theo). TDV: bước ĐKKD tách hai — *sửa, đổi* và
+*Ảnh giấy đăng ký kinh doanh* (tải ngay, thẻ *Chưa lưu*, *Sẽ gỡ*/*Giữ lại*, Huỷ thì xoá, 24 giờ) có ảnh mới hộp Sửa; câu
+hỏi thường gặp về ảnh bị bỏ khi 409 MST trùng (`0329`); bước *Lập hồ sơ* nói danh sách mang tên hiển thị. HDSD §2 thêm
+một ghi chú cho các vai trò khác (chi tiết vẫn ở §5). Câu về dòng cuối khối ở bước chỉ xem lúc đầu nói luôn có số khách dùng chung — sai
+với ĐKKD chỉ một khách (ảnh Trưởng bộ phận/Kế toán/Sale Admin chỉ có *Sửa lần cuối*), sửa lại sau khi đối chiếu ảnh.
+
+**Ảnh** (Chrome không giao diện + CDP trên `make demo-mau`, 1440×900): TDV — `lap-ho-so`, `khach-hang-chi-tiet`,
+`khach-hang-xoa`, `khach-hang-khoi-phuc`, **`khach-hang-sua-dkkd`** (mới); năm vai trò — `khach-hang.png` (thẻ mới) và
+**`khach-hang-dkkd.png`** (mới, khối chỉ xem: đo 0 nút Sửa/Đổi ở cả năm); Quản trị — `khach-hang-chi-tiet`,
+`xoa-vinh-vien-khach`, `xoa-vinh-vien-ho-so` (gõ mã rồi Huỷ, không xoá). Trưởng bộ phận, Kế toán, Sale Admin **không xem
+được KH-0041** (ngoài phạm vi) nên ảnh của họ là KH-0020, mà ĐKKD ấy chưa có ảnh giấy — gắn một ảnh mẫu TỔNG HỢP (PIL vẽ
+khung và dòng kẻ, không dữ liệu thật) qua đúng đường giao diện (tdv01 tải tạm → gắn). Ảnh khôi phục/xoá: KH-0039 khôi
+phục rồi xoá lại, dữ liệu mẫu về như cũ. Ảnh khối ĐKKD lượt đầu bị thanh trên dính che tiêu đề (`scrollIntoView` đặt
+tiêu đề sát mép trên) — cuộn theo toạ độ đo được, đỉnh tiêu đề ở 90px.
+
+**Ca `0330`** (`tests/web/huong-dan.test.tsx`): mục chung có mặt và nói ra tên hiển thị; MỌI vai trò có ở trang Khách hàng
+một bước về ĐKKD kèm ảnh trong thư mục của chính vai trò ấy; năm vai trò có bước *chỉ xem*, TDV có hai bước; câu trích
+*"Chưa lưu — vào đăng ký kinh doanh khi bấm Lưu"* phải là CHÍNH chữ trên thẻ ảnh (đọc `AnhDkkd.tsx`). Phá: bỏ bước của
+Quản trị → 3 đỏ (hai ca `0330` + ca ảnh mồ côi); đổi chữ trên thẻ ảnh → 1 đỏ.
+
+Trang *Hướng dẫn* thật trên demo (bản web dựng lại), sáu vai trò: mọi ảnh tải được (`naturalWidth > 0`, 0 ảnh hỏng), bước
+ĐKKD hiện đúng — TDV 2 bước, năm vai trò *"Đăng ký kinh doanh (chỉ xem)"*.
+
+**Còn lại, đã nêu**: 81 ảnh khác chụp trước ĐKKD — đúng chức năng, chỉ tên khách là tên trần. Câu *"Sửa ở đây là sửa cho
+cả N"* của khối ĐKKD hiện cả với người chỉ xem (Ban lãnh đạo, Quản trị) — câu của mockup đã duyệt, không đổi ở chặng chỉ
+về hướng dẫn. Công cụ chạy rời (`kiem-roi.sh`) thiếu mount `CLAUDE.md` nên `tai-lieu.test.ts` đỏ giả 4 ca — đã thêm mount
+(công cụ, ngoài repo), chạy lại 4/4.
+
+Chỉ giao diện và tài liệu: typecheck sạch, `tests/web` 1549/1549, `tests/http/tai-lieu.test.ts` 4/4 (demo bật; `make
+test` đầy đủ chạy ở P379, 4447/4447).
+
+**1549/1549 xanh.**

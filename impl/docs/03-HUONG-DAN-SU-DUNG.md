@@ -136,6 +136,13 @@ cái khác nhau.
 > | Loại 2 | Hộ kinh doanh cộng tác |
 > | Loại 3 | Hộ kinh doanh/ Công ty điểm trưng bày hàng |
 
+> **Khách hàng là điểm bán, thông tin pháp lý ở Đăng ký kinh doanh** `mới 04/12` — tên HKD/Công ty, mã
+> số thuế, số nhà/phường xã, người đại diện, chức danh, số điện thoại và ảnh giấy đăng ký kinh doanh
+> nằm ở **Đăng ký kinh doanh**, dùng chung được giữa nhiều điểm bán của cùng một chủ. Mọi vai trò xem
+> được khối *Đăng ký kinh doanh* trên trang khách hàng (bấm mắt xem ảnh, mũi tên tải về); **chỉ
+> Trình dược viên có khách đang dùng đăng ký ấy mới sửa được**. Khách hàng hiện bằng **tên hiển thị**
+> *Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)* ở mọi màn hình. Chi tiết ở mục 5.
+
 Bạn chỉ nhìn thấy dữ liệu **trong phạm vi của mình**: TDV thấy khách hàng mình phụ trách, Kế toán
 thấy của các TDV thuộc mình, Sale Admin thấy toàn bộ nhánh bên dưới.
 
