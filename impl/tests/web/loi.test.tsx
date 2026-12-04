@@ -46,7 +46,7 @@ function maMayChu(): Set<string> {
 }
 
 /** Mã chỉ giao diện sinh ra — không có ở máy chủ, và đó là đúng. */
-const CUA_GIAO_DIEN = ['MAT_KET_NOI', 'KHONG_CO_TRINH_DUYET', 'PHIEN_HET_HAN'];
+const CUA_GIAO_DIEN = ['MAT_KET_NOI', 'KHONG_CO_TRINH_DUYET', 'PHIEN_HET_HAN', 'DKKD_ANH_CHUA_LUU'];
 
 describe('`0088` bảng tra phủ hết mã lỗi của máy chủ', () => {
   it('KHÔNG mã nào của máy chủ thiếu trong bảng tra', () => {

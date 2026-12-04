@@ -5387,3 +5387,10 @@ td .cat-hai-dong { display: -webkit-inline-box; vertical-align: top; }
 .dkkd-so-sanh { background: var(--mau-nen); border-radius: var(--bo-goc-nho); table-layout: fixed; width: 100%; }
 .dkkd-so-sanh th,
 .dkkd-so-sanh td { white-space: normal; overflow-wrap: anywhere; padding: var(--k2); vertical-align: top; }
+
+/* --- `0326` Ảnh giấy ĐKKD soạn trong hộp (thêm/gỡ cùng lượt lưu) ---------------------------------------------- */
+.dkkd-anh-soan h3 { font-size: var(--chu-nho); font-weight: 600; margin: var(--k2) 0; }
+.dkkd-anh-soan .chu-thich-anh { font-weight: 400; color: var(--mau-chu-phu); }
+.dkkd-anh-cho { list-style: none; margin: var(--k2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--k1); font-size: var(--chu-nho); }
+.dkkd-anh-cho li { display: flex; align-items: center; justify-content: space-between; gap: var(--k2); overflow-wrap: anywhere; }
+.dkkd-anh-cho .nut { padding: var(--k1) var(--k3); font-size: var(--chu-nho); flex: none; }

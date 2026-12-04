@@ -46,6 +46,7 @@ import {
   type TrangThaiGan,
 } from '../lib/dkkd.js';
 import { KhoiDkkd, goiTraMst } from './KhoiDkkd.js';
+import { coDoiAnh, keHoachRong, loiAnhChuaLuu, luuAnhDkkd, type KeHoachAnh } from './AnhDkkd.js';
 
 export type KhachHangDayDu = {
   id: string;
@@ -166,6 +167,8 @@ export function BieuMauKhachHang({
   /** `0325` — khối ĐKKD (chỉ lượt LẬP; lượt SỬA chỉ bày tóm tắt, xem `TomTatDkkd`). */
   const [trang, datTrang] = useState<TrangThaiGan>({ loai: 'nhap' });
   const [o, datO] = useState<ODkkd>(oRong());
+  /** `0326` — ảnh giấy ĐKKD thêm/gỡ cùng lượt Lưu; tải lên ngay sau khi khách (và ĐKKD) đã lưu. */
+  const [keHoach, datKeHoach] = useState<KeHoachAnh>(keHoachRong());
   /** Câu nói vì sao khối ĐKKD vừa tự đổi trạng thái sau một lượt Lưu bị từ chối. */
   const [nhacDkkd, datNhacDkkd] = useState<string | null>(null);
   /**
@@ -213,6 +216,8 @@ export function BieuMauKhachHang({
   const sua = (p: Partial<Gia>) => datG((cu) => ({ ...cu, ...p }));
   const doiTrang = (t: TrangThaiGan) => {
     datNhacDkkd(null);
+    // Khối đổi trạng thái (tra lại MST, Dùng, Đổi, bật Sửa) là đổi ĐKKD đích — ảnh đã chọn cho đích cũ không mang sang.
+    datKeHoach(keHoachRong());
     datTrang(t);
   };
 
@@ -289,12 +294,18 @@ export function BieuMauKhachHang({
         });
         xong(khach.id);
       } else {
-        const moi = await dang<{ id: string }>('/customers', {
+        const moi = await dang<{ id: string; dkkdId: string }>('/customers', {
           code: g.code.trim(),
           customerType: Number(g.customerType),
           ...than,
           dkkd: dkkdGui(trang, o),
         });
+        // Ảnh chỉ đi khi khối đang SOẠN ĐKKD (mới, hoặc sửa ĐKKD đã gắn) — gắn ĐKKD có sẵn mà không sửa thì không đụng ảnh.
+        const soanDkkd = trang.loai === 'moi' || (trang.loai === 'da-gan' && trang.sua);
+        if (soanDkkd && coDoiAnh(keHoach)) {
+          const hong = await luuAnhDkkd(moi.dkkdId, keHoach);
+          if (hong.length > 0) bao(loiAnhChuaLuu(hong, 'Đã lập khách hàng.'));
+        }
         xong(moi.id);
       }
     } catch (err) {
@@ -353,7 +364,15 @@ export function BieuMauKhachHang({
           <TomTatDkkd khach={khach} />
         ) : (
           <>
-            <KhoiDkkd trang={trang} doiTrang={doiTrang} o={o} doiO={datO} goi={goiTra} />
+            <KhoiDkkd
+              trang={trang}
+              doiTrang={doiTrang}
+              o={o}
+              doiO={datO}
+              keHoach={keHoach}
+              doiKeHoach={datKeHoach}
+              goi={goiTra}
+            />
             {nhacDkkd && (
               <p className="dkkd-nhac" role="status">
                 {nhacDkkd}

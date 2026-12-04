@@ -109,7 +109,9 @@ ghép ở MỘT chỗ `tenHienThi` của `customer` — bản SQL `public.ten_hi
 đối chiếu. Giao diện: `lib/dkkd.ts` (`taoTraMst` chống đua), `KhoiDkkd.tsx` (hộp lập), `DkkdKhachHang.tsx` (trang
 khách, hộp Sửa/Đổi). **`0147` DỪNG khi hai khách trùng MST sau chuẩn hoá** — `04-TRIEN-KHAI` có câu SQL kiểm trước.
 Diễn tập nâng cấp từ `1.7.2` sạch (12 giây); `./csbh cap-nhat` thật chưa chạy, `VERSION` chưa nâng.
-**P375: 4413/4413 xanh.**
+**P375: 4413/4413 xanh.** **P376** (`0326`, CHỈ GIAO DIỆN, phản hồi demo 04/12): thẻ danh sách khách bỏ *Loại*; ảnh giấy
+ĐKKD thêm/gỡ CÙNG ĐKKD trong hộp tạo/sửa (kế hoạch ảnh chạy sau lượt lưu — `components/AnhDkkd.tsx`), trang khách chỉ
+xem. `make test` đầy đủ chưa chạy (demo bật); web 1572/1572.
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

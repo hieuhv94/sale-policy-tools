@@ -27,6 +27,7 @@ import {
   type TrangThaiGan,
 } from '../lib/dkkd.js';
 import { Truong } from './Chung.js';
+import { AnhDkkdSoan, type KeHoachAnh } from './AnhDkkd.js';
 
 /** Tra MST thật: `404` là câu trả lời *"chưa có"* (`0089`), mọi lỗi khác ném tiếp cho bộ tra báo *tra hỏng*. */
 export const goiTraMst = (mst: string, signal?: AbortSignal): Promise<TraMst | null> =>
@@ -43,12 +44,17 @@ export function KhoiDkkd({
   doiTrang,
   o,
   doiO,
+  keHoach,
+  doiKeHoach,
   goi = goiTraMst,
 }: {
   trang: TrangThaiGan;
   doiTrang: (t: TrangThaiGan) => void;
   o: ODkkd;
   doiO: (o: ODkkd) => void;
+  /** `0326` — ảnh giấy ĐKKD thêm/gỡ CÙNG lượt Lưu (ĐKKD mới, hoặc đang sửa ĐKKD đã gắn). */
+  keHoach: KeHoachAnh;
+  doiKeHoach: (k: KeHoachAnh) => void;
   /** Chỉ bộ kiểm thay — mặc định gọi máy chủ. */
   goi?: (mst: string, signal: AbortSignal) => Promise<TraMst | null>;
 }) {
@@ -148,7 +154,7 @@ export function KhoiDkkd({
             )}
           </div>
           <TruongDkkd o={o} doiO={doiO} coMst={false} />
-          <p className="ghi-chu">Ảnh giấy đăng ký kinh doanh thêm ở trang khách hàng sau khi lưu.</p>
+          <AnhDkkdSoan keHoach={keHoach} doi={doiKeHoach} />
         </>
       )}
 
@@ -163,6 +169,8 @@ export function KhoiDkkd({
           }}
           o={o}
           doiO={doiO}
+          keHoach={keHoach}
+          doiKeHoach={doiKeHoach}
         />
       )}
     </section>
@@ -363,6 +371,8 @@ function DaGan({
   doi,
   o,
   doiO,
+  keHoach,
+  doiKeHoach,
 }: {
   dkkd: Dkkd & { soKhach?: number };
   sua: boolean;
@@ -370,6 +380,8 @@ function DaGan({
   doi: () => void;
   o: ODkkd;
   doiO: (o: ODkkd) => void;
+  keHoach: KeHoachAnh;
+  doiKeHoach: (k: KeHoachAnh) => void;
 }) {
   const so = dkkd.soKhach;
   return (
@@ -421,6 +433,7 @@ function DaGan({
             </p>
           </div>
           <TruongDkkd o={o} doiO={doiO} coMst />
+          <AnhDkkdSoan dkkdId={dkkd.id} keHoach={keHoach} doi={doiKeHoach} />
         </>
       )}
     </div>

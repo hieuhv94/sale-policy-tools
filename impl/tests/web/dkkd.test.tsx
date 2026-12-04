@@ -9,12 +9,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { taoTraMst, sauTra, loiMst, duO, oRong, oTuDkkd, vaoTuO, type TraMst } from '@csbh/web/dkkd';
 import { CHUC_DANH_KHAC } from '@csbh/web/danh-muc';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BieuMauKhachHang } from '@csbh/web/sua-khach-hang';
 import { PhienProvider } from '@csbh/web/auth';
 import { chonMuc } from './chon-co-go.js';
-import { ChiTietKhachHang } from '@csbh/web/khach-hang-ui';
+import { ChiTietKhachHang, DanhSachKhachHang } from '@csbh/web/khach-hang-ui';
+import { BaoLoiProvider } from '@csbh/web/bao-loi';
 import { BoDinhTuyen } from '@csbh/web/router';
 import { HopSuaDkkd, HopDoiDkkd, dongDungChung } from '@csbh/web/dkkd-khach-hang';
 import { KanbanHoSo } from '@csbh/web/kanban-ho-so';
@@ -566,12 +567,21 @@ const KH = {
   dkkd: DK,
 };
 
-const mayChuTrang = (kh: Record<string, unknown> = KH) =>
+const ANH_1 = {
+  id: 'a-1',
+  fileName: 'giay-dkkd-trang-1.pdf',
+  objectKey: 'dkkd/a-1',
+  sizeBytes: '1000',
+  uploadedByTen: 'Trần Thị Bích',
+  uploadedAt: '2026-12-02T07:20:00.000Z',
+};
+const mayChuTrang = (kh: Record<string, unknown> = KH, anh: unknown[] = []) =>
   vi.stubGlobal(
     'fetch',
     vi.fn((duong: unknown) => {
       const d = String(duong);
       if (d.includes('/auth/me')) return Promise.resolve(json(JSON.parse(localStorage.getItem('csbh:phien')!).user));
+      if (d.includes('/customers/dkkd/') && d.endsWith('/anh')) return Promise.resolve(json(anh));
       if (d.includes('/customers/dkkd/') || d.includes('/documents')) return Promise.resolve(json([]));
       if (/\/customers\/kh-1($|\?)/.test(d)) return Promise.resolve(json(kh));
       if (d.includes('/policies/current')) return Promise.resolve(json({ code: 'NO_ACTIVE_POLICY' }, 404));
@@ -629,7 +639,7 @@ describe('`0325` W8 — trang khách hàng', () => {
   });
 });
 
-describe('`0325` F6 — nút Sửa/Đổi/Thêm ảnh theo cờ của MÁY CHỦ', () => {
+describe('`0325` F6 — nút Sửa/Đổi theo cờ của MÁY CHỦ; `0326` ảnh trên trang CHỈ XEM', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     cleanup();
@@ -638,29 +648,33 @@ describe('`0325` F6 — nút Sửa/Đổi/Thêm ảnh theo cờ của MÁY CHỦ
   });
   const nutSua = () => screen.queryByRole('button', { name: 'Sửa đăng ký kinh doanh' });
   const nutDoi = () => screen.queryByRole('button', { name: 'Đổi đăng ký kinh doanh' });
-  const vungAnh = () => screen.queryByText('Thêm ảnh');
+  const nhacAnh = () => screen.queryByText('Thêm hoặc gỡ ảnh trong hộp Sửa đăng ký kinh doanh.');
+  /** `0326` — trang khách hàng KHÔNG BAO GIỜ có vùng tải ảnh ĐKKD, ai xem cũng vậy. */
+  const khongVungAnh = () => expect(document.querySelector('.khoi-dkkd .vung-tai-len')).toBeNull();
 
-  it('TDV phụ trách, `suaDuoc` → cả Sửa, Đổi, Thêm ảnh', async () => {
+  it('TDV phụ trách, `suaDuoc` → Sửa, Đổi; ảnh chỉ xem kèm câu nhắc chỗ thêm/gỡ', async () => {
     dangNhap(TOI, 'TDV');
     mayChuTrang();
     moTrang();
     await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
-    await waitFor(() => expect(vungAnh()).not.toBeNull());
+    await waitFor(() => expect(nhacAnh()).not.toBeNull());
     expect(nutSua()).not.toBeNull();
     expect(nutDoi()).not.toBeNull();
+    khongVungAnh();
   });
 
-  it('TDV KHÁC có khách khác trên cùng ĐKKD (`suaDuoc` từ máy chủ) → Sửa + Thêm ảnh, KHÔNG Đổi', async () => {
+  it('TDV KHÁC có khách khác trên cùng ĐKKD (`suaDuoc` từ máy chủ) → Sửa, KHÔNG Đổi', async () => {
     dangNhap(KHAC, 'TDV');
     mayChuTrang();
     moTrang();
     await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
-    await waitFor(() => expect(vungAnh()).not.toBeNull());
+    await waitFor(() => expect(nhacAnh()).not.toBeNull());
     expect(nutSua()).not.toBeNull();
     expect(nutDoi()).toBeNull();
+    khongVungAnh();
   });
 
-  it('TDV phụ trách nhưng máy chủ nói `suaDuoc: false` (khách đã xoá) → không Sửa, không Thêm ảnh, không Đổi', async () => {
+  it('TDV phụ trách nhưng máy chủ nói `suaDuoc: false` (khách đã xoá) → không Sửa, không Đổi, không câu nhắc', async () => {
     dangNhap(TOI, 'TDV');
     mayChuTrang({ ...KH, status: 'NGUNG_HOP_TAC', dkkd: { ...DK, suaDuoc: false } });
     moTrang();
@@ -668,7 +682,8 @@ describe('`0325` F6 — nút Sửa/Đổi/Thêm ảnh theo cờ của MÁY CHỦ
     await waitFor(() => expect(screen.queryByText('Chưa có ảnh giấy đăng ký kinh doanh.')).not.toBeNull());
     expect(nutSua()).toBeNull();
     expect(nutDoi()).toBeNull();
-    expect(vungAnh()).toBeNull();
+    expect(nhacAnh()).toBeNull();
+    khongVungAnh();
   });
 
   it('Kế toán (`suaDuoc: false`) → chỉ xem', async () => {
@@ -679,6 +694,15 @@ describe('`0325` F6 — nút Sửa/Đổi/Thêm ảnh theo cờ của MÁY CHỦ
     expect(nutSua()).toBeNull();
     expect(nutDoi()).toBeNull();
   });
+
+  it('`0326` có ảnh: trang bày ảnh nhưng KHÔNG có dấu gỡ, kể cả với người sửa được', async () => {
+    dangNhap(TOI, 'TDV');
+    mayChuTrang(KH, [ANH_1]);
+    moTrang();
+    await screen.findByText(ANH_1.fileName);
+    khongVungAnh();
+    expect(document.querySelector('.khoi-dkkd .the-tep-go, .khoi-dkkd [aria-label^="Gỡ"]')).toBeNull();
+  });
 });
 
 describe('`0325` W6 — hộp Sửa ĐKKD, khoá lạc quan', () => {
@@ -688,7 +712,10 @@ describe('`0325` W6 — hộp Sửa ĐKKD, khoá lạc quan', () => {
   });
 
   it('Lưu gửi sáu trường + `phienBan`; có cảnh báo dùng chung và dòng Sửa lần cuối', async () => {
-    const f = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(json({ ...DK, phienBan: 5 })));
+    // `0326` — hộp còn ĐỌC danh sách ảnh lúc mở; chỉ lượt PATCH mang thân cần kiểm.
+    const f = vi.fn((_u: string, i?: RequestInit) =>
+      Promise.resolve(i?.method === 'PATCH' ? json({ ...DK, phienBan: 5 }) : json([])),
+    );
     vi.stubGlobal('fetch', f);
     const xong = vi.fn();
     render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
@@ -703,9 +730,8 @@ describe('`0325` W6 — hộp Sửa ĐKKD, khoá lạc quan', () => {
     await nguoi.type(sdt, '0912888999');
     await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(xong).toHaveBeenCalled());
-    const [u, i] = f.mock.calls[0]!;
+    const [u, i] = f.mock.calls.find((c) => c[1]?.method === 'PATCH')!;
     expect(u).toContain('/customers/dkkd/dk-1');
-    expect(i!.method).toBe('PATCH');
     expect(JSON.parse(String(i!.body))).toEqual({
       ten: DK.ten,
       soNhaPhuongXa: DK.soNhaPhuongXa,
@@ -727,11 +753,13 @@ describe('`0325` W6 — hộp Sửa ĐKKD, khoá lạc quan', () => {
       suaBoiTen: 'Trần Thị Bích',
     };
     let lan = 0;
-    const f = vi.fn((_u: string, _i?: RequestInit) =>
+    const f = vi.fn((_u: string, i?: RequestInit) =>
       Promise.resolve(
-        ++lan === 1
-          ? json({ code: 'DKKD_CONCURRENT_UPDATE', message: 'x', hienTai }, 409)
-          : json({ ...hienTai, phienBan: 6 }),
+        i?.method !== 'PATCH'
+          ? json([])
+          : ++lan === 1
+            ? json({ code: 'DKKD_CONCURRENT_UPDATE', message: 'x', hienTai }, 409)
+            : json({ ...hienTai, phienBan: 6 }),
       ),
     );
     vi.stubGlobal('fetch', f);
@@ -762,8 +790,9 @@ describe('`0325` W6 — hộp Sửa ĐKKD, khoá lạc quan', () => {
     expect((screen.getByLabelText(/^Người đại diện/) as HTMLInputElement).value).toBe('Nguyễn Minh Tâm');
     expect(screen.getByText('Sửa lần cuối: Trần Thị Bích · 03/12/2026 10:42')).toBeDefined();
     await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
-    await waitFor(() => expect(f).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(String(f.mock.calls[1]![1]!.body)).phienBan).toBe(5);
+    const patch = () => f.mock.calls.filter((c) => c[1]?.method === 'PATCH');
+    await waitFor(() => expect(patch()).toHaveLength(2));
+    expect(JSON.parse(String(patch()[1]![1]!.body)).phienBan).toBe(5);
   });
 });
 
@@ -903,5 +932,227 @@ describe('`0325` bảng so sánh xung đột không tràn hộp ở khổ hẹp'
     const o = css.slice(css.indexOf('.dkkd-so-sanh td {'), css.indexOf('}', css.indexOf('.dkkd-so-sanh td {')));
     expect(o).toMatch(/white-space:\s*normal/);
     expect(css.indexOf('.dkkd-so-sanh td {')).toBeGreaterThan(css.indexOf('th, td {'));
+  });
+});
+
+// --- `0326` (chốt 04/12): thẻ danh sách bỏ Loại khách hàng; ảnh ĐKKD thêm/gỡ CÙNG ĐKKD ---------------------------
+
+
+/** `fetch` ghi lại mọi lượt gọi; `tra(u, i)` quyết câu trả lời theo đường (mặc định `[]`). */
+const mayGhi = (tra: (u: string, i?: RequestInit) => Response | undefined = () => undefined) => {
+  const goi: { u: string; m: string }[] = [];
+  const f = vi.fn((u: string, i?: RequestInit) => {
+    goi.push({ u: String(u), m: i?.method ?? 'GET' });
+    return Promise.resolve(tra(String(u), i) ?? json([]));
+  });
+  vi.stubGlobal('fetch', f);
+  return goi;
+};
+const chonTep = async (ten: string) => {
+  const o = [...document.querySelectorAll('.vung-tai-len input[type=file]')].at(-1) as HTMLInputElement;
+  await userEvent.setup().upload(o, new File(['%PDF-1.4'], ten, { type: 'application/pdf' }));
+};
+/** Chỉ các lượt ghi (bỏ GET), dạng `PHƯƠNG đường-không-query`. */
+const ghi = (goi: { u: string; m: string }[]) =>
+  goi.filter((g) => g.m !== 'GET').map((g) => `${g.m} ${g.u.replace(/^.*\/api/, '').split('?')[0]}`);
+
+describe('`0326` thẻ danh sách khách hàng KHÔNG còn Loại khách hàng', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+  it('dòng đầu chỉ là MÃ; không chữ "Loại" nào trên thẻ', async () => {
+    dangNhap(TOI, 'TDV');
+    mayGhi((u) =>
+      u.includes('/customers?') || u.endsWith('/customers')
+        ? json({ items: [{ ...KH, customerType: 2, maSoThue: MST }], total: 1, soAn: 0 })
+        : undefined,
+    );
+    render(
+      <BoDinhTuyen>
+        <PhienProvider>
+          <DanhSachKhachHang />
+        </PhienProvider>
+      </BoDinhTuyen>,
+    );
+    const ten = await screen.findByText(KH.tenHienThi);
+    const the = ten.closest('li')!;
+    expect(the.querySelector('.ma-phu')!.textContent).toBe('KH-00123');
+    expect(the.textContent).not.toMatch(/Loại/);
+    expect(the.querySelector('.phu')!.textContent).toBe(`Hà Nội · MST ${MST}`);
+  });
+});
+
+describe('`0326` hộp Sửa ĐKKD: ảnh thêm/gỡ CÙNG lượt Lưu', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('chọn ảnh + đánh dấu gỡ chưa gọi gì; Lưu → PATCH TRƯỚC, rồi tải + gắn ảnh mới, rồi gỡ ảnh cũ', async () => {
+    const goi = mayGhi((u, i) => {
+      if (u.endsWith('/customers/dkkd/dk-1/anh') && (i?.method ?? 'GET') === 'GET') return json([ANH_1]);
+      if (u.includes('/files?') && i?.method === 'POST') return json({ objectKey: 'dkkd/moi', sizeBytes: '8' }, 201);
+      if (i?.method === 'PATCH') return json({ ...DK, phienBan: 5 });
+      return undefined;
+    });
+    const xong = vi.fn();
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
+    await screen.findByText(ANH_1.fileName);
+    // Đánh dấu gỡ ảnh cũ, chọn một ảnh mới — chưa lượt ghi nào.
+    await userEvent.setup().click(screen.getByRole('button', { name: `Gỡ ${ANH_1.fileName}` }));
+    await chonTep('dkkd-trang-2.pdf');
+    expect(screen.getByText('dkkd-trang-2.pdf')).toBeDefined();
+    expect(within(document.querySelector('.dkkd-anh-cho')!).getByText(ANH_1.fileName)).toBeDefined();
+    expect(ghi(goi)).toEqual([]);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    expect(ghi(goi)).toEqual([
+      'PATCH /customers/dkkd/dk-1',
+      'POST /files',
+      'POST /customers/dkkd/dk-1/anh',
+      'DELETE /customers/dkkd/dk-1/anh/a-1',
+    ]);
+    expect(goi.find((g) => g.m === 'POST' && g.u.includes('/files?'))!.u).toContain('ownerKind=DKKD&ownerId=dk-1&purpose=DKKD');
+  });
+
+  it('*Giữ lại* huỷ dấu gỡ; *Bỏ* huỷ ảnh mới chọn — Lưu chỉ còn PATCH', async () => {
+    const goi = mayGhi((u, i) => {
+      if (u.endsWith('/customers/dkkd/dk-1/anh') && (i?.method ?? 'GET') === 'GET') return json([ANH_1]);
+      if (i?.method === 'PATCH') return json(DK);
+      return undefined;
+    });
+    const xong = vi.fn();
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
+    await screen.findByText(ANH_1.fileName);
+    const nguoi = userEvent.setup();
+    await nguoi.click(screen.getByRole('button', { name: `Gỡ ${ANH_1.fileName}` }));
+    await nguoi.click(screen.getByRole('button', { name: 'Giữ lại' }));
+    await chonTep('x.pdf');
+    await nguoi.click(screen.getByRole('button', { name: 'Bỏ' }));
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    expect(ghi(goi)).toEqual(['PATCH /customers/dkkd/dk-1']);
+  });
+
+  it('409 (người khác vừa lưu) → KHÔNG đụng ảnh', async () => {
+    const goi = mayGhi((u, i) => {
+      if (i?.method === 'PATCH') return json({ code: 'DKKD_CONCURRENT_UPDATE', message: 'x', hienTai: { ...DK, phienBan: 5 } }, 409);
+      return undefined;
+    });
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={() => undefined} />);
+    await chonTep('x.pdf');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
+    await screen.findByRole('alert');
+    expect(ghi(goi)).toEqual(['PATCH /customers/dkkd/dk-1']);
+  });
+
+  it('ảnh tải hỏng sau khi ĐKKD đã lưu → hộp lỗi nói rõ đã lưu gì, tệp nào chưa; hộp Sửa vẫn đóng', async () => {
+    mayGhi((u, i) => {
+      if (u.includes('/files?') && i?.method === 'POST') return json({ code: 'FILE_TYPE_NOT_ALLOWED', message: 'Loại tệp không được phép.' }, 400);
+      if (i?.method === 'PATCH') return json(DK);
+      return undefined;
+    });
+    const xong = vi.fn();
+    render(
+      <BaoLoiProvider>
+        <HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />
+      </BaoLoiProvider>,
+    );
+    await chonTep('hong.pdf');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    const hop = await screen.findByRole('alertdialog');
+    expect(hop.textContent).toContain('Đã lưu thông tin đăng ký kinh doanh.');
+    expect(hop.textContent).toContain('Chưa thêm được ảnh hong.pdf');
+    expect(hop.textContent).toContain('Mở Sửa đăng ký kinh doanh');
+  });
+});
+
+describe('`0326` hộp lập khách: ảnh của ĐKKD đi CÙNG lượt Lập khách hàng', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const mayLap = () =>
+    mayGhi((u, i) => {
+      if (u.endsWith('/customers') && i?.method === 'POST') return json({ id: 'kh-moi', dkkdId: 'dk-moi' }, 201);
+      if (u.includes('/files?') && i?.method === 'POST') return json({ objectKey: 'dkkd/x', sizeBytes: '8' }, 201);
+      return undefined;
+    });
+
+  it('ĐKKD MỚI: chọn ảnh trong hộp → sau POST /customers, ảnh tải lên ĐKKD VỪA TẠO (id từ phản hồi)', async () => {
+    const goi = mayLap();
+    const xong = moHop(vi.fn(async () => null));
+    const nguoi = userEvent.setup();
+    await dienDiemBan(nguoi);
+    await nguoi.type(oMst(), MST);
+    await nguoi.type(await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 }), 'HKD X');
+    await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 1');
+    await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'A');
+    await chonTep('giay-dkkd.pdf');
+    expect(ghi(goi)).toEqual([]);
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(xong).toHaveBeenCalledWith('kh-moi'));
+    expect(ghi(goi)).toEqual(['POST /customers', 'POST /files', 'POST /customers/dkkd/dk-moi/anh']);
+    expect(goi.find((g) => g.u.includes('/files?'))!.u).toContain('ownerId=dk-moi');
+  });
+
+  it('ĐKKD có sẵn, KHÔNG bấm Sửa → không có vùng ảnh; bấm Sửa → có, kèm ảnh hiện có của ĐKKD ấy', async () => {
+    mayGhi((u) => (u.endsWith('/customers/dkkd/dk-1/anh') ? json([ANH_1]) : undefined));
+    moHop(vi.fn(async () => DA_CO));
+    const nguoi = userEvent.setup();
+    await nguoi.type(oMst(), MST);
+    await nguoi.click(await screen.findByRole('button', { name: 'Dùng đăng ký kinh doanh này' }, { timeout: 2000 }));
+    expect(document.querySelector('.dkkd-anh-soan')).toBeNull();
+    await nguoi.click(screen.getByRole('button', { name: 'Sửa' }));
+    expect(document.querySelector('.dkkd-anh-soan')).not.toBeNull();
+    expect(await screen.findByText(ANH_1.fileName)).toBeDefined();
+  });
+
+  it('chọn ảnh cho ĐKKD mới rồi *Đổi* sang đích khác → ảnh đã chọn KHÔNG mang theo', async () => {
+    const goi = mayLap();
+    moHop(vi.fn(async (m: string) => (m === MST ? null : DA_CO)));
+    const nguoi = userEvent.setup();
+    await dienDiemBan(nguoi);
+    await nguoi.type(oMst(), MST);
+    await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 });
+    await chonTep('cua-dkkd-khac.pdf');
+    await nguoi.clear(oMst());
+    await nguoi.type(oMst(), '0108456722');
+    await nguoi.click(await screen.findByRole('button', { name: 'Dùng đăng ký kinh doanh này' }, { timeout: 2000 }));
+    await nguoi.click(nutLap());
+    await waitFor(() => expect(ghi(goi)).toContain('POST /customers'));
+    expect(ghi(goi)).toEqual(['POST /customers']);
+  });
+});
+
+describe('`0326` hộp Đổi: ĐKKD MỚI tạo kèm ảnh', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  it('*Tạo và đổi* → POST doi-dkkd, rồi ảnh tải lên ĐKKD mới (id từ phản hồi)', async () => {
+    const goi = mayGhi((u, i) => {
+      if (u.endsWith('/doi-dkkd')) return json({ id: 'kh-1', dkkdId: 'dk-2', dkkdCuDaXoa: false });
+      if (u.includes('/files?') && i?.method === 'POST') return json({ objectKey: 'dkkd/y', sizeBytes: '8' }, 201);
+      return undefined;
+    });
+    const xong = vi.fn();
+    render(
+      <HopDoiDkkd khachHangId="kh-1" maKhach="KH-00123" dkkd={DK} dong={() => undefined} xong={xong} goiTra={vi.fn(async () => null)} />,
+    );
+    const nguoi = userEvent.setup();
+    await nguoi.type(screen.getByLabelText(/^Mã số thuế của đăng ký mới/), '0109881276');
+    await nguoi.type(await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 }), 'HKD Mới');
+    await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 2');
+    await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'B');
+    await chonTep('giay-moi.pdf');
+    await nguoi.click(screen.getByRole('button', { name: 'Tạo và đổi sang đăng ký này' }));
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    expect(ghi(goi)).toEqual(['POST /customers/kh-1/doi-dkkd', 'POST /files', 'POST /customers/dkkd/dk-2/anh']);
   });
 });

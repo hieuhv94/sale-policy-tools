@@ -165,6 +165,16 @@ const PHAI_HOI: { mau: RegExp; viec: string }[] = [
  */
 const CO_LOP_HOI = /HopThoaiXacNhan|ThanhHoanTac|HopThoaiNgungHopTac/;
 
+/**
+ * `0326` — lớp hỏi thứ ba: XOÁ LÀ KẾ HOẠCH TRONG HỘP. Ảnh giấy ĐKKD đánh dấu gỡ trong hộp *Sửa đăng ký kinh doanh* không
+ * gọi máy chủ ngay: nó vào danh sách *"Sẽ gỡ"* có nút *Giữ lại*, và chỉ chạy khi người dùng bấm Lưu của hộp — đúng vai
+ * thanh hoàn tác, chỉ khác là hoàn tác TRƯỚC khi làm. Một hộp hỏi chen thêm ở đây là hỏi hai lần cho một việc.
+ * Ngoại lệ tự kiểm: tệp phải còn đủ hai mảnh ấy, mất một mảnh là ca đỏ lại.
+ */
+const XOA_THEO_KE_HOACH: Record<string, RegExp[]> = {
+  'apps/web/src/components/AnhDkkd.tsx': [/Sẽ gỡ:/, />\s*Giữ lại\s*</],
+};
+
 describe('mọi thao tác nguy hiểm đều có lớp hỏi lại', () => {
   it('không tệp nào gọi thẳng mà không hỏi', () => {
     const lac: string[] = [];
@@ -172,7 +182,9 @@ describe('mọi thao tác nguy hiểm đều có lớp hỏi lại', () => {
       // `api.ts` định nghĩa chính hàm `xoa`; `Chung.tsx` là nơi ở của lớp hỏi.
       if (tep.endsWith('lib/api.ts') || tep.endsWith('components/Chung.tsx')) continue;
       const src = readFileSync(tep, 'utf8');
-      const coLop = CO_LOP_HOI.test(src) || src.includes('XoaHoSo');
+      const keHoach = XOA_THEO_KE_HOACH[tep];
+      const coLop =
+        CO_LOP_HOI.test(src) || src.includes('XoaHoSo') || (keHoach !== undefined && keHoach.every((m) => m.test(src)));
       for (const { mau, viec } of PHAI_HOI) {
         if (mau.test(src) && !coLop) lac.push(`${tep} — ${viec}`);
       }

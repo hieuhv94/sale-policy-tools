@@ -216,7 +216,7 @@ const TDV: HuongDanVaiTro = {
       ten: 'Khách hàng',
       mucDich: 'Lập và giữ thông tin khách hàng. Phải có khách hàng thì mới lập được hồ sơ CSBH cho họ.',
       khoi: [
-        'Danh sách khách hàng do bạn phụ trách, tìm theo tên, địa chỉ hoặc mã số thuế. Mỗi thẻ: mã · loại, tên hiển thị “Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)”, rồi Tỉnh · MST. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.',
+        'Danh sách khách hàng do bạn phụ trách, tìm theo tên, địa chỉ hoặc mã số thuế. Mỗi thẻ: mã, tên hiển thị “Tên HKD/Công ty (Người phụ trách - Tên cơ sở y tế)”, rồi Tỉnh · MST. Khách đã xoá ẩn mặc định — tích ô Xem tất cả để thấy.',
         'Thông tin điểm bán: Tên cơ sở y tế, Tên người phụ trách, Tỉnh/Thành phố, công nợ, loại khách hàng.',
         'Đăng ký kinh doanh: tên hộ kinh doanh/công ty, mã số thuế, số nhà và phường xã, người đại diện, chức danh, điện thoại, ảnh giấy đăng ký kinh doanh — dùng chung được giữa nhiều điểm bán của cùng một chủ.',
         'Thông tin giao hàng: địa chỉ, người nhận, số điện thoại — mỗi cái phải qua Trưởng bộ phận rồi Kế toán duyệt.',
@@ -229,7 +229,7 @@ const TDV: HuongDanVaiTro = {
           tieuDe: 'Lập khách hàng mới',
           noiDung: [
             'Vào Khách hàng, bấm Lập khách hàng. Hộp có hai nhóm: Đăng ký kinh doanh (đầu hộp) rồi Điểm bán.',
-            'Gõ MÃ SỐ THUẾ trước. Đăng ký kinh doanh với mã số thuế ấy đã có (có thể do Trình dược viên khác tạo) thì phần mềm bày ra để bạn bấm “Dùng đăng ký kinh doanh này” — không gõ lại tên, địa chỉ, người đại diện. Chưa có thì khai năm ô để tạo mới cùng lúc.',
+            'Gõ MÃ SỐ THUẾ trước. Đăng ký kinh doanh với mã số thuế ấy đã có (có thể do Trình dược viên khác tạo) thì phần mềm bày ra để bạn bấm “Dùng đăng ký kinh doanh này” — không gõ lại tên, địa chỉ, người đại diện. Chưa có thì khai năm ô và chọn ảnh giấy đăng ký kinh doanh (nếu có) để tạo mới cùng lúc.',
             'Khung gợi ý có dòng nhắc khách đã xoá thì đọc kỹ: nếu đó đúng là điểm bán cũ quay lại, nhờ người phụ trách khôi phục khách cũ thay vì lập mới.',
             'Nhóm Điểm bán: mã khách hàng, loại khách hàng, tên cơ sở y tế, tên người phụ trách, Tỉnh/Thành phố, công nợ. Tên cơ sở y tế và Tên người phụ trách là bắt buộc — cùng tên hộ kinh doanh/công ty chúng thành tên hiển thị của khách ở mọi màn hình.',
             'Tỉnh/Thành phố (theo phân cách hành chính cũ) là ô chọn trong danh sách 63 đơn vị. Bấm vào ô rồi gõ vài chữ để tìm, gõ không dấu cũng được.',
@@ -240,7 +240,8 @@ const TDV: HuongDanVaiTro = {
           tieuDe: 'Đăng ký kinh doanh dùng chung — sửa, đổi, ảnh',
           noiDung: [
             'Khối Đăng ký kinh doanh trên trang khách hàng nói đăng ký đang dùng chung cho bao nhiêu khách hàng (chỉ con số, không tên khách của người khác) và ai sửa lần cuối.',
-            'Mọi Trình dược viên có khách đang dùng đăng ký kinh doanh này đều thấy nút Sửa và thêm, gỡ được ảnh giấy đăng ký kinh doanh. Sửa là sửa cho mọi khách dùng chung; CSBH đã gửi duyệt giữ nguyên thông tin cũ.',
+            'Mọi Trình dược viên có khách đang dùng đăng ký kinh doanh này đều thấy nút Sửa. Sửa là sửa cho mọi khách dùng chung; CSBH đã gửi duyệt giữ nguyên thông tin cũ.',
+            'Ảnh giấy đăng ký kinh doanh thêm hoặc gỡ trong hộp Sửa (hoặc ngay khi tạo đăng ký kinh doanh mới), lưu cùng lượt; trang khách hàng chỉ để xem và tải ảnh.',
             'Hai người cùng sửa: người lưu sau được báo “vừa lưu thay đổi…”, thấy bảng so sánh, bấm “Tải bản mới rồi sửa tiếp”. Không ai ghi đè lặng lẽ.',
             'Đổi đăng ký kinh doanh (chỉ Trình dược viên phụ trách khách này): gõ mã số thuế của đăng ký mới — đã có thì đổi sang, chưa có thì khai để tạo và đổi. Đăng ký cũ tự mất khi không còn khách nào dùng.',
           ],

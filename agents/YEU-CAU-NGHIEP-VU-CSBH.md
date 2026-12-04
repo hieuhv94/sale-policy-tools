@@ -610,7 +610,7 @@ khách hàng dùng chung một ĐKKD.
 | Người đại diện · Chức danh | Người đại diện bắt buộc; chức danh là ô chọn (*Giám đốc* · *Chủ hộ kinh doanh* · *Khác*) |
 | Số điện thoại | Không bắt buộc; đúng 10 chữ số |
 | Mã số thuế | **Bắt buộc và duy nhất ở cấp ĐKKD**; chỉ gồm chữ số (dấu cách, chấm, gạch nối được bỏ qua) |
-| Ảnh giấy ĐKKD | Phần riêng của khối ĐKKD; không bắt buộc. Tệp loại *Giấy đăng ký kinh doanh* cũ của hồ sơ pháp lý chuyển sang đây khi nâng cấp; hồ sơ pháp lý của khách còn ba loại (GPP · CCCD · Khác) |
+| Ảnh giấy ĐKKD | Phần riêng của khối ĐKKD; không bắt buộc. **Thêm hoặc gỡ CÙNG với ĐKKD** `sửa 04/12` — trong hộp tạo ĐKKD (lập khách, đổi ĐKKD) và hộp sửa ĐKKD, lưu cùng lượt; trang khách hàng chỉ xem và tải. Tệp loại *Giấy đăng ký kinh doanh* cũ của hồ sơ pháp lý chuyển sang đây khi nâng cấp; hồ sơ pháp lý của khách còn ba loại (GPP · CCCD · Khác) |
 
 - **Mỗi khách hàng gắn đúng một ĐKKD.** Lập hoặc sửa khách hàng: **nhập mã số thuế trước** — MST đã có thì phần mềm
   gợi ý *Dùng đăng ký kinh doanh này* (có thể do TDV khác tạo), chưa có thì khai để tạo mới. Tìm ĐKKD **chỉ bằng đúng
@@ -627,7 +627,7 @@ khách hàng dùng chung một ĐKKD.
 - CSBH chụp thông tin ĐKKD lúc gửi duyệt như mọi thông tin khách hàng: sửa ĐKKD **không** đổi CSBH đã gửi duyệt.
 - Màn hình `sửa 04/12` (mockup duyệt 03/12): trang khách hàng có khối **Đăng ký kinh doanh** riêng, sau thông tin điểm
   bán, trước *Thông tin giao hàng*; tiêu đề trang là **tên hiển thị**, dòng phụ *Mã KH · Tỉnh*. Thẻ danh sách khách
-  hàng: *Mã · Loại*, tên hiển thị (tối đa hai dòng), *Tỉnh · MST*. Hộp *Sửa khách hàng* chỉ sửa ô điểm bán — ĐKKD sửa
+  hàng: *Mã* (`sửa 04/12` — bỏ *Loại*), tên hiển thị (tối đa hai dòng), *Tỉnh · MST*. Hộp *Sửa khách hàng* chỉ sửa ô điểm bán — ĐKKD sửa
   hoặc đổi ở khối ĐKKD.
 
 ### 6.1a. Thông tin giao hàng `mới 15/11`
@@ -4229,3 +4229,8 @@ kèm dòng nhắc** (đảo vế "chặn, bảo khôi phục" của `0311`) · *
 cuối*, không thông báo; người lưu sau bị chặn kèm bản hiện tại · không nút xoá ĐKKD · ảnh giấy ĐKKD là phần riêng,
 hồ sơ pháp lý bỏ loại *Giấy đăng ký kinh doanh* · **tên hiển thị** của khách = *Tên HKD/Công ty (Người phụ trách - Tên
 cơ sở y tế)* ở mọi màn hình, thông báo và file Excel; bản in giữ nguyên.
+
+**Ảnh giấy ĐKKD thêm/sửa CÙNG ĐKKD; thẻ danh sách khách bỏ Loại** (04/12, xem demo) — *"ảnh giấy đăng ký kinh doanh
+phải được thêm hoặc sửa cùng với ĐKKD, không phải trực tiếp từ trang thông tin khách hàng"*: thêm/gỡ ảnh trong hộp tạo
+và hộp sửa ĐKKD, lưu cùng lượt; trang khách hàng chỉ xem. Thẻ danh sách khách hàng bỏ *Loại khách hàng* (đảo phần thẻ
+của `0023`; loại vẫn ở khối thông tin trang khách hàng).

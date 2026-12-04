@@ -696,10 +696,14 @@ Nút *Lập khách hàng* xám cho tới khi khách đã gắn được một đ
   gắn đăng ký khác).
 - **Người khác vừa tạo** đăng ký kinh doanh cùng mã số thuế trong lúc bạn đang khai: bấm *Lập khách hàng* thì khung tự
   chuyển sang gợi ý *Dùng đăng ký kinh doanh này*, không lập trùng.
-- **Ảnh giấy đăng ký kinh doanh** thêm ở trang khách hàng **sau khi lưu**.
+- **Ảnh giấy đăng ký kinh doanh** `sửa 04/12` thêm **ngay trong hộp**, cùng năm ô của đăng ký kinh doanh (khi tạo mới,
+  hoặc khi bấm *Sửa* đăng ký đã gắn): chọn ảnh, bỏ ảnh vừa chọn nếu nhầm; bấm *Lập khách hàng* là ảnh tải lên cùng lượt.
+  Ảnh lỗi khi tải (mất mạng, tệp sai loại) thì khách hàng vẫn đã lập — hộp lỗi nói rõ tệp nào chưa lên để bạn thêm lại
+  ở hộp *Sửa đăng ký kinh doanh*.
 
 **Trên trang khách hàng** khối **Đăng ký kinh doanh** nằm ngay dưới khối thông tin điểm bán, trên *Thông tin giao
-hàng*: sáu thông tin, phần **ảnh giấy đăng ký kinh doanh**, và cuối khối hai dòng:
+hàng*: sáu thông tin, phần **ảnh giấy đăng ký kinh doanh** — **chỉ xem và tải** `sửa 04/12`, thêm hay gỡ ảnh làm trong
+hộp *Sửa đăng ký kinh doanh* — và cuối khối hai dòng:
 
 - *"Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Sửa ở đây là sửa cho cả 3."* — chỉ hiện khi
   có từ hai khách hàng **đang hợp tác** dùng chung. Phần mềm chỉ nói **số lượng**, không bày tên hay mã khách của
@@ -708,11 +712,13 @@ hàng*: sáu thông tin, phần **ảnh giấy đăng ký kinh doanh**, và cu�
 
 | Nút | Ai thấy |
 |---|---|
-| **Sửa** (và thêm/gỡ ảnh) | **Mọi Trình dược viên phụ trách ít nhất một khách đang hợp tác** dùng đăng ký kinh doanh này — kể cả khi khách đang xem là của người khác |
+| **Sửa** (cả thêm/gỡ ảnh, trong hộp *Sửa*) | **Mọi Trình dược viên phụ trách ít nhất một khách đang hợp tác** dùng đăng ký kinh doanh này — kể cả khi khách đang xem là của người khác |
 | **Đổi đăng ký kinh doanh** | Chỉ **Trình dược viên phụ trách chính khách này**, khách đang hợp tác |
 | (không nút nào) | Trưởng bộ phận, Kế toán, Sale Admin, Ban lãnh đạo, Quản trị — **chỉ xem** |
 
-**Sửa đăng ký kinh doanh** sửa cho **mọi khách hàng dùng chung**. **CSBH đã gửi duyệt và CSBH đang có hiệu lực giữ
+**Sửa đăng ký kinh doanh** sửa cho **mọi khách hàng dùng chung**. Ảnh giấy đăng ký kinh doanh nằm cuối hộp: bấm dấu ✕
+trên ảnh là đánh dấu **sẽ gỡ** (bấm *Giữ lại* để đổi ý), chọn ảnh mới là **sẽ thêm** (bấm *Bỏ* để đổi ý) — không gì
+thay đổi cho tới khi bấm *Lưu*. **CSBH đã gửi duyệt và CSBH đang có hiệu lực giữ
 nguyên** thông tin đã chụp lúc gửi; hồ sơ *Nháp* hoặc đang bị trả về thì đọc thông tin mới, gửi duyệt là chụp thông tin
 mới. Mã số thuế chỉ sửa khi gõ nhầm, và không được trùng đăng ký kinh doanh khác.
 
@@ -741,7 +747,8 @@ Thiếu phần nào thì bỏ phần ấy; thiếu cả hai thì chỉ còn tên
 · Tỉnh/Thành phố*. Tên dài thì thẻ danh sách và kanban cắt sau **hai dòng** bằng dấu *…* — rê chuột (hoặc giữ ngón tay)
 để đọc đủ. **Tờ CSBH và hợp đồng không đổi**: vẫn in dòng *Tên khách hàng* như trước.
 
-Thẻ ở danh sách khách hàng: dòng đầu *Mã · Loại khách hàng*, rồi tên hiển thị, rồi *Tỉnh/Thành phố · MST*.
+Thẻ ở danh sách khách hàng `sửa 04/12`: dòng đầu là **mã khách hàng**, rồi tên hiển thị, rồi *Tỉnh/Thành phố · MST*.
+Loại khách hàng thôi hiện trên thẻ — xem ở khối thông tin của trang khách hàng.
 
 ### Các ô của điểm bán
 
@@ -784,9 +791,8 @@ Thẻ ở danh sách khách hàng: dòng đầu *Mã · Loại khách hàng*, r�
   > Hồ sơ CSBH đã gửi duyệt của khách hàng ấy **không đổi theo**: chúng giữ nguyên địa chỉ lúc gửi.
 - **Loại khách hàng thì sửa được** — xem ngay dưới đây.
 
-Loại khách hàng hiện ở **cả hai chỗ**: cạnh mã trên từng thẻ ở danh sách, và trong khối thông tin ở
-màn hình chi tiết. Nó quyết định ngưỡng chiết khấu, nên người lập hồ sơ cần thấy nó trước khi mở
-khách hàng ra — và thẻ ở danh sách là chỗ họ đọc nó.
+Loại khách hàng hiện trong khối thông tin ở màn hình chi tiết `sửa 04/12`. (Từ `0023` tới `04/12` nó còn hiện cạnh mã
+trên từng thẻ ở danh sách — vì loại quyết định ngưỡng chiết khấu; khách hàng chốt bỏ khỏi thẻ.)
 
 Khối thông tin trên màn hình chi tiết bày **năm ô của điểm bán** `sửa 04/12`: *Tên cơ sở y tế* · *Tên người phụ
 trách* · *Tỉnh/Thành phố* · *Công nợ* · *Loại khách hàng*. Mã số thuế, số nhà, người đại diện, chức danh và số điện

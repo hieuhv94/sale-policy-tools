@@ -10,7 +10,7 @@
  * Không lộ khách của TDV khác: khối chỉ nói SỐ LƯỢNG (§6 của bản thiết kế).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LoiApi, dang, guiTep, layJson, taiVe, va, xoa } from '../lib/api.js';
+import { LoiApi, dang, va } from '../lib/api.js';
 import { ngayGio } from '../lib/format.js';
 import { useBaoLoi } from '../lib/bao-loi.js';
 import {
@@ -28,11 +28,9 @@ import {
   type TraMst,
   type TrangThaiGan,
 } from '../lib/dkkd.js';
-import { BaoLoi, DangTai, HopThoai, HopThoaiXacNhan, Truong } from './Chung.js';
+import { HopThoai, Truong } from './Chung.js';
 import { GoiYDaCo, TruongDkkd, goiTraMst } from './KhoiDkkd.js';
-import { TheTep } from './TheTep.js';
-import { VungTaiLen } from './VungTaiLen.js';
-import { XemTep } from './XemTep.js';
+import { AnhDkkdSoan, AnhDkkdXem, coDoiAnh, keHoachRong, loiAnhChuaLuu, luuAnhDkkd, type KeHoachAnh } from './AnhDkkd.js';
 
 /** *"Sửa lần cuối: <tên> · <dd/mm/yyyy HH:mm>"* — tên tra hỏng thì vẫn nói được giờ. */
 export const dongSuaCuoi = (suaBoiTen: string | null, suaLuc: string | Date): string =>
@@ -46,18 +44,6 @@ export const dongDungChung = (n: number, m: number): string | null =>
     ? null
     : `Dùng chung cho ${n} khách hàng${m > 0 ? `, ${m} khách do trình dược viên khác phụ trách` : ''}. ` +
       `Sửa ở đây là sửa cho cả ${n}.`;
-
-type AnhDkkd = {
-  id: string;
-  fileName: string;
-  objectKey: string;
-  sizeBytes: string;
-  uploadedByTen: string | null;
-  uploadedAt: string;
-};
-type FileDto = { id: string; objectKey: string };
-
-const laAnh = (ten: string): boolean => /\.(png|jpe?g|gif|webp|bmp)$/i.test(ten);
 
 export function KhoiDkkdTrang({
   dkkd,
@@ -131,7 +117,8 @@ export function KhoiDkkdTrang({
           </div>
         </dl>
 
-        <AnhDkkdKhoi dkkdId={dkkd.id} choPhepGhi={dkkd.suaDuoc} />
+        {/* `0326` — trang khách hàng CHỈ XEM ảnh; thêm/gỡ trong hộp *Sửa đăng ký kinh doanh* (chốt 04/12). */}
+        <AnhDkkdXem dkkdId={dkkd.id} nhacSua={dkkd.suaDuoc} />
 
         <div className="dkkd-chan">
           {dungChung && <p className="dkkd-dung-chung">{dungChung}</p>}
@@ -162,177 +149,6 @@ export function KhoiDkkdTrang({
         />
       )}
     </>
-  );
-}
-
-/**
- * Ảnh giấy ĐKKD (`0323`, luật 3.1) — hai bước như hồ sơ pháp lý: tải lên `document` (chủ `DKKD`), rồi gắn ở
- * `customer`. Ai đọc được một khách gắn ĐKKD thì xem được; chỉ người SỬA được ĐKKD thêm/gỡ.
- */
-function AnhDkkdKhoi({ dkkdId, choPhepGhi }: { dkkdId: string; choPhepGhi: boolean }) {
-  const { bao } = useBaoLoi();
-  const [ds, datDs] = useState<AnhDkkd[] | null>(null);
-  const [loi, datLoi] = useState<unknown>(null);
-  const [lan, datLan] = useState(0);
-  const [dangChay, datDangChay] = useState<string | null>(null);
-  const [dangTaiLen, datDangTaiLen] = useState(false);
-  const [hoiGo, datHoiGo] = useState<AnhDkkd | null>(null);
-  const [duongAnh, datDuongAnh] = useState<Record<string, string>>({});
-  const [dangXem, datDangXem] = useState<{ duong: string; duongTai: string; tenTep: string } | null>(null);
-  const taiLai = () => datLan((x) => x + 1);
-
-  useEffect(() => {
-    const huy = new AbortController();
-    datLoi(null);
-    layJson<AnhDkkd[]>(`/customers/dkkd/${dkkdId}/anh`, huy.signal)
-      .then((r) => {
-        // Kiểm hình dạng (lối `0162`): một khối phụ trả sai hình không được kéo sập cả trang khách hàng.
-        if (!Array.isArray(r)) throw new Error('Danh sách ảnh đăng ký kinh doanh trả về sai hình dạng');
-        datDs(r);
-      })
-      .catch((e: unknown) => {
-        if (!huy.signal.aborted) datLoi(e);
-      });
-    return () => huy.abort();
-  }, [dkkdId, lan]);
-
-  const layFileId = async (a: AnhDkkd, signal?: AbortSignal): Promise<string> => {
-    const fs = await layJson<FileDto[]>(`/files?ownerKind=DKKD&ownerId=${dkkdId}`, signal);
-    const f = fs.find((x) => x.objectKey === a.objectKey);
-    if (!f) throw new Error('Không tìm thấy tệp trên kho lưu trữ.');
-    return f.id;
-  };
-
-  // Ảnh thu nhỏ — chỉ tệp ẢNH; hỏng thì thẻ hiện đuôi tệp (trang trí, không báo lỗi — lối `HoSoPhapLy`).
-  useEffect(() => {
-    const anh = (ds ?? []).filter((a) => laAnh(a.fileName));
-    if (anh.length === 0) return;
-    const huy = new AbortController();
-    void (async () => {
-      try {
-        const fs = await layJson<FileDto[]>(`/files?ownerKind=DKKD&ownerId=${dkkdId}`, huy.signal);
-        for (const a of anh) {
-          const f = fs.find((x) => x.objectKey === a.objectKey);
-          if (!f || huy.signal.aborted) continue;
-          const link = await layJson<{ url: string }>(`/files/${f.id}/link`, huy.signal);
-          if (!huy.signal.aborted) datDuongAnh((cu) => ({ ...cu, [a.id]: `${link.url}&xem=1` }));
-        }
-      } catch {
-        // Hỏng thì thẻ hiện đuôi tệp. Ảnh thu nhỏ là thứ trang trí.
-      }
-    })();
-    return () => huy.abort();
-  }, [dkkdId, ds]);
-
-  const lamVoi = async (a: AnhDkkd, viec: (link: { url: string; fileName: string }) => Promise<void> | void) => {
-    datDangChay(a.id);
-    try {
-      const link = await layJson<{ url: string; fileName: string }>(`/files/${await layFileId(a)}/link`);
-      await viec(link);
-    } catch (e) {
-      bao(e);
-    } finally {
-      datDangChay(null);
-    }
-  };
-
-  const go = async (a: AnhDkkd) => {
-    datDangChay(a.id);
-    try {
-      await xoa(`/customers/dkkd/${dkkdId}/anh/${a.id}`);
-      taiLai();
-    } catch (e) {
-      bao(e);
-    } finally {
-      datDangChay(null);
-    }
-  };
-
-  const taiLen = async (tep: File) => {
-    datDangTaiLen(true);
-    try {
-      const form = new FormData();
-      form.append('file', tep);
-      const f = await guiTep<{ objectKey: string; sizeBytes: string }>(
-        `/files?ownerKind=DKKD&ownerId=${dkkdId}&purpose=DKKD&fileName=${encodeURIComponent(tep.name)}`,
-        form,
-      );
-      await dang(`/customers/dkkd/${dkkdId}/anh`, {
-        fileName: tep.name,
-        objectKey: f.objectKey,
-        sizeBytes: f.sizeBytes,
-      });
-      taiLai();
-    } catch (e) {
-      bao(e);
-    } finally {
-      datDangTaiLen(false);
-    }
-  };
-
-  return (
-    <div className="dkkd-anh">
-      <h3>
-        Ảnh giấy đăng ký kinh doanh
-        {ds && ds.length > 0 && <span className="dem">{ds.length}</span>}
-      </h3>
-      {loi !== null && <BaoLoi loi={loi} thuLai={taiLai} />}
-      {ds === null && loi === null && <DangTai />}
-      {ds !== null && ds.length === 0 && !choPhepGhi && <p className="trong">Chưa có ảnh giấy đăng ký kinh doanh.</p>}
-      {ds !== null && (ds.length > 0 || choPhepGhi) && (
-        <div className="luoi-tep">
-          {ds.map((a) => (
-            <TheTep
-              key={a.id}
-              tenTep={a.fileName}
-              phu={`${a.uploadedByTen ?? 'Không rõ người tải'} · ${ngayGio(a.uploadedAt)}`}
-              duongXem={duongAnh[a.id] ?? null}
-              dangChay={dangChay === a.id}
-              choPhepGo={choPhepGhi}
-              xem={() =>
-                void lamVoi(a, (link) =>
-                  datDangXem({ duong: `${link.url}&xem=1`, duongTai: link.url, tenTep: link.fileName || a.fileName }),
-                )
-              }
-              tai={() => void lamVoi(a, (link) => taiVe(link.url, link.fileName || a.fileName))}
-              go={() => datHoiGo(a)}
-            />
-          ))}
-          {choPhepGhi && (
-            <VungTaiLen
-              nhan="Thêm ảnh"
-              accept="image/jpeg,image/png,application/pdf"
-              dangTai={dangTaiLen}
-              chon={(f: File) => void taiLen(f)}
-            />
-          )}
-        </div>
-      )}
-      {dangXem && (
-        <XemTep
-          tieuDe={dangXem.tenTep}
-          duong={dangXem.duong}
-          duongTai={dangXem.duongTai}
-          tenTep={dangXem.tenTep}
-          dong={() => datDangXem(null)}
-        />
-      )}
-      {hoiGo && (
-        <HopThoaiXacNhan
-          tieuDe={`Gỡ "${hoiGo.fileName}"`}
-          hauQua={
-            <p>
-              Ảnh này không còn trong đăng ký kinh doanh nữa — với <strong>mọi</strong> khách hàng dùng chung đăng ký
-              này.
-            </p>
-          }
-          nhanNut="Gỡ ảnh"
-          dangChay={dangChay === hoiGo.id}
-          dong={() => datHoiGo(null)}
-          xacNhan={() => void go(hoiGo).then(() => datHoiGo(null))}
-        />
-      )}
-    </div>
   );
 }
 
@@ -368,12 +184,19 @@ export function HopSuaDkkd({
   const [suaCuoi, datSuaCuoi] = useState({ ten: dkkd.suaBoiTen, luc: dkkd.suaLuc });
   const [xungDot, datXungDot] = useState<BanHienTai | null>(null);
   const [dangGui, datDangGui] = useState(false);
+  /** `0326` — ảnh thêm/gỡ CÙNG lượt Lưu của hộp này. */
+  const [keHoach, datKeHoach] = useState<KeHoachAnh>(keHoachRong());
 
   const gui = async (e: React.FormEvent) => {
     e.preventDefault();
     datDangGui(true);
     try {
       await va(`/customers/dkkd/${dkkd.id}`, { ...vaoTuO(o), phienBan });
+      // Ảnh SAU sáu trường: 409 (người khác vừa lưu) thì không đụng ảnh — người dùng xem bảng so sánh trước đã.
+      if (coDoiAnh(keHoach)) {
+        const hong = await luuAnhDkkd(dkkd.id, keHoach);
+        if (hong.length > 0) bao(loiAnhChuaLuu(hong, 'Đã lưu thông tin đăng ký kinh doanh.'));
+      }
       xong();
     } catch (err) {
       // 409 khoá lạc quan: KHÔNG hộp lỗi — bảng so sánh ngay trong hộp, người dùng quyết (luật 3.13).
@@ -422,6 +245,7 @@ export function HopSuaDkkd({
           tien="sua-dkkd"
           goiYMst="Chỉ sửa khi gõ nhầm; không được trùng đăng ký kinh doanh khác."
         />
+        <AnhDkkdSoan dkkdId={dkkd.id} keHoach={keHoach} doi={datKeHoach} />
         <p className="ghi-chu dkkd-sua-cuoi">{dongSuaCuoi(suaCuoi.ten, suaCuoi.luc)}</p>
         <div className="nhom-nut">
           {xungDot ? (
@@ -505,6 +329,8 @@ export function HopDoiDkkd({
   const [nhac, datNhac] = useState<string | null>(null);
   const [dangGui, datDangGui] = useState(false);
   const [daRoi, datDaRoi] = useState(false);
+  /** `0326` — ảnh của ĐKKD MỚI, tải lên ngay sau lượt *Tạo và đổi*. */
+  const [keHoach, datKeHoach] = useState<KeHoachAnh>(keHoachRong());
   const bo = useMemo(() => taoTraMst(goiTra), [goiTra]);
   useEffect(() => () => bo.huy(), [bo]);
   const datTrangMoi = useRef(datTrang);
@@ -515,6 +341,8 @@ export function HopDoiDkkd({
     datO({ ...o, maSoThue: v });
     datNhac(null);
     if (chuanMst(v) === mstHienTai && loiMst(v) === null) return;
+    // MST đổi thật → ĐKKD định tạo cũng khác: ảnh đã chọn cho ĐKKD trước không mang sang.
+    datKeHoach(keHoachRong());
     const daHen = bo.tra(v, (kq, mst) => datTrangMoi.current(sauTra(kq, mst)));
     datTrang(daHen ? { loai: 'dang-tra', mst: chuanMst(v) } : { loai: 'nhap' });
   };
@@ -530,7 +358,11 @@ export function HopDoiDkkd({
       if (trang.loai === 'da-co' && !chinhNo) {
         await dang(`/customers/${khachHangId}/doi-dkkd`, { dkkdId: trang.kq.id });
       } else if (trang.loai === 'moi' && duO(o)) {
-        await dang(`/customers/${khachHangId}/doi-dkkd`, { moi: vaoTuO(o) });
+        const kq = await dang<{ dkkdId: string }>(`/customers/${khachHangId}/doi-dkkd`, { moi: vaoTuO(o) });
+        if (coDoiAnh(keHoach)) {
+          const hong = await luuAnhDkkd(kq.dkkdId, keHoach);
+          if (hong.length > 0) bao(loiAnhChuaLuu(hong, 'Đã đổi sang đăng ký kinh doanh mới.'));
+        }
       } else {
         return;
       }
@@ -607,6 +439,7 @@ export function HopDoiDkkd({
             </p>
           </div>
           <TruongDkkd o={o} doiO={datO} coMst={false} tien="doi-dkkd" />
+          <AnhDkkdSoan keHoach={keHoach} doi={datKeHoach} />
         </>
       )}
 

@@ -658,6 +658,8 @@ export const BANG_LOI: Record<string, Muc> = {
   NOT_DKKD_EDITOR: { dang: 'hop-thoai', tuMayChu: true },
   DKKD_SAME: { dang: 'hop-thoai', tuMayChu: true },
   DOCUMENT_KIND_MOVED: { dang: 'hop-thoai', tuMayChu: true },
+  // `0326` — mã của GIAO DIỆN: ĐKKD/khách đã lưu nhưng có ảnh chưa thêm/gỡ được; câu dựng sẵn ở `loiAnhChuaLuu`.
+  DKKD_ANH_CHUA_LUU: { dang: 'hop-thoai', tuMayChu: true },
   /*
    * `0223` — dưới ô số điện thoại. Biểu mẫu tự báo đỏ và làm xám nút Lưu trước
    * khi gửi, nên mã này canh lượt gọi API thẳng.

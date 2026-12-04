@@ -23943,3 +23943,39 @@ Lượt đầy đủ cuối: 4412/4413 — ca đỏ là danh sách migration đ�
 `0149`), chạy lại xanh.
 
 **4413/4413 xanh.**
+
+## P376 — `0326`: ảnh giấy ĐKKD thêm/gỡ cùng ĐKKD; thẻ danh sách khách bỏ Loại
+
+Phản hồi đầu tiên khi xem demo ĐKKD (04/12): *"trang danh sách khách hàng, phần tên hiển thị bỏ thông tin Loại khách
+hàng"* và *"ảnh giấy đăng ký kinh doanh phải được thêm hoặc sửa cùng với ĐKKD, không phải trực tiếp từ trang thông tin
+khách hàng"*. CHỈ GIAO DIỆN — máy chủ không đổi một dòng.
+
+**Thẻ danh sách**: dòng đầu chỉ còn mã. Đảo phần thẻ của `0023` (*"loại quyết định ngưỡng chiết khấu nên người lập hồ sơ
+cần thấy TRƯỚC khi mở khách"*) — lý do giữ nguyên văn trong chú thích; cái giá: ngoài danh sách, loại chỉ còn đọc được
+ở khối thông tin trang khách hàng. (Bản đầu của chú thích ấy viết *"loại vẫn ở ô chọn khách lúc lập hồ sơ"* — đọc mã
+thì không đúng, đã sửa trước khi commit.)
+
+**Ảnh** (`components/AnhDkkd.tsx`): trang khách hàng CHỈ XEM (`AnhDkkdXem` — không vùng tải, không dấu gỡ; người sửa
+được thì có dòng *"Thêm hoặc gỡ ảnh trong hộp Sửa đăng ký kinh doanh"*). Soạn ảnh (`AnhDkkdSoan`) ở BỐN chỗ tạo/sửa
+ĐKKD: hộp lập khách — nhánh ĐKKD mới và nhánh *Sửa* ĐKKD đã gắn; hộp *Sửa đăng ký kinh doanh*; hộp *Đổi* — nhánh tạo
+mới. Mọi thay đổi ảnh là KẾ HOẠCH (*Sẽ thêm* / *Bỏ*, *Sẽ gỡ* / *Giữ lại*) và chỉ chạy sau lượt lưu chính của hộp, bằng
+`luuAnhDkkd`: tệp mới trước (tải lên `document` chủ `DKKD`, rồi gắn ở `customer`), gỡ sau.
+
+**Sau, không cùng transaction — và vì sao chấp nhận được**: ĐKKD mới chưa có id trước lượt lưu, và người lập khách chỉ
+thành người SỬA ĐƯỢC ĐKKD khi khách đã lưu (§6), nên ảnh không thể đi trước. Phản hồi của `POST /customers` (đủ DTO)
+và `doi-dkkd` đã mang `dkkdId` — không cần đổi máy chủ. Ảnh là tuỳ chọn; tải hỏng thì khách/ĐKKD VẪN đã lưu, hộp lỗi
+(`DKKD_ANH_CHUA_LUU`, mã của giao diện — khai ở `CUA_GIAO_DIEN` của `loi.test.tsx`) nói rõ phần nào đã lưu, tệp nào
+chưa, và chỗ làm lại. Hộp *Sửa*: ảnh chạy SAU `PATCH` — 409 (người khác vừa lưu) thì không đụng ảnh. Đổi đích ĐKKD
+(tra lại MST, *Dùng*, *Đổi*, bật *Sửa*) thì kế hoạch ảnh bỏ đi — ảnh chọn cho đích cũ không mang sang.
+
+**`xac-nhan.test.tsx`** canh mọi `xoa(` phải có lớp hỏi lại. Gỡ ảnh ở đây không gọi ngay mà vào danh sách *Sẽ gỡ* có
+*Giữ lại* — đúng vai thanh hoàn tác, chỉ hoàn tác TRƯỚC khi làm; khai lớp thứ ba `XOA_THEO_KE_HOACH` có TỰ KIỂM (tệp
+phải còn đủ hai mảnh, mất một là đỏ), thay vì chèn một hộp hỏi thứ hai cho cùng một việc.
+
+Phá: đưa *Loại* về thẻ → ca thẻ đỏ; cho dấu gỡ trên trang khách → ca *"trang chỉ xem"* đỏ; hộp *Sửa* bỏ qua kế hoạch
+ảnh → hai ca thứ tự lượt gọi đỏ. Hai ca W6 cũ phải sửa máy chủ giả: chúng coi lượt gọi ĐẦU là `PATCH`, giờ hộp đọc danh
+sách ảnh lúc mở. QA trên demo đang bật: trang khách 0 vùng tải, hộp *Sửa* có vùng tải, khổ 390 không cuộn ngang; ảnh
+hướng dẫn `tdv/khach-hang-dkkd.png` chụp lại. `make test` đầy đủ KHÔNG chạy (demo bật, máy chủ không đổi): typecheck +
+`tests/web` + tệp thuần **1572/1572**; tổng bộ kiểm tính theo số ca = 4413 + 10.
+
+**4423/4423 xanh** (phần chạy được khi demo bật: 1572/1572).

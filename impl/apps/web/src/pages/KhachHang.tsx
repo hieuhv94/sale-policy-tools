@@ -176,12 +176,11 @@ export function DanhSachKhachHang() {
           {ds.map((k) => (
             <li key={k.id} className={k.status === 'NGUNG_HOP_TAC' ? 'khach-da-xoa' : undefined}>
               <Lien den={`/khach-hang/${k.id}`} className="the-lien">
-                {/* Loại khách hàng đứng cạnh mã: nó quyết định ngưỡng chiết
-                    khấu, nên người lập hồ sơ cần thấy nó TRƯỚC khi mở khách
-                    hàng ra, không phải sau. */}
-                <span className="ma-phu">
-                  {k.code} · {nhanLoaiKhach(k.customerType)}
-                </span>
+                {/* `0326` — thẻ chỉ còn MÃ ở dòng đầu (chốt 04/12): bỏ *Loại khách hàng* khỏi danh sách. Lý do cũ
+                    (`0023`: loại quyết định ngưỡng chiết khấu nên người lập hồ sơ cần thấy TRƯỚC khi mở khách) giữ
+                    nguyên văn ở đây để ai đề xuất lại biết nó đã được cân: cái giá là ngoài danh sách, loại chỉ còn
+                    đọc được ở khối thông tin trang khách hàng. */}
+                <span className="ma-phu">{k.code}</span>
                 {/*
                   `0325` — TÊN HIỂN THỊ (luật 3.8): tối đa HAI DÒNG rồi `…`, đủ chữ ở `title` (W9). Tên ghép ba
                   phần dài cả trăm ký tự; để nó chảy hết là thẻ cao gấp ba và danh sách thành cột chữ.
