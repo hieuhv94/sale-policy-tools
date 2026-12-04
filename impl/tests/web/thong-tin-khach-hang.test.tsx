@@ -35,6 +35,7 @@ const KHACH = {
   id: 'kh-1',
   code: 'KH-0007',
   name: 'Nha thuoc Minh Chau',
+  tenHienThi: 'Nha thuoc Minh Chau (Nguyễn Văn Phúc - Phòng khám Minh Châu)',
   customerType: 1,
   registeredAddress: 'So 1 Lang Ha, Ba Dinh, Ha Noi',
   deliveryAddress: null,
@@ -51,6 +52,23 @@ const KHACH = {
   debt: 'Thanh toan trong 30 ngay',
   tdvUserId: TDV_ID,
   status: 'DANG_HOP_TAC',
+  dkkdId: 'dk-1',
+  // `0325` — khối Đăng ký kinh doanh đọc trường này (sáu ô pháp nhân).
+  dkkd: {
+    id: 'dk-1',
+    ten: 'Nha thuoc Minh Chau',
+    soNhaPhuongXa: 'So 1 Lang Ha, Ba Dinh',
+    nguoiDaiDien: 'Tran Thi B',
+    chucDanh: null as string | null,
+    dienThoai: '0912345678',
+    maSoThue: '0101234567',
+    phienBan: 1,
+    soKhach: 1,
+    soKhachTdvKhac: 0,
+    suaLuc: '2026-12-02T07:20:00.000Z',
+    suaBoiTen: 'Tran Thi Bich',
+    suaDuoc: true,
+  },
 };
 
 const dangNhapLa = (id: string, role: string) =>
@@ -79,6 +97,7 @@ const chanMang = (kh: typeof KHACH = KHACH) => {
         return Promise.resolve(json(JSON.parse(localStorage.getItem('csbh:phien')!).user));
       }
       if (d.includes('/documents')) return Promise.resolve(json([]));
+      if (d.includes('/customers/dkkd/')) return Promise.resolve(json([]));
       if (/\/customers\/[^/?]+($|\?)/.test(d)) return Promise.resolve(json(kh));
       if (d.includes('/policies/current')) {
         return Promise.resolve(new Response('{"code":"NO_ACTIVE_POLICY"}', { status: 404 }));
@@ -137,16 +156,12 @@ describe('`0153` khối thông tin khách hàng', () => {
 
     await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
     expect(nhanTrongKhoi()).toEqual([
-      // `0297` — hai ô mới ĐỨNG ĐẦU: cùng tên khách, chúng là dòng *Tên khách hàng* của tờ CSBH.
+      // `0297` — hai ô mới ĐỨNG ĐẦU: cùng tên HKD, chúng dựng nên tên hiển thị của khách (luật 3.8).
       'Tên cơ sở y tế',
       'Tên người phụ trách',
-      'Mã số thuế',
+      // `0325` — mã số thuế, số nhà, người đại diện, chức danh, số điện thoại sang khối Đăng ký kinh doanh;
+      // tỉnh ở lại vì thuộc điểm bán (luật 3.2).
       'Tỉnh/Thành phố',
-      'Số nhà, Phường xã',
-      'Người đại diện',
-      // `0229` — chức danh ngay sau người đại diện.
-      'Chức danh người đại diện',
-      'Số điện thoại',
       'Công nợ',
       'Loại khách hàng',
     ]);
@@ -169,18 +184,18 @@ describe('`0153` khối thông tin khách hàng', () => {
     expect(giaTri('Tên người phụ trách')).toBe('—');
   });
 
-  it('`0229` chức danh người đại diện hiện đúng câu chữ đã lưu; chưa khai thì dấu gạch', async () => {
+  it('`0229` chức danh người đại diện hiện đúng câu chữ đã lưu (khối ĐKKD, `0325`); chưa khai thì dấu gạch', async () => {
     dangNhapLa(TDV_ID, 'TDV');
-    chanMang({ ...KHACH, ownerTitle: 'Chủ hộ kinh doanh' } as unknown as typeof KHACH);
+    chanMang({ ...KHACH, dkkd: { ...KHACH.dkkd, chucDanh: 'Chủ hộ kinh doanh' } });
     mo();
-    await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.khoi-dkkd')).not.toBeNull());
     expect(giaTri('Chức danh người đại diện')).toBe('Chủ hộ kinh doanh');
 
     cleanup();
     dangNhapLa(TDV_ID, 'TDV');
     chanMang();
     mo();
-    await waitFor(() => expect(document.querySelector('dl.the-so')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.khoi-dkkd')).not.toBeNull());
     expect(giaTri('Chức danh người đại diện')).toBe('—');
   });
 
@@ -224,31 +239,17 @@ describe('`0153` khối thông tin khách hàng', () => {
     expect(nhanTrongKhoi()).not.toContain('Địa chỉ đăng ký');
   });
 
-  it('nhưng địa chỉ VẪN CÒN trong hệ thống — thẻ danh sách giữ nó', async () => {
+  it('`0325` thẻ danh sách: tên hiển thị (hai dòng, đủ chữ ở title) và dòng phụ *Tỉnh · MST*; ô tìm vẫn khai địa chỉ', async () => {
     /*
-     * Chiều đối chiếu, và nó canh đúng cách làm sai tai hại nhất của lượt này:
-     * hiểu *"bỏ phần địa chỉ"* thành gỡ trường khỏi màn hình khách hàng.
-     *
-     * Thẻ trong danh sách phải giữ địa chỉ — hai khách trùng tên chỉ phân biệt
-     * được bằng nó, và ô tìm kiếm ngay phía trên khai *"tìm theo tên, địa chỉ
-     * hoặc mã số thuế"*. Gỡ nốt chỗ ấy là biến một câu hướng dẫn thành câu nói
-     * dối, và không ca kiểm nào ở tệp này đỏ nếu thiếu ca này.
+     * Ca này canh `0153`/`0154` (*"thẻ danh sách giữ địa chỉ để phân biệt hai khách trùng tên"*). `0325` thay dòng
+     * địa chỉ bằng *Tỉnh · MST* (mockup duyệt 03/12): hai điểm bán của cùng một pháp nhân trùng tên HKD và trùng địa
+     * chỉ ĐKKD, nên địa chỉ thôi phân biệt được gì — tên hiển thị (mang tên cơ sở y tế và người phụ trách) cộng tỉnh
+     * mới phân biệt. Ô tìm vẫn tìm theo số nhà của ĐKKD (`dieuKienTuKhoa`), nên câu hướng dẫn của nó vẫn đúng.
      */
-    const ma = (await import('node:fs')).readFileSync(
-      'apps/web/src/pages/KhachHang.tsx',
-      'utf8',
-    );
-    /*
-     * `0154` đổi CÁCH in chứ không bỏ: thẻ in địa chỉ ĐẦU cộng một con số, vì
-     * cột gộp mang nhiều dòng và HTML nuốt `\n` thành dấu cách.
-     *
-     * Ca này đã bắt được đúng lượt ấy — nó đỏ khi `{k.registeredAddress}` biến
-     * mất, và đó là việc nó sinh ra để làm. Nới nó ra thành *"có chữ address ở
-     * đâu đó"* là bỏ mất khả năng ấy; giữ nguyên độ chặt, chỉ đổi sang biểu thức
-     * thật đang dùng.
-     */
-    expect(ma).toContain('{k.registeredAddresses[0]');
-    expect(ma).toContain('địa chỉ khác');
+    const ma = (await import('node:fs')).readFileSync('apps/web/src/pages/KhachHang.tsx', 'utf8');
+    expect(ma).toContain('<strong className="cat-hai-dong" title={k.tenHienThi}>');
+    expect(ma).toContain("{k.province || '—'} · MST {k.maSoThue ?? '—'}");
+    expect(ma).not.toContain('{k.registeredAddresses[0]');
     expect(ma).toContain('Tìm theo tên, địa chỉ hoặc mã số thuế');
   });
 });

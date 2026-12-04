@@ -740,7 +740,7 @@ export function HopThoaiNgungHopTac({
   const chan = (xem?.dangCho.length ?? 0) > 0;
 
   return (
-    <HopThoai tieuDe={`Xoá khách hàng ${kh.name}`} dong={dong}>
+    <HopThoai tieuDe={`Xoá khách hàng ${kh.tenHienThi}`} dong={dong}>
       {xem === null && loi === null ? (
         <DangTai />
       ) : chan ? (
@@ -871,7 +871,7 @@ export function HopThoaiKhoiPhuc({
   };
 
   return (
-    <HopThoai tieuDe={`Khôi phục khách hàng ${kh.name}`} dong={dong}>
+    <HopThoai tieuDe={`Khôi phục khách hàng ${kh.tenHienThi}`} dong={dong}>
       <p>
         Khách hàng trở lại <strong>Đang hợp tác</strong>: hiện lại trong danh sách, chọn được lúc lập hồ
         sơ CSBH, và bạn sửa hoặc xoá được như trước.

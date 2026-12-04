@@ -178,11 +178,14 @@ export function TruongDkkd({
   doiO,
   coMst,
   tien = 'dkkd',
+  goiYMst,
 }: {
   o: ODkkd;
   doiO: (o: ODkkd) => void;
   coMst: boolean;
   tien?: string;
+  /** Câu nhắc dưới ô MST (hộp *Sửa đăng ký kinh doanh*). */
+  goiYMst?: string;
 }) {
   const sua = (p: Partial<ODkkd>) => doiO({ ...o, ...p });
   const loiDt = loiSdt(o.dienThoai);
@@ -274,22 +277,33 @@ export function TruongDkkd({
           </Truong>
         )}
       </div>
+      {coMst && goiYMst && <p className="ghi-chu">{goiYMst}</p>}
     </>
   );
 }
 
 /** Người đại diện kèm chức danh — một dòng, như tờ giấy ĐKKD. */
-const nguoiVaChuc = (d: Dkkd) => (d.chucDanh ? `${d.nguoiDaiDien} — ${d.chucDanh}` : d.nguoiDaiDien);
+export const nguoiVaChuc = (d: Dkkd) => (d.chucDanh ? `${d.nguoiDaiDien} — ${d.chucDanh}` : d.nguoiDaiDien);
 
-function GoiYDaCo({ kq, dung }: { kq: TraMst; dung: () => void }) {
+/**
+ * Khung *"Đăng ký kinh doanh này đã có trong hệ thống"* — hộp lập khách (có nút *Dùng*) và hộp *Đổi* ở trang khách
+ * hàng (không nút: nút đổi nằm ở chân hộp).
+ */
+export function GoiYDaCo({
+  kq,
+  dung,
+  phu = 'Mã số thuế là duy nhất, nên khách hàng mới dùng lại đăng ký này chứ không tạo bản thứ hai.',
+}: {
+  kq: TraMst;
+  dung?: () => void;
+  phu?: string;
+}) {
   return (
     <div className="dkkd-mat-phu" role="group" aria-labelledby="dkkd-da-co">
       <div className="dkkd-mat-phu-dau">
         <div>
           <b id="dkkd-da-co">Đăng ký kinh doanh này đã có trong hệ thống</b>
-          <span className="phu">
-            Mã số thuế là duy nhất, nên khách hàng mới dùng lại đăng ký này chứ không tạo bản thứ hai.
-          </span>
+          <span className="phu">{phu}</span>
         </div>
       </div>
       <dl className="dkkd-xem-lai">
@@ -309,11 +323,13 @@ function GoiYDaCo({ kq, dung }: { kq: TraMst; dung: () => void }) {
         <dd>{kq.soKhach > 0 ? `${kq.soKhach} khách hàng` : 'Chưa khách hàng nào đang hợp tác'}</dd>
       </dl>
       {kq.khachDaXoa.length > 0 && <NhacKhachDaXoa ds={kq.khachDaXoa} />}
-      <div className="nhom-nut">
-        <button type="button" className="nut nut-chinh" onClick={dung}>
-          Dùng đăng ký kinh doanh này
-        </button>
-      </div>
+      {dung && (
+        <div className="nhom-nut">
+          <button type="button" className="nut nut-chinh" onClick={dung}>
+            Dùng đăng ký kinh doanh này
+          </button>
+        </div>
+      )}
     </div>
   );
 }

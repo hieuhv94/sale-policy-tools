@@ -49,6 +49,7 @@ const the = (id: string, name: string, status = 'DANG_HOP_TAC') => ({
   id,
   code: `KH-${id}`,
   name,
+  tenHienThi: name,
   customerType: 3,
   registeredAddress: '1 Lang Ha, Hà Nội',
   registeredAddresses: ['1 Lang Ha, Hà Nội'],
@@ -182,6 +183,9 @@ const KHACH: KhachHangDayDu = {
   id: 'kh-1',
   code: 'KH0102',
   name: 'Nhà thuốc Hồng Phúc',
+  // `0322` — tên hiển thị: tiêu đề trang đọc trường này. Giữ bằng tên HKD để các ca cũ tìm tiêu đề không đổi.
+  tenHienThi: 'Nhà thuốc Hồng Phúc',
+  dkkdId: 'dk-1',
   customerType: 3,
   registeredAddress: '90 Lạch Tray, Hải Phòng',
   deliveryAddress: null,

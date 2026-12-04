@@ -35,6 +35,7 @@ const KHACH = {
   id: 'kh-1',
   code: 'KH-0007',
   name: 'Nha thuoc Minh Chau',
+  tenHienThi: 'Nha thuoc Minh Chau',
   customerType: 1,
   registeredAddress: 'Hà Nội',
   deliveryAddress: null,

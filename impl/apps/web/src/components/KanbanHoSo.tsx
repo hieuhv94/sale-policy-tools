@@ -112,7 +112,10 @@ function CotMo({
           <li key={t.policyId}>
             <Lien den={`/ho-so/${t.policyId}`} className="kb-the">
               <strong className="kb-ma">{t.code}</strong>
-              <span className="kb-kh">{t.customerName}</span>
+              {/* `0325` — tên hiển thị dài: hai dòng rồi `…`, đủ chữ ở `title` (Review Focus 5). */}
+              <span className="kb-kh cat-hai-dong" title={t.customerName}>
+                {t.customerName}
+              </span>
               <span className="kb-phu">
                 {t.customerCode}
                 {t.tdvName ? ` · ${t.tdvName}` : ''}

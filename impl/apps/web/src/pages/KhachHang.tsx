@@ -13,6 +13,7 @@ import { nhanLoaiKhach } from '../lib/danh-muc.js';
 import { HoSoPhapLy } from '../components/HoSoPhapLy.js';
 import { LichSuCsbh } from '../components/LichSuCsbh.js';
 import { ThongTinGiaoHang } from '../components/ThongTinGiaoHang.js';
+import { KhoiDkkdTrang } from '../components/DkkdKhachHang.js';
 import {
   BieuMauKhachHang,
   DoiTdvPhuTrach,
@@ -29,6 +30,10 @@ import { la404 } from '../lib/loi.js';
 type KhachHangDto = {
   id: string;
   code: string;
+  /** `0322` — tên hiển thị (luật 3.8), ghép ở máy chủ. */
+  tenHienThi: string;
+  /** MST của ĐKKD, bản chuẩn. */
+  maSoThue: string | null;
   name: string;
   customerType: number;
   /** Bản gộp nhiều dòng. Thẻ danh sách dùng mảng bên dưới (`0154`). */
@@ -177,25 +182,22 @@ export function DanhSachKhachHang() {
                 <span className="ma-phu">
                   {k.code} · {nhanLoaiKhach(k.customerType)}
                 </span>
-                <strong>{k.name}</strong>
+                {/*
+                  `0325` — TÊN HIỂN THỊ (luật 3.8): tối đa HAI DÒNG rồi `…`, đủ chữ ở `title` (W9). Tên ghép ba
+                  phần dài cả trăm ký tự; để nó chảy hết là thẻ cao gấp ba và danh sách thành cột chữ.
+                */}
+                <strong className="cat-hai-dong" title={k.tenHienThi}>
+                  {k.tenHienThi}
+                </strong>
                 {/* `0311` — chỉ thấy được khi đã tích Xem tất cả; xám như nhãn *Đã xoá* của hồ sơ. */}
                 {k.status === 'NGUNG_HOP_TAC' && <span className="nhan nhan-ket-thuc">Đã xoá</span>}
                 {/*
-                  ĐỊA CHỈ ĐẦU cộng một con số, không phải cả danh sách (`0154`).
-
-                  Cột `registeredAddress` là chuỗi GỘP ngăn bằng `\n`. Đổ thẳng
-                  vào JSX thì HTML nuốt ký tự xuống dòng thành dấu cách và ba
-                  địa chỉ dính thành một dòng dài không đọc được — hỏng im lặng,
-                  vì với khách một địa chỉ thì nó vẫn đúng.
-
-                  Thẻ này trả lời *"có phải khách tôi đang tìm không"*, và địa
-                  chỉ đầu đủ để trả lời. Con số nói cho người đọc biết còn nữa,
-                  để họ không tưởng khách chỉ có một điểm.
+                  `0325` — dòng phụ *Tỉnh · MST* (mockup duyệt 03/12), thay ĐỊA CHỈ ĐẦU của `0154`. Hai khách trùng
+                  tên HKD (một pháp nhân, nhiều điểm bán) giờ phân biệt bằng chính tên hiển thị — nó mang tên cơ sở
+                  y tế và người phụ trách — cộng tỉnh của điểm bán; MST nói chúng có chung một ĐKKD.
                 */}
                 <span className="phu">
-                  {k.registeredAddresses[0] ?? '—'}
-                  {k.registeredAddresses.length > 1 &&
-                    ` · +${k.registeredAddresses.length - 1} địa chỉ khác`}
+                  {k.province || '—'} · MST {k.maSoThue ?? '—'}
                 </span>
               </Lien>
             </li>
@@ -285,9 +287,10 @@ export function ChiTietKhachHang({ id }: { id: string }) {
     <section className="trang">
       <div className="dau-trang">
         <div>
-          <h1>{kh.name}</h1>
+          {/* `0325` — TÊN HIỂN THỊ (luật 3.8); dòng phụ *Mã KH · Tỉnh* (W8). */}
+          <h1>{kh.tenHienThi}</h1>
           <p className="mo-ta-trang">
-            Mã khách hàng {kh.code}
+            {kh.code} · {kh.province || '—'}
             {kh.status === 'NGUNG_HOP_TAC' && (
               <>
                 {' · '}
@@ -394,6 +397,10 @@ export function ChiTietKhachHang({ id }: { id: string }) {
       {/*
         THỨ TỰ VÀ TẬP Ô — khách hàng chốt 29/08 (`0153`).
 
+        `0325` — khối này giờ chỉ còn ô của ĐIỂM BÁN. Năm ô pháp nhân (mã số thuế, số nhà, người đại diện, chức
+        danh, số điện thoại) sang khối *Đăng ký kinh doanh* ngay dưới; thẻ danh sách thôi in địa chỉ (dòng phụ
+        *Tỉnh · MST*). Hai đoạn dưới là lịch sử của khối, giữ để không ai đề xuất lại đúng quyết định cũ.
+
         ĐỊA CHỈ ĐĂNG KÝ RA KHỎI KHỐI NÀY, và đó là bỏ khỏi CHỖ BÀY chứ không bỏ
         khỏi hệ thống. Trường vẫn bắt buộc lúc lập khách, vẫn sửa được ở hộp
         *Sửa*, vẫn đóng băng vào hồ sơ (`kh_dia_chi_dang_ky_snap`, `0101`) và vẫn
@@ -420,45 +427,14 @@ export function ChiTietKhachHang({ id }: { id: string }) {
           <dt>Tên người phụ trách</dt>
           <dd>{kh.nguoiPhuTrachMaHang || '—'}</dd>
         </div>
-        <div>
-          <dt>Mã số thuế</dt>
-          {/* `0175` — bắt buộc và duy nhất từ 05/09. Dấu gạch chỉ còn ở khách
-              hàng lập trước ngày ấy: họ chưa ai khai. */}
-          <dd>{kh.idNumber ?? '—'}</dd>
-        </div>
         {/*
-          ĐỊA CHỈ ĐĂNG KÝ QUAY LẠI KHỐI NÀY, ở dạng HAI Ô (`0175`, chốt 05/09).
-
-          `0153` đưa nó ra khỏi đây với lý do *"bỏ khỏi chỗ bày, không bỏ khỏi hệ
-          thống"* — và lý do ấy đúng với một chuỗi địa chỉ tự do đã hiện sẵn trên
-          thẻ danh sách. Khách hàng vừa yêu cầu ngược lại, và cũng bằng một câu
-          khác: *"hiển thị thông tin ở mục trên trong trang thông tin khách
-          hàng"*, ngay sau câu tách nó thành hai ô. Hai ô ấy là dữ liệu theo giấy
-          đăng ký kinh doanh, không phải một dòng địa chỉ để nhận ra khách.
+          `0325` — MÃ SỐ THUẾ, SỐ NHÀ, NGƯỜI ĐẠI DIỆN, CHỨC DANH, SỐ ĐIỆN THOẠI rời khối này sang khối *Đăng ký kinh
+          doanh* ngay dưới: chúng thuộc pháp nhân, dùng chung giữa các điểm bán. TỈNH ở lại — nó thuộc điểm bán
+          (luật 3.2).
         */}
         <div>
           <dt>Tỉnh/Thành phố</dt>
           <dd>{kh.province || '—'}</dd>
-        </div>
-        <div>
-          <dt>Số nhà, Phường xã</dt>
-          <dd>{kh.streetWard || '—'}</dd>
-        </div>
-        <div>
-          <dt>Người đại diện</dt>
-          <dd>{kh.ownerName}</dd>
-        </div>
-        {/* `0229` — chức danh ngay sau người đại diện (khách hàng 29/09), cùng ô
-            trang hồ sơ đã có từ `0228`. Lưu CÂU CHỮ (`0223`), nên bày thẳng. */}
-        <div>
-          <dt>Chức danh người đại diện</dt>
-          <dd>{kh.ownerTitle || '—'}</dd>
-        </div>
-        <div>
-          <dt>Số điện thoại</dt>
-          {/* Dấu gạch chứ không ô trống: khách hàng lập trước `0128` chưa ai
-              khai số, và một ô rỗng đọc như lỗi hiển thị. */}
-          <dd>{kh.phone ?? '—'}</dd>
         </div>
         <div>
           <dt>Công nợ</dt>
@@ -473,6 +449,18 @@ export function ChiTietKhachHang({ id }: { id: string }) {
         {/* Ô *Địa chỉ giao hàng* (`0175`) RỜI khối này ở `0298`: thông tin giao hàng có mục riêng
             ngay dưới, với trạng thái duyệt của từng dòng (P348). */}
       </dl>
+
+      {/* `0325` — ĐĂNG KÝ KINH DOANH, sau khối điểm bán, trước *Thông tin giao hàng* (mockup duyệt 03/12). */}
+      {kh.dkkd && (
+        <KhoiDkkdTrang
+          dkkd={kh.dkkd}
+          khachHangId={kh.id}
+          maKhach={kh.code}
+          laTdvPhuTrach={nguoiDung?.id === kh.tdvUserId}
+          dangHopTac={kh.status !== 'NGUNG_HOP_TAC'}
+          taiLai={taiLai}
+        />
+      )}
 
       {/* `0301` — THÔNG TIN GIAO HÀNG, giữa khối thông tin và *CSBH đang áp dụng* (chốt 15/11). */}
       <ThongTinGiaoHang khachHangId={kh.id} dangHopTac={kh.status !== 'NGUNG_HOP_TAC'} />

@@ -14,6 +14,11 @@ import userEvent from '@testing-library/user-event';
 import { BieuMauKhachHang } from '@csbh/web/sua-khach-hang';
 import { PhienProvider } from '@csbh/web/auth';
 import { chonMuc } from './chon-co-go.js';
+import { ChiTietKhachHang } from '@csbh/web/khach-hang-ui';
+import { BoDinhTuyen } from '@csbh/web/router';
+import { HopSuaDkkd, HopDoiDkkd, dongDungChung } from '@csbh/web/dkkd-khach-hang';
+import { KanbanHoSo } from '@csbh/web/kanban-ho-so';
+import type { DkkdCuaKhach } from '@csbh/web/dkkd';
 
 const kq = (mst: string, ten: string): TraMst => ({
   id: `id-${mst}`,
@@ -508,5 +513,377 @@ describe('`0325` W10 — dòng nhắc khách đã xoá (luật 3.14)', () => {
     await userEvent.setup().type(oMst(), MST);
     await screen.findByRole('button', { name: 'Dùng đăng ký kinh doanh này' }, { timeout: 2000 });
     expect(document.querySelector('.dkkd-nhac')).toBeNull();
+  });
+});
+
+// --- Trang khách hàng: khối ĐKKD, hộp Sửa, hộp Đổi (`DkkdKhachHang`) ---------------------------------------------
+
+
+const TOI = '11111111-1111-1111-1111-111111111111';
+const KHAC = '22222222-2222-2222-2222-222222222222';
+const dangNhap = (id: string, role: string) =>
+  localStorage.setItem(
+    'csbh:phien',
+    JSON.stringify({
+      accessToken: 'a',
+      refreshToken: 'r',
+      user: { id, username: 'u', fullName: 'Người dùng', email: 'u@x.vn', role, mustChangePassword: false },
+    }),
+  );
+
+const DK: DkkdCuaKhach = {
+  id: 'dk-1',
+  ten: 'Hộ kinh doanh Nhà thuốc Minh Châu',
+  soNhaPhuongXa: 'Số 12 ngõ 45 Trần Duy Hưng, Phường Trung Hoà',
+  nguoiDaiDien: 'Nguyễn Minh Châu',
+  chucDanh: 'Chủ hộ kinh doanh',
+  dienThoai: '0912888123',
+  maSoThue: MST,
+  phienBan: 4,
+  soKhach: 3,
+  soKhachTdvKhac: 2,
+  // 14:20 giờ Việt Nam.
+  suaLuc: '2026-12-02T07:20:00.000Z',
+  suaBoiTen: 'Trần Thị Bích',
+  suaDuoc: true,
+};
+const KH = {
+  id: 'kh-1',
+  code: 'KH-00123',
+  tenHienThi: 'Hộ kinh doanh Nhà thuốc Minh Châu (Phạm Thu Hà - Nhà thuốc Minh Châu – Cầu Giấy)',
+  name: DK.ten,
+  dkkdId: 'dk-1',
+  customerType: 2,
+  province: 'Hà Nội',
+  coSoYTe: 'Nhà thuốc Minh Châu – Cầu Giấy',
+  nguoiPhuTrachMaHang: 'Phạm Thu Hà',
+  debt: 'Thanh toán sau khi nhận hàng',
+  debtTerm: 'SAU_NHAN_HANG',
+  tdvUserId: TOI,
+  status: 'DANG_HOP_TAC',
+  registeredAddresses: [],
+  deliveryAddresses: [],
+  dkkd: DK,
+};
+
+const mayChuTrang = (kh: Record<string, unknown> = KH) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((duong: unknown) => {
+      const d = String(duong);
+      if (d.includes('/auth/me')) return Promise.resolve(json(JSON.parse(localStorage.getItem('csbh:phien')!).user));
+      if (d.includes('/customers/dkkd/') || d.includes('/documents')) return Promise.resolve(json([]));
+      if (/\/customers\/kh-1($|\?)/.test(d)) return Promise.resolve(json(kh));
+      if (d.includes('/policies/current')) return Promise.resolve(json({ code: 'NO_ACTIVE_POLICY' }, 404));
+      return Promise.resolve(json({ items: [], total: 0 }));
+    }),
+  );
+const moTrang = () => {
+  window.history.replaceState(null, '', '/khach-hang/kh-1');
+  render(
+    <BoDinhTuyen>
+      <PhienProvider>
+        <ChiTietKhachHang id="kh-1" />
+      </PhienProvider>
+    </BoDinhTuyen>,
+  );
+};
+
+describe('`0325` W8 — trang khách hàng', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('tiêu đề = tên hiển thị, dòng phụ *Mã KH · Tỉnh*; khối ĐKKD sau khối điểm bán, trước Thông tin giao hàng', async () => {
+    dangNhap(TOI, 'TDV');
+    mayChuTrang();
+    moTrang();
+    const h1 = await screen.findByRole('heading', { level: 1 });
+    expect(h1.textContent).toBe(KH.tenHienThi);
+    expect(h1.nextElementSibling!.textContent).toBe('KH-00123 · Hà Nội');
+    const h2 = [...document.querySelectorAll('h2')].map((h) => h.textContent);
+    expect(h2.indexOf('Đăng ký kinh doanh')).toBeGreaterThanOrEqual(0);
+    expect(h2.indexOf('Đăng ký kinh doanh')).toBeLessThan(h2.indexOf('Thông tin giao hàng'));
+    const khoi = document.querySelector('.khoi-dkkd')!;
+    const chu = khoi.textContent!;
+    for (const v of [DK.ten, MST, DK.soNhaPhuongXa, DK.nguoiDaiDien, 'Chủ hộ kinh doanh', '0912888123']) {
+      expect(chu, v).toContain(v);
+    }
+    expect(khoi.querySelector('.dkkd-dung-chung')!.textContent).toBe(
+      'Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Sửa ở đây là sửa cho cả 3.',
+    );
+    expect(khoi.querySelector('.dkkd-sua-cuoi')!.textContent).toBe('Sửa lần cuối: Trần Thị Bích · 02/12/2026 14:20');
+    // Không lộ khách nào của TDV khác — chỉ con số (§6).
+    expect(chu).not.toMatch(/KH-\d/);
+  });
+
+  it('dòng *Dùng chung*: N = 1 thì không có; M = 0 thì bỏ vế giữa', () => {
+    expect(dongDungChung(1, 0)).toBeNull();
+    expect(dongDungChung(2, 0)).toBe('Dùng chung cho 2 khách hàng. Sửa ở đây là sửa cho cả 2.');
+    expect(dongDungChung(3, 2)).toBe(
+      'Dùng chung cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Sửa ở đây là sửa cho cả 3.',
+    );
+  });
+});
+
+describe('`0325` F6 — nút Sửa/Đổi/Thêm ảnh theo cờ của MÁY CHỦ', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+  const nutSua = () => screen.queryByRole('button', { name: 'Sửa đăng ký kinh doanh' });
+  const nutDoi = () => screen.queryByRole('button', { name: 'Đổi đăng ký kinh doanh' });
+  const vungAnh = () => screen.queryByText('Thêm ảnh');
+
+  it('TDV phụ trách, `suaDuoc` → cả Sửa, Đổi, Thêm ảnh', async () => {
+    dangNhap(TOI, 'TDV');
+    mayChuTrang();
+    moTrang();
+    await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
+    await waitFor(() => expect(vungAnh()).not.toBeNull());
+    expect(nutSua()).not.toBeNull();
+    expect(nutDoi()).not.toBeNull();
+  });
+
+  it('TDV KHÁC có khách khác trên cùng ĐKKD (`suaDuoc` từ máy chủ) → Sửa + Thêm ảnh, KHÔNG Đổi', async () => {
+    dangNhap(KHAC, 'TDV');
+    mayChuTrang();
+    moTrang();
+    await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
+    await waitFor(() => expect(vungAnh()).not.toBeNull());
+    expect(nutSua()).not.toBeNull();
+    expect(nutDoi()).toBeNull();
+  });
+
+  it('TDV phụ trách nhưng máy chủ nói `suaDuoc: false` (khách đã xoá) → không Sửa, không Thêm ảnh, không Đổi', async () => {
+    dangNhap(TOI, 'TDV');
+    mayChuTrang({ ...KH, status: 'NGUNG_HOP_TAC', dkkd: { ...DK, suaDuoc: false } });
+    moTrang();
+    await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
+    await waitFor(() => expect(screen.queryByText('Chưa có ảnh giấy đăng ký kinh doanh.')).not.toBeNull());
+    expect(nutSua()).toBeNull();
+    expect(nutDoi()).toBeNull();
+    expect(vungAnh()).toBeNull();
+  });
+
+  it('Kế toán (`suaDuoc: false`) → chỉ xem', async () => {
+    dangNhap(KHAC, 'KE_TOAN');
+    mayChuTrang({ ...KH, dkkd: { ...DK, suaDuoc: false } });
+    moTrang();
+    await screen.findByRole('heading', { name: 'Đăng ký kinh doanh' });
+    expect(nutSua()).toBeNull();
+    expect(nutDoi()).toBeNull();
+  });
+});
+
+describe('`0325` W6 — hộp Sửa ĐKKD, khoá lạc quan', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('Lưu gửi sáu trường + `phienBan`; có cảnh báo dùng chung và dòng Sửa lần cuối', async () => {
+    const f = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(json({ ...DK, phienBan: 5 })));
+    vi.stubGlobal('fetch', f);
+    const xong = vi.fn();
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
+    expect(screen.getByRole('note').textContent).toBe(
+      'Đăng ký này đang dùng cho 3 khách hàng, 2 khách do trình dược viên khác phụ trách. Bấm Lưu là sửa cho cả 3. ' +
+        'CSBH đã gửi duyệt giữ nguyên thông tin cũ.',
+    );
+    expect(screen.getByText('Sửa lần cuối: Trần Thị Bích · 02/12/2026 14:20')).toBeDefined();
+    const nguoi = userEvent.setup();
+    const sdt = screen.getByLabelText(/^Số điện thoại/);
+    await nguoi.clear(sdt);
+    await nguoi.type(sdt, '0912888999');
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    const [u, i] = f.mock.calls[0]!;
+    expect(u).toContain('/customers/dkkd/dk-1');
+    expect(i!.method).toBe('PATCH');
+    expect(JSON.parse(String(i!.body))).toEqual({
+      ten: DK.ten,
+      soNhaPhuongXa: DK.soNhaPhuongXa,
+      nguoiDaiDien: DK.nguoiDaiDien,
+      chucDanh: 'Chủ hộ kinh doanh',
+      dienThoai: '0912888999',
+      maSoThue: MST,
+      phienBan: 4,
+    });
+  });
+
+  it('409 → bảng *Vừa được lưu / Bạn đang sửa* (chỉ ô khác), KHÔNG hộp lỗi; *Tải bản mới* nạp bản mới và phiên bản mới', async () => {
+    const hienTai = {
+      ...DK,
+      nguoiDaiDien: 'Nguyễn Minh Tâm',
+      phienBan: 5,
+      // 10:42 giờ Việt Nam.
+      suaLuc: '2026-12-03T03:42:00.000Z',
+      suaBoiTen: 'Trần Thị Bích',
+    };
+    let lan = 0;
+    const f = vi.fn((_u: string, _i?: RequestInit) =>
+      Promise.resolve(
+        ++lan === 1
+          ? json({ code: 'DKKD_CONCURRENT_UPDATE', message: 'x', hienTai }, 409)
+          : json({ ...hienTai, phienBan: 6 }),
+      ),
+    );
+    vi.stubGlobal('fetch', f);
+    const xong = vi.fn();
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
+    const nguoi = userEvent.setup();
+    const sdt = screen.getByLabelText(/^Số điện thoại/);
+    await nguoi.clear(sdt);
+    await nguoi.type(sdt, '0912888999');
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    const bao = await screen.findByRole('alert');
+    expect(bao.textContent).toContain(
+      'Trần Thị Bích vừa lưu thay đổi cho đăng ký kinh doanh này lúc 10:42. Bản của bạn chưa được lưu.',
+    );
+    const hang = [...bao.querySelectorAll('tbody tr')].map((tr) =>
+      [...tr.children].map((c) => c.textContent),
+    );
+    expect(hang).toEqual([
+      ['Người đại diện', 'Nguyễn Minh Tâm', 'Nguyễn Minh Châu'],
+      ['Số điện thoại', '0912888123', '0912888999'],
+    ]);
+    expect(xong).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull();
+
+    await nguoi.click(screen.getByRole('button', { name: 'Tải bản mới rồi sửa tiếp' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((screen.getByLabelText(/^Người đại diện/) as HTMLInputElement).value).toBe('Nguyễn Minh Tâm');
+    expect(screen.getByText('Sửa lần cuối: Trần Thị Bích · 03/12/2026 10:42')).toBeDefined();
+    await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(f.mock.calls[1]![1]!.body)).phienBan).toBe(5);
+  });
+});
+
+describe('`0325` W7 — hộp Đổi ĐKKD, ba nhánh', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const moDoi = (goiTra: (mst: string) => Promise<TraMst | null>) => {
+    const f = vi.fn((_u: string, _i?: RequestInit) => Promise.resolve(json({ id: 'kh-1', dkkdId: 'dk-2', dkkdCuDaXoa: false })));
+    vi.stubGlobal('fetch', f);
+    const xong = vi.fn();
+    render(<HopDoiDkkd khachHangId="kh-1" maKhach="KH-00123" dkkd={DK} dong={() => undefined} xong={xong} goiTra={goiTra} />);
+    return { f, xong };
+  };
+  const nutChinh = () => screen.getAllByRole('button').find((b) => b.className.includes('nut-chinh')) as HTMLButtonElement;
+
+  it('ĐÃ CÓ (ĐKKD khác) → gợi ý + *Sau khi đổi*; *Đổi sang đăng ký này* gửi `{ dkkdId }`', async () => {
+    const { f, xong } = moDoi(vi.fn(async () => ({ ...DA_CO, id: 'dk-2', ten: 'Công ty TNHH Dược phẩm Minh Châu', soKhach: 1 })));
+    expect(nutChinh().disabled).toBe(true);
+    await userEvent.setup().type(screen.getByLabelText(/^Mã số thuế của đăng ký mới/), '0110334455');
+    await screen.findByText('Khách hàng sẽ chuyển sang dùng đăng ký này.', {}, { timeout: 2000 });
+    expect(document.querySelector('.dkkd-hau-qua')!.textContent).toContain(
+      'Chỉ KH-00123 đổi sang đăng ký mới. 2 khách hàng còn lại vẫn dùng đăng ký cũ, nên đăng ký cũ được giữ nguyên.',
+    );
+    expect(nutChinh().textContent).toBe('Đổi sang đăng ký này');
+    expect(nutChinh().disabled).toBe(false);
+    await userEvent.setup().click(nutChinh());
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    const [u, i] = f.mock.calls[0]!;
+    expect(u).toContain('/customers/kh-1/doi-dkkd');
+    expect(JSON.parse(String(i!.body))).toEqual({ dkkdId: 'dk-2' });
+  });
+
+  it('CHƯA CÓ → năm ô; *Tạo và đổi* xám tới khi đủ, gửi `{ moi }`', async () => {
+    const { f, xong } = moDoi(vi.fn(async () => null));
+    const nguoi = userEvent.setup();
+    await nguoi.type(screen.getByLabelText(/^Mã số thuế của đăng ký mới/), '0109881276');
+    await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 });
+    expect(nutChinh().textContent).toBe('Tạo và đổi sang đăng ký này');
+    expect(nutChinh().disabled).toBe(true);
+    await nguoi.type(screen.getByLabelText(/^Tên Hộ kinh doanh/), 'Công ty TNHH Nhà thuốc Minh Châu Việt Nam');
+    await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 18 Duy Tân');
+    await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'Nguyễn Minh Châu');
+    expect(nutChinh().disabled).toBe(false);
+    await nguoi.click(nutChinh());
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    expect(JSON.parse(String(f.mock.calls[0]![1]!.body))).toEqual({
+      moi: {
+        ten: 'Công ty TNHH Nhà thuốc Minh Châu Việt Nam',
+        soNhaPhuongXa: 'Số 18 Duy Tân',
+        nguoiDaiDien: 'Nguyễn Minh Châu',
+        chucDanh: null,
+        dienThoai: null,
+        maSoThue: '0109881276',
+      },
+    });
+  });
+
+  it('CHÍNH NÓ (MST của ĐKKD đang gắn) → *Đây là đăng ký đang gắn.*, nút xám, không khung gợi ý', async () => {
+    const { f } = moDoi(vi.fn(async () => ({ ...DA_CO, id: 'dk-1' })));
+    await userEvent.setup().type(screen.getByLabelText(/^Mã số thuế của đăng ký mới/), MST);
+    await screen.findByText('Đây là đăng ký đang gắn.', {}, { timeout: 2000 });
+    expect(screen.queryByText('Khách hàng sẽ chuyển sang dùng đăng ký này.')).toBeNull();
+    expect(nutChinh().disabled).toBe(true);
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('`0325` F7 — hồ sơ pháp lý còn ba loại chọn được', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  it('ô loại giấy tờ: Giấy GPP · Căn cước công dân · Khác — không còn Giấy đăng ký kinh doanh', async () => {
+    const { HoSoPhapLy } = await import('@csbh/web/ho-so-phap-ly');
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(json([]))));
+    render(<HoSoPhapLy khachHangId="kh-1" choPhepGhi />);
+    const o = (await screen.findByText('Thêm giấy tờ')).closest('.vung-tai-len')!.querySelector('input[type=file]') as HTMLInputElement;
+    await userEvent.setup().upload(o, new File(['x'], 'gpp.pdf', { type: 'application/pdf' }));
+    const chon = (await screen.findByRole('combobox', { name: /^Loại giấy tờ/ })) as HTMLSelectElement;
+    expect([...chon.options].map((x) => x.textContent)).toEqual(['Giấy GPP', 'Căn cước công dân', 'Khác']);
+  });
+});
+
+describe('`0325` Review Focus 5 — tên hiển thị dài trên thẻ kanban', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  it('tên 90+ ký tự: lớp cắt hai dòng có mặt và `title` mang đủ chữ; CSS cắt đúng 2 dòng', async () => {
+    const TEN =
+      'Hộ kinh doanh Nhà thuốc Minh Châu Thịnh Vượng (Phạm Thị Thu Hà - Nhà thuốc Minh Châu – Chi nhánh Long Biên số 2)';
+    expect(TEN.length).toBeGreaterThan(90);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (u: string) => {
+        const st = new URL(u, 'http://x').searchParams.get('status') ?? '';
+        if (u.includes('/count')) return json({ total: st === 'NHAP' ? 1 : 0 });
+        return json({
+          items: st === 'NHAP'
+            ? [{ policyId: 'p1', code: 'CSBH-1', status: 'NHAP', customerCode: 'KH-1', customerName: TEN, appliedDate: null, tdvName: null, sapQuaHan: false }]
+            : [],
+          nextCursor: null,
+        });
+      }),
+    );
+    render(
+      <BoDinhTuyen>
+        <KanbanHoSo vaiTro="TDV" truyVan={(t) => new URLSearchParams(t).toString()} locTrangThai={[]} lan={0} />
+      </BoDinhTuyen>,
+    );
+    const ten = await screen.findByText(TEN);
+    expect(ten.classList.contains('cat-hai-dong')).toBe(true);
+    expect(ten.getAttribute('title')).toBe(TEN);
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('apps/web/src/styles/app.css', 'utf8');
+    const khoi = css.slice(css.indexOf('.cat-hai-dong {'), css.indexOf('}', css.indexOf('.cat-hai-dong {')));
+    expect(khoi).toMatch(/-webkit-line-clamp:\s*2/);
+    expect(khoi).toMatch(/overflow:\s*hidden/);
+    expect(khoi).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });

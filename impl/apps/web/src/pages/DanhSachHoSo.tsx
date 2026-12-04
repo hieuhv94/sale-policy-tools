@@ -780,7 +780,10 @@ export function DanhSachHoSo() {
                       <Lien den={`/ho-so/${d.policyId}`}>{d.code}</Lien>
                     </td>
                     <td>
-                      <span className="ma-phu">{d.customerCode}</span> {d.customerName}
+                      <span className="ma-phu">{d.customerCode}</span>{' '}
+                      <span className="cat-hai-dong" title={d.customerName}>
+                        {d.customerName}
+                      </span>
                     </td>
                     <td>
                       <Nhan trangThai={d.status} />

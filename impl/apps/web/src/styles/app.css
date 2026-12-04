@@ -5341,3 +5341,45 @@ svg.bd-nho { width: 62px; margin: 0; }
   .dkkd-xem-lai { grid-template-columns: minmax(0, 1fr); }
   .dkkd-xem-lai dd { margin-bottom: var(--k1); }
 }
+
+/* --- `0325` Tên hiển thị dài: hai dòng rồi `…` (W9, Review Focus 5) ------------------------------------------------
+   Tên ghép ba phần (luật 3.8) có thể dài cả trăm ký tự. Đủ chữ nằm ở `title`. `overflow-wrap` để một chuỗi liền không
+   dấu cách không đẩy thẻ cuộn ngang ở khổ 390. */
+.cat-hai-dong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+td .cat-hai-dong { display: -webkit-inline-box; vertical-align: top; }
+
+/* --- `0325` Khối Đăng ký kinh doanh trên trang khách hàng ------------------------------------------------------- */
+.khoi-dkkd {
+  padding: var(--k4); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc); background: var(--mau-nen);
+}
+.khoi-dkkd .the-so { margin-bottom: var(--k4); }
+.dkkd-anh h3 { margin: 0 0 var(--k3); font-size: var(--chu-thuong); font-weight: 600; }
+.dkkd-anh h3 .dem { margin-left: var(--k2); color: var(--mau-chu-nhat); font-weight: 500; font-size: var(--chu-nho); }
+.dkkd-chan {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--k2) var(--k4);
+  margin-top: var(--k4); padding-top: var(--k3); border-top: 1px solid var(--mau-vien);
+  font-size: var(--chu-nho); color: var(--mau-chu-phu);
+}
+.dkkd-chan p { margin: 0; }
+.dkkd-dung-chung { color: var(--mau-chu); }
+.dkkd-sua-cuoi { font-variant-numeric: tabular-nums; }
+.dkkd-loi-ich.loi { color: var(--mau-loi); }
+.dkkd-dang-gan { padding: var(--k3) var(--k4); background: var(--mau-nen-phu); border: 1px solid var(--mau-vien); border-radius: var(--bo-goc-nho); margin-bottom: var(--k3); }
+.dkkd-hau-qua { margin-top: var(--k3); font-size: var(--chu-nho); }
+.dkkd-hau-qua p { margin: 0 0 var(--k1); }
+.dkkd-hau-qua ul { margin: 0; padding-left: var(--k5); display: flex; flex-direction: column; gap: var(--k1); }
+.dkkd-xung-dot {
+  display: flex; flex-direction: column; gap: var(--k3); margin: 0 0 var(--k3); padding: var(--k3);
+  border-radius: var(--bo-goc-nho); background: var(--mau-loi-nen); border-left: 4px solid var(--mau-loi);
+  font-size: var(--chu-nho);
+}
+.dkkd-xung-dot p { margin: 0; }
+.dkkd-so-sanh { background: var(--mau-nen); border-radius: var(--bo-goc-nho); }
+.dkkd-so-sanh td { overflow-wrap: anywhere; }

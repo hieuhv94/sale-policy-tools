@@ -1,5 +1,5 @@
 /**
- * Hồ sơ pháp lý của khách hàng — giấy phép kinh doanh, chứng chỉ hành nghề…
+ * Hồ sơ pháp lý của khách hàng — giấy GPP, căn cước của người phụ trách… (giấy ĐKKD: khối Đăng ký kinh doanh, `0325`)
  *
  * Danh sách đọc từ `customer` (`GET /customers/:id/documents`) chứ không từ
  * `document`: dòng ở đây mang mã để GỠ và mang loại giấy tờ, hai thứ chỉ
@@ -47,6 +47,13 @@ const NHAN_LOAI: Record<string, string> = {
   GIAY_TO_TUY_THAN: 'Căn cước công dân',
   KHAC: 'Khác',
 };
+
+/**
+ * Loại CHỌN ĐƯỢC khi tải lên (`0325`, luật 3.7) — ba loại; *Giấy đăng ký kinh doanh* sang phần ẢNH của khối Đăng
+ * ký kinh doanh (máy chủ trả `DOCUMENT_KIND_MOVED`). Nhãn của nó GIỮ trong `NHAN_LOAI`: tệp cũ còn sót (nếu có) vẫn
+ * đọc ra một cái tên chứ không phải chuỗi in hoa.
+ */
+const LOAI_CHON_DUOC = ['CHUNG_CHI_HANH_NGHE', 'GIAY_TO_TUY_THAN', 'KHAC'] as const;
 
 const laAnh = (ten: string): boolean => /\.(png|jpe?g|gif|webp|bmp)$/i.test(ten);
 
@@ -328,7 +335,7 @@ function HoiLoaiGiayTo({
   dong: () => void;
   gui: (loai: string) => void;
 }) {
-  const [loai, datLoai] = useState('GIAY_PHEP_KINH_DOANH');
+  const [loai, datLoai] = useState<string>(LOAI_CHON_DUOC[0]);
   return (
     <HopThoai tieuDe="Loại giấy tờ" dong={dong}>
       <p className="ghi-chu">
@@ -337,9 +344,9 @@ function HoiLoaiGiayTo({
       <Truong id="pl-loai" nhan="Loại giấy tờ" bắtBuộc>
         {(p) => (
           <select {...p} className="o-nhap" value={loai} onChange={(e) => datLoai(e.target.value)}>
-            {Object.entries(NHAN_LOAI).map(([k, v]) => (
+            {LOAI_CHON_DUOC.map((k) => (
               <option key={k} value={k}>
-                {v}
+                {NHAN_LOAI[k]}
               </option>
             ))}
           </select>
