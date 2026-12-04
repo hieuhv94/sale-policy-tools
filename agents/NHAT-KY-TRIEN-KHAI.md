@@ -23993,3 +23993,47 @@ tải CUỐI trang, tức ô *Thêm giấy tờ* của hồ sơ pháp lý, và m
 thì ca đỏ đúng lý do. Phá: bỏ bước tăng số đếm → ca đỏ.
 
 **1539/1539 xanh** (`tests/web`; typecheck sạch; `make test` đầy đủ chưa chạy — demo bật, máy chủ không đổi).
+
+## P378 — `0328`: ảnh giấy ĐKKD tải lên ngay khi chọn, gắn vào ĐKKD lúc Lưu
+
+Người dùng xem demo (04/12): *"đề xuất cơ chế để người dùng thấy ảnh ngay sau khi tải lên mà không cần lưu"*. Hai phương
+án đưa ra: (A) trình duyệt tự vẽ ảnh vừa chọn, không gửi gì tới lúc lưu — chỉ sửa giao diện, không tệp rác; (B) tải
+ngay lên vùng tạm, lưu thì gắn, huỷ thì xoá, bỏ dở thì dọn. Tôi đề xuất A; **khách hàng chọn B.**
+
+**Chủ tệp `TAM`** (`0150`, tệp riêng chỉ `ADD VALUE`): chủ là CHÍNH người tải — `document` tự đặt `owner_id = me.id`,
+bỏ qua `ownerId` gửi kèm (gửi id người khác là vô ích, không phải một lỗi phải báo). Chỉ người ấy đọc và gỡ được; người
+khác — kể cả Quản trị — 404 (lối `0299`: không xác nhận tệp có tồn tại). `TAM` chỉ đi với mục đích `DKKD`.
+
+**Lưu = chuyển chủ, không chép byte**: hộp gửi `POST /customers/dkkd/:id/anh` với `{ fileId }`; `customer` kiểm quyền
+sửa ĐKKD TRƯỚC (không tác dụng phụ), rồi `document` `POST /internal/files/nhan-tep-tam` chạy MỘT câu `UPDATE` có điều
+kiện (chủ `TAM` · của chính người tải · mục đích `DKKD` · chưa huỷ) — sai điều gì cũng một mã 404 `TEP_TAM_KHONG_HOP_LE`
+(lối `TEP_KHONG_HOP_LE` của `0263`). Một tệp gắn một lần: lượt thứ hai không khớp vì chủ đã là `DKKD`. Ghi dòng ảnh hỏng
+sau khi đã chuyển chủ thì gỡ tệp. Dạng thân cũ `{ fileName, objectKey, sizeBytes }` (tệp tải thẳng với chủ `DKKD`) GIỮ
+cho bộ nạp demo và gọi API trực tiếp.
+
+**Dọn**: `sla-worker` ở lượt *Dọn dữ liệu*, ngay sau tệp bình luận, gọi `document` `POST /internal/files/don-tep-tam` —
+cùng khuôn `donTepBinhLuan` (con trỏ `(uploaded_at, id)`, kho trước dòng sau, kho hỏng thì dòng giữ để lượt sau thử lại,
+lượt có tệp không xoá được là lượt LỖI). Không cần ai phân loại: tệp còn chủ `TAM` là tệp chưa gắn. Vòng lặp con trỏ của
+`sla-worker` tách thành `donTheoCanTro` dùng chung cho hai loại.
+
+**Giao diện** (`AnhDkkd.tsx`): chọn ảnh là tải NGAY (`ownerKind=TAM`), hiện thẻ ảnh thu nhỏ *"Chưa lưu — vào đăng ký
+kinh doanh khi bấm Lưu"*, bấm con mắt xem to; ✕ trên thẻ ấy xoá tệp tạm ngay (nó chưa thuộc ĐKKD nào). Ảnh đã có vẫn là
+KẾ HOẠCH gỡ (*Sẽ gỡ* / *Giữ lại*). Kế hoạch mang thêm `dangTai` — nút lưu xám khi còn ảnh đang tải, nếu không lượt lưu
+đi trước khi tệp có id và ảnh ấy rơi mất (có ca dùng lượt tải treo). Bộ đổi kế hoạch nhận HÀM cập nhật: lượt tải về muộn
+phải cập nhật trên bản mới nhất. **Huỷ / × / Escape** xoá mọi tệp tạm (`dongKhongLuu`); đổi đích ĐKKD (tra lại MST,
+Dùng, Đổi) cũng xoá. **Lượt lưu thành công KHÔNG BAO GIỜ đi đường xoá**: tệp đã gắn đổi chủ sang ĐKKD, mà người tải
+(người sửa được ĐKKD) xoá được nó — tức xoá mất ảnh vừa lưu. Xoá tệp tạm không báo lỗi (`0089`, khai ở
+`NUOT_CO_LY_DO`): xoá hỏng thì lượt dọn 24 giờ lo.
+
+Phá (máy chủ, ba chốt một lượt, mỗi ca canh đúng một chốt): bỏ điều kiện *"của chính người tải"* khi chuyển chủ → ca
+*"gắn tệp tạm của người khác"* đỏ; cho mọi người đọc tệp tạm → ca *"chỉ người tải xem được"* đỏ; chuyển chủ TRƯỚC khi
+kiểm quyền → ca *"người không sửa được… tệp KHÔNG bị chuyển chủ"* đỏ. Phá (giao diện): *Huỷ* không xoá tệp tạm → ca
+*Huỷ* đỏ.
+
+QA trên demo thật (Chrome không giao diện + CDP, tệp gán qua `DOM.setFileInputFiles` như người chọn tệp; `KH-0041`
+của tdv01): chọn ảnh → thẻ *Chưa lưu* có ảnh thu nhỏ ở 1440 và 390, không cuộn ngang, CSDL có 1 tệp `TAM`; *Huỷ* → tệp
+tạm 0, ảnh ĐKKD giữ 1; chọn lại rồi *Lưu* → ảnh ĐKKD 2, tệp tạm 0, trang khách hiện ngay 2 ảnh (không tải lại trang).
+
+Lượt đầy đủ: 4433/4435 — hai ca nâng cấp liệt kê đích danh migration chưa có trên bản cũ, thêm `0150`, chạy lại 17/17.
+
+**4435/4435 xanh.**

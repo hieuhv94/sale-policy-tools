@@ -46,7 +46,7 @@ import {
   type TrangThaiGan,
 } from '../lib/dkkd.js';
 import { KhoiDkkd, goiTraMst } from './KhoiDkkd.js';
-import { coDoiAnh, keHoachRong, loiAnhChuaLuu, luuAnhDkkd, type KeHoachAnh } from './AnhDkkd.js';
+import { coDoiAnh, huyTepTam, keHoachRong, loiAnhChuaLuu, luuAnhDkkd, type KeHoachAnh } from './AnhDkkd.js';
 
 export type KhachHangDayDu = {
   id: string;
@@ -216,7 +216,9 @@ export function BieuMauKhachHang({
   const sua = (p: Partial<Gia>) => datG((cu) => ({ ...cu, ...p }));
   const doiTrang = (t: TrangThaiGan) => {
     datNhacDkkd(null);
-    // Khối đổi trạng thái (tra lại MST, Dùng, Đổi, bật Sửa) là đổi ĐKKD đích — ảnh đã chọn cho đích cũ không mang sang.
+    // Khối đổi trạng thái (tra lại MST, Dùng, Đổi, bật Sửa) là đổi ĐKKD đích — ảnh đã chọn cho đích cũ không mang sang;
+    // tệp tạm của nó xoá luôn (`0328`).
+    huyTepTam(keHoach.them);
     datKeHoach(keHoachRong());
     datTrang(t);
   };
@@ -345,7 +347,14 @@ export function BieuMauKhachHang({
     }
   };
 
+  /** `0328` — hộp đóng không lưu thì xoá tệp tạm đã tải (× · Escape · Huỷ). Lượt lưu thành công KHÔNG đi đường này. */
+  const dongKhongLuu = () => {
+    huyTepTam(keHoach.them);
+    dong();
+  };
+
   const duGiaTri =
+    keHoach.dangTai === 0 &&
     (khach !== undefined || dkkdGui(trang, o) !== null) &&
     g.province.trim() !== '' &&
     g.nguoiPhuTrachMaHang.trim() !== '' &&
@@ -356,7 +365,7 @@ export function BieuMauKhachHang({
     g.code.trim() !== '';
 
   return (
-    <HopThoai tieuDe={khach ? `Sửa ${khach.code}` : 'Lập khách hàng'} dong={dong}>
+    <HopThoai tieuDe={khach ? `Sửa ${khach.code}` : 'Lập khách hàng'} dong={dongKhongLuu}>
       <form onSubmit={gui}>
         <ChuThichBatBuoc />
 
@@ -571,7 +580,7 @@ export function BieuMauKhachHang({
           <button type="submit" className="nut nut-chinh" disabled={dangGui || !duGiaTri}>
             {dangGui ? 'Đang lưu…' : khach ? 'Lưu' : 'Lập khách hàng'}
           </button>
-          <button type="button" className="nut nut-nhe" onClick={dong}>
+          <button type="button" className="nut nut-nhe" onClick={dongKhongLuu}>
             Huỷ
           </button>
         </div>

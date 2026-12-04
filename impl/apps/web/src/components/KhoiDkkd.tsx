@@ -27,7 +27,7 @@ import {
   type TrangThaiGan,
 } from '../lib/dkkd.js';
 import { Truong } from './Chung.js';
-import { AnhDkkdSoan, type KeHoachAnh } from './AnhDkkd.js';
+import { AnhDkkdSoan, type DoiKeHoach, type KeHoachAnh } from './AnhDkkd.js';
 
 /** Tra MST thật: `404` là câu trả lời *"chưa có"* (`0089`), mọi lỗi khác ném tiếp cho bộ tra báo *tra hỏng*. */
 export const goiTraMst = (mst: string, signal?: AbortSignal): Promise<TraMst | null> =>
@@ -54,7 +54,7 @@ export function KhoiDkkd({
   doiO: (o: ODkkd) => void;
   /** `0326` — ảnh giấy ĐKKD thêm/gỡ CÙNG lượt Lưu (ĐKKD mới, hoặc đang sửa ĐKKD đã gắn). */
   keHoach: KeHoachAnh;
-  doiKeHoach: (k: KeHoachAnh) => void;
+  doiKeHoach: DoiKeHoach;
   /** Chỉ bộ kiểm thay — mặc định gọi máy chủ. */
   goi?: (mst: string, signal: AbortSignal) => Promise<TraMst | null>;
 }) {
@@ -381,7 +381,7 @@ function DaGan({
   o: ODkkd;
   doiO: (o: ODkkd) => void;
   keHoach: KeHoachAnh;
-  doiKeHoach: (k: KeHoachAnh) => void;
+  doiKeHoach: DoiKeHoach;
 }) {
   const so = dkkd.soKhach;
   return (

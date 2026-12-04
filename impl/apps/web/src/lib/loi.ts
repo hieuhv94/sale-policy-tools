@@ -660,6 +660,8 @@ export const BANG_LOI: Record<string, Muc> = {
   DOCUMENT_KIND_MOVED: { dang: 'hop-thoai', tuMayChu: true },
   // `0326` — mã của GIAO DIỆN: ĐKKD/khách đã lưu nhưng có ảnh chưa thêm/gỡ được; câu dựng sẵn ở `loiAnhChuaLuu`.
   DKKD_ANH_CHUA_LUU: { dang: 'hop-thoai', tuMayChu: true },
+  // `0328` — tệp tạm không còn là của người gắn (quá 24 giờ đã dọn, hoặc đã gỡ): câu máy chủ nói việc phải làm.
+  TEP_TAM_KHONG_HOP_LE: { dang: 'hop-thoai', tuMayChu: true },
   /*
    * `0223` — dưới ô số điện thoại. Biểu mẫu tự báo đỏ và làm xám nút Lưu trước
    * khi gửi, nên mã này canh lượt gọi API thẳng.

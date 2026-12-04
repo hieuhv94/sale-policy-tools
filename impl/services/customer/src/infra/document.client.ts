@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 /**
  * Lời gọi từ `customer` sang `document` (`0149`).
  *
@@ -52,6 +53,31 @@ export class DocumentClient {
       body: JSON.stringify({ ownerKind: 'DKKD', ownerId: dkkdId }),
     });
     if (!res.ok) throw new Error(`document trả ${res.status} khi xoá ảnh của ĐKKD ${dkkdId}`);
+  }
+
+  /**
+   * `0328` — CHUYỂN CHỦ tệp tạm (`TAM`, của `nguoiTai`) sang ĐKKD; trả tên · khoá · cỡ để ghi dòng ảnh. `document` từ
+   * chối (tệp không còn là tạm của người này) → 404 `TEP_TAM_KHONG_HOP_LE` đi thẳng ra người dùng; lỗi khác ném (fail
+   * closed — không ghi dòng ảnh trỏ vào một tệp không rõ chủ).
+   */
+  async nhanTepTam(
+    fileId: string,
+    nguoiTai: string,
+    dkkdId: string,
+  ): Promise<{ fileName: string; objectKey: string; sizeBytes: string }> {
+    const res = await fetch(`${documentUrl()}/internal/files/nhan-tep-tam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Service-Token': mintServiceToken('customer') },
+      body: JSON.stringify({ fileId, nguoiTai, dkkdId }),
+    });
+    if (res.status === 404) {
+      throw new NotFoundException({
+        code: 'TEP_TAM_KHONG_HOP_LE',
+        message: 'Ảnh vừa chọn không còn trên máy chủ (đã quá lâu hoặc đã gỡ). Chọn lại ảnh rồi lưu.',
+      });
+    }
+    if (!res.ok) throw new Error(`document trả ${res.status} khi nhận tệp tạm ${fileId}`);
+    return (await res.json()) as { fileName: string; objectKey: string; sizeBytes: string };
   }
 
   async goBoTep(objectKey: string, lyDo: string): Promise<void> {

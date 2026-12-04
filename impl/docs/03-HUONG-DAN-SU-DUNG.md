@@ -697,9 +697,11 @@ Nút *Lập khách hàng* xám cho tới khi khách đã gắn được một đ
 - **Người khác vừa tạo** đăng ký kinh doanh cùng mã số thuế trong lúc bạn đang khai: bấm *Lập khách hàng* thì khung tự
   chuyển sang gợi ý *Dùng đăng ký kinh doanh này*, không lập trùng.
 - **Ảnh giấy đăng ký kinh doanh** `sửa 04/12` thêm **ngay trong hộp**, cùng năm ô của đăng ký kinh doanh (khi tạo mới,
-  hoặc khi bấm *Sửa* đăng ký đã gắn): chọn ảnh, bỏ ảnh vừa chọn nếu nhầm; bấm *Lập khách hàng* là ảnh tải lên cùng lượt.
-  Ảnh lỗi khi tải (mất mạng, tệp sai loại) thì khách hàng vẫn đã lập — hộp lỗi nói rõ tệp nào chưa lên để bạn thêm lại
-  ở hộp *Sửa đăng ký kinh doanh*.
+  hoặc khi bấm *Sửa* đăng ký đã gắn). **Chọn ảnh là ảnh tải lên ngay** và hiện thành thẻ ảnh thu nhỏ ghi *Chưa lưu* —
+  bấm con mắt để xem to, bấm ✕ để bỏ. Ảnh chỉ vào đăng ký kinh doanh khi bấm *Lập khách hàng*; bấm *Huỷ* hoặc đóng hộp
+  thì ảnh vừa tải bị xoá. Trong lúc ảnh còn đang tải, nút lưu tạm xám. Ảnh vừa tải chỉ **chính bạn** xem được cho tới
+  khi lưu; bỏ dở (đóng trình duyệt) thì phần mềm tự xoá sau 24 giờ. Ảnh không vào được đăng ký kinh doanh lúc lưu thì
+  khách hàng vẫn đã lập — hộp lỗi nói rõ tệp nào để bạn thêm lại ở hộp *Sửa đăng ký kinh doanh*.
 
 **Trên trang khách hàng** khối **Đăng ký kinh doanh** nằm ngay dưới khối thông tin điểm bán, trên *Thông tin giao
 hàng*: sáu thông tin, phần **ảnh giấy đăng ký kinh doanh** — **chỉ xem và tải** `sửa 04/12`, thêm hay gỡ ảnh làm trong
@@ -717,8 +719,8 @@ hộp *Sửa đăng ký kinh doanh* — và cuối khối hai dòng:
 | (không nút nào) | Trưởng bộ phận, Kế toán, Sale Admin, Ban lãnh đạo, Quản trị — **chỉ xem** |
 
 **Sửa đăng ký kinh doanh** sửa cho **mọi khách hàng dùng chung**. Ảnh giấy đăng ký kinh doanh nằm cuối hộp: bấm dấu ✕
-trên ảnh là đánh dấu **sẽ gỡ** (bấm *Giữ lại* để đổi ý), chọn ảnh mới là **sẽ thêm** (bấm *Bỏ* để đổi ý) — không gì
-thay đổi cho tới khi bấm *Lưu*. **CSBH đã gửi duyệt và CSBH đang có hiệu lực giữ
+trên ảnh đã có là đánh dấu **sẽ gỡ** (bấm *Giữ lại* để đổi ý); chọn ảnh mới là ảnh **tải lên ngay** và hiện thẻ *Chưa
+lưu* xem được (bấm ✕ trên thẻ ấy để bỏ). Đăng ký kinh doanh chỉ đổi khi bấm *Lưu*; *Huỷ* thì ảnh vừa tải bị xoá. **CSBH đã gửi duyệt và CSBH đang có hiệu lực giữ
 nguyên** thông tin đã chụp lúc gửi; hồ sơ *Nháp* hoặc đang bị trả về thì đọc thông tin mới, gửi duyệt là chụp thông tin
 mới. Mã số thuế chỉ sửa khi gõ nhầm, và không được trùng đăng ký kinh doanh khác.
 

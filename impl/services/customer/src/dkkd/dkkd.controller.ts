@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { CurrentUser, Roles, money, str, validate, type AuthUser } from '@csbh/http-kit';
+import { CurrentUser, Roles, money, str, uuid, validate, type AuthUser } from '@csbh/http-kit';
 import { DkkdService } from './dkkd.service.js';
 import { docDkkdVao, docPhienBan, laIdDkkd } from './dkkd.vao.js';
 
@@ -40,12 +40,21 @@ export class DkkdController {
     return this.dkkd.dsAnh(laIdDkkd(id), me);
   }
 
+  /**
+   * Hai dạng thân: `{ fileId }` (`0328` — tệp TẠM tải lên lúc hộp còn mở; giao diện dùng dạng này) hoặc
+   * `{ fileName, objectKey, sizeBytes }` (tệp đã tải thẳng với chủ `DKKD` — bộ nạp demo, gọi API trực tiếp).
+   */
   @Roles('TDV')
   @Post(':id/anh')
   @HttpCode(201)
   themAnh(@CurrentUser() me: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    const dkkdId = laIdDkkd(id);
+    if (typeof body === 'object' && body !== null && 'fileId' in body) {
+      const t = validate(body, { fileId: uuid() });
+      return this.dkkd.themAnhTuTepTam(dkkdId, t.fileId.toLowerCase(), me);
+    }
     const b = validate(body, { fileName: str(1, 300), objectKey: str(1, 500), sizeBytes: money() });
-    return this.dkkd.themAnh(laIdDkkd(id), b, me);
+    return this.dkkd.themAnh(dkkdId, b, me);
   }
 
   @Roles('TDV')

@@ -786,3 +786,115 @@ describe('`0323` ảnh giấy ĐKKD', () => {
     expect(r.body.code).toBe('DOCUMENT_KIND_MOVED');
   });
 });
+
+/**
+ * `0328` — TỆP TẠM: ảnh ĐKKD tải lên NGAY khi chọn trong hộp (chủ `TAM` = người tải), chuyển chủ sang ĐKKD lúc Lưu,
+ * dọn sau 24 giờ nếu bỏ dở (chốt 04/12, phương án *tải lên ngay, lưu sau*).
+ */
+const taiTam = async (who = 'tdv01', q: Record<string, string> = {}) =>
+  (await http(documentApp!))
+    .post(`/files?${new URLSearchParams({ ownerKind: 'TAM', purpose: 'DKKD', ...q }).toString()}`)
+    .set('Authorization', `Bearer ${tok[who]}`)
+    .attach('file', PDF, { filename: 'giay-tam.pdf', contentType: 'application/pdf' });
+const ganTam = (dkkdId: string, fileId: string, who = 'tdv01') => goi('post', `/customers/dkkd/${dkkdId}/anh`, { fileId }, who);
+const dongTep = (id: string) =>
+  withAdminDb(async (c) =>
+    (await c.query<{ owner_kind: string; owner_id: string | null; deleted_at: Date | null }>(
+      `SELECT owner_kind::text, owner_id::text, deleted_at FROM doc.stored_file WHERE id = $1`,
+      [id],
+    )).rows[0],
+  );
+
+describe('`0328` tệp tạm của ảnh ĐKKD', () => {
+  it('tải lên chủ TAM: máy chủ ĐẶT chủ là người tải (bỏ qua ownerId gửi kèm); chỉ mục đích DKKD', async () => {
+    const t = await taiTam('tdv01', { ownerId: uid['tdv02']! });
+    expect(t.status, JSON.stringify(t.body)).toBe(201);
+    expect(t.body.ownerKind).toBe('TAM');
+    expect(t.body.ownerId).toBe(uid['tdv01']);
+    const sai = await (await http(documentApp!))
+      .post(`/files?${new URLSearchParams({ ownerKind: 'TAM', purpose: 'PHAP_LY' }).toString()}`)
+      .set('Authorization', `Bearer ${tok['tdv01']}`)
+      .attach('file', PDF, { filename: 'x.pdf', contentType: 'application/pdf' });
+    expect(sai.status).toBe(400);
+  });
+
+  it('chỉ NGƯỜI TẢI xem được tệp tạm; mọi người khác (kể cả Quản trị) → 404', async () => {
+    const t = await taiTam();
+    expect((await docTep(t.body.id, 'tdv01')).status).toBe(200);
+    for (const ai of ['tdv02', 'kt01', 'bld01', 'admin01']) expect((await docTep(t.body.id, ai)).status, ai).toBe(404);
+  });
+
+  it('gỡ tệp tạm: người tải → 200 (tệp huỷ); người khác → 404', async () => {
+    const t = await taiTam();
+    const xoa = async (who: string) =>
+      (await http(documentApp!)).delete(`/files/${t.body.id}`).set('Authorization', `Bearer ${tok[who]}`);
+    expect((await xoa('tdv02')).status).toBe(404);
+    expect((await xoa('tdv01')).status).toBe(200);
+    expect((await dongTep(t.body.id))!.deleted_at).not.toBeNull();
+  });
+
+  it('Lưu: gắn bằng `{ fileId }` → CHUYỂN CHỦ sang ĐKKD (cùng object), dòng ảnh mới; người dùng chung ĐKKD đọc được', async () => {
+    const { a } = await dungChung();
+    const t = await taiTam();
+    const gan = await ganTam(a.dkkdId, t.body.id);
+    expect(gan.status, JSON.stringify(gan.body)).toBe(201);
+    expect(gan.body.objectKey).toBe(t.body.objectKey);
+    expect(await dongTep(t.body.id)).toMatchObject({ owner_kind: 'DKKD', owner_id: a.dkkdId, deleted_at: null });
+    const ds = await goi('get', `/customers/dkkd/${a.dkkdId}/anh`, undefined, 'tdv02');
+    expect(ds.body.map((x: { objectKey: string }) => x.objectKey)).toEqual([t.body.objectKey]);
+    expect((await docTep(t.body.id, 'tdv02')).status).toBe(200);
+  });
+
+  it('gắn HAI lần cùng tệp → lượt sau 404 TEP_TAM_KHONG_HOP_LE (một tệp gắn một lần)', async () => {
+    const { a } = await dungChung();
+    const t = await taiTam();
+    expect((await ganTam(a.dkkdId, t.body.id)).status).toBe(201);
+    const lai = await ganTam(a.dkkdId, t.body.id);
+    expect(lai.status).toBe(404);
+    expect(lai.body.code).toBe('TEP_TAM_KHONG_HOP_LE');
+  });
+
+  it('gắn tệp tạm của NGƯỜI KHÁC → 404 TEP_TAM_KHONG_HOP_LE; tệp ấy vẫn là tạm của chủ nó', async () => {
+    const { a } = await dungChung();
+    const t = await taiTam('tdv02');
+    const r = await ganTam(a.dkkdId, t.body.id, 'tdv01');
+    expect(r.status).toBe(404);
+    expect(r.body.code).toBe('TEP_TAM_KHONG_HOP_LE');
+    expect(await dongTep(t.body.id)).toMatchObject({ owner_kind: 'TAM', owner_id: uid['tdv02'] });
+  });
+
+  it('người KHÔNG sửa được ĐKKD gắn tệp tạm của mình → 403, và tệp KHÔNG bị chuyển chủ (kiểm quyền TRƯỚC)', async () => {
+    const a = await goi('post', '/customers', thanKhach());
+    const t = await taiTam('tdv02');
+    const r = await ganTam(a.body.dkkdId, t.body.id, 'tdv02');
+    expect(r.status).toBe(403);
+    expect(await dongTep(t.body.id)).toMatchObject({ owner_kind: 'TAM', owner_id: uid['tdv02'] });
+  });
+
+  it('dọn: tệp tạm quá 24 giờ → kho + dòng huỷ; tệp tạm mới và tệp đã gắn GIỮ', async () => {
+    const { a } = await dungChung();
+    const cu = await taiTam();
+    const moi = await taiTam();
+    const daGan = await taiTam();
+    expect((await ganTam(a.dkkdId, daGan.body.id)).status).toBe(201);
+    await withAdminDb((c) =>
+      c.query(`UPDATE doc.stored_file SET uploaded_at = now() - interval '25 hours' WHERE id = ANY($1::uuid[])`, [
+        [cu.body.id, daGan.body.id],
+      ]),
+    );
+    const { mintServiceToken } = await import('@csbh/http-kit');
+    let sau: unknown = null;
+    for (let i = 0; i < 20; i++) {
+      const r = await (await http(documentApp!))
+        .post('/internal/files/don-tep-tam')
+        .set('X-Service-Token', mintServiceToken('sla-worker'))
+        .send({ sau });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      if (!r.body.tiep) break;
+      sau = r.body.tiep;
+    }
+    expect((await dongTep(cu.body.id))!.deleted_at).not.toBeNull();
+    expect((await dongTep(moi.body.id))!.deleted_at).toBeNull();
+    expect(await dongTep(daGan.body.id)).toMatchObject({ owner_kind: 'DKKD', deleted_at: null });
+  });
+});

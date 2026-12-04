@@ -241,7 +241,7 @@ const TDV: HuongDanVaiTro = {
           noiDung: [
             'Khối Đăng ký kinh doanh trên trang khách hàng nói đăng ký đang dùng chung cho bao nhiêu khách hàng (chỉ con số, không tên khách của người khác) và ai sửa lần cuối.',
             'Mọi Trình dược viên có khách đang dùng đăng ký kinh doanh này đều thấy nút Sửa. Sửa là sửa cho mọi khách dùng chung; CSBH đã gửi duyệt giữ nguyên thông tin cũ.',
-            'Ảnh giấy đăng ký kinh doanh thêm hoặc gỡ trong hộp Sửa (hoặc ngay khi tạo đăng ký kinh doanh mới), lưu cùng lượt; trang khách hàng chỉ để xem và tải ảnh.',
+            'Ảnh giấy đăng ký kinh doanh thêm hoặc gỡ trong hộp Sửa (hoặc ngay khi tạo đăng ký kinh doanh mới). Chọn ảnh là ảnh tải lên và xem được ngay (thẻ ghi Chưa lưu); bấm Lưu thì ảnh vào đăng ký kinh doanh, bấm Huỷ thì ảnh vừa tải bị xoá. Trang khách hàng chỉ để xem và tải ảnh.',
             'Hai người cùng sửa: người lưu sau được báo “vừa lưu thay đổi…”, thấy bảng so sánh, bấm “Tải bản mới rồi sửa tiếp”. Không ai ghi đè lặng lẽ.',
             'Đổi đăng ký kinh doanh (chỉ Trình dược viên phụ trách khách này): gõ mã số thuế của đăng ký mới — đã có thì đổi sang, chưa có thì khai để tạo và đổi. Đăng ký cũ tự mất khi không còn khách nào dùng.',
           ],

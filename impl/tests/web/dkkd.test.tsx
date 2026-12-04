@@ -986,45 +986,77 @@ describe('`0326` thẻ danh sách khách hàng KHÔNG còn Loại khách hàng',
   });
 });
 
-describe('`0326` hộp Sửa ĐKKD: ảnh thêm/gỡ CÙNG lượt Lưu', () => {
+/** `0328` — máy chủ giả cho lượt tải TẠM: trả id tệp và liên kết xem. */
+const traTam = (u: string, i?: RequestInit): Response | undefined => {
+  if (u.includes('/files?') && u.includes('ownerKind=TAM') && i?.method === 'POST') {
+    const ten = decodeURIComponent(u.match(/fileName=([^&]+)/)?.[1] ?? 'x');
+    return json({ id: `tam-${ten}`, fileName: ten }, 201);
+  }
+  if (/\/files\/tam-[^/]+\/link/.test(u)) return json({ url: '/files/tam/content?t=x', fileName: 'x' });
+  return undefined;
+};
+
+describe('`0328` hộp Sửa ĐKKD: ảnh TẢI NGAY khi chọn (chủ tạm), gắn lúc Lưu', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it('chọn ảnh + đánh dấu gỡ chưa gọi gì; Lưu → PATCH TRƯỚC, rồi tải + gắn ảnh mới, rồi gỡ ảnh cũ', async () => {
+  it('chọn ảnh → tải NGAY lên chủ TAM, hiện thẻ *Chưa lưu*; Lưu → PATCH, rồi gắn bằng id tệp, rồi gỡ ảnh cũ đã đánh dấu', async () => {
     const goi = mayGhi((u, i) => {
       if (u.endsWith('/customers/dkkd/dk-1/anh') && (i?.method ?? 'GET') === 'GET') return json([ANH_1]);
-      if (u.includes('/files?') && i?.method === 'POST') return json({ objectKey: 'dkkd/moi', sizeBytes: '8' }, 201);
       if (i?.method === 'PATCH') return json({ ...DK, phienBan: 5 });
-      return undefined;
+      return traTam(u, i);
     });
     const xong = vi.fn();
     render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
     await screen.findByText(ANH_1.fileName);
-    // Đánh dấu gỡ ảnh cũ, chọn một ảnh mới — chưa lượt ghi nào.
     await userEvent.setup().click(screen.getByRole('button', { name: `Gỡ ${ANH_1.fileName}` }));
     await chonTep('dkkd-trang-2.pdf');
-    expect(screen.getByText('dkkd-trang-2.pdf')).toBeDefined();
-    expect(within(document.querySelector('.dkkd-anh-cho')!).getByText(ANH_1.fileName)).toBeDefined();
-    expect(ghi(goi)).toEqual([]);
+    // Tải ngay — đúng MỘT lượt ghi, chủ TAM, không gửi ownerId (máy chủ tự đặt là người tải).
+    await waitFor(() => expect(ghi(goi)).toEqual(['POST /files']));
+    const tai = goi.find((g) => g.m === 'POST')!.u;
+    expect(tai).toContain('ownerKind=TAM&purpose=DKKD');
+    expect(tai).not.toContain('ownerId=');
+    expect(await screen.findByText('dkkd-trang-2.pdf')).toBeDefined();
+    expect(screen.getByText('Chưa lưu — vào đăng ký kinh doanh khi bấm Lưu')).toBeDefined();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(xong).toHaveBeenCalled());
     expect(ghi(goi)).toEqual([
-      'PATCH /customers/dkkd/dk-1',
       'POST /files',
+      'PATCH /customers/dkkd/dk-1',
       'POST /customers/dkkd/dk-1/anh',
       'DELETE /customers/dkkd/dk-1/anh/a-1',
     ]);
-    expect(goi.find((g) => g.m === 'POST' && g.u.includes('/files?'))!.u).toContain('ownerKind=DKKD&ownerId=dk-1&purpose=DKKD');
+    const gan = goi.filter((g) => g.m === 'POST' && g.u.endsWith('/customers/dkkd/dk-1/anh'));
+    expect(gan).toHaveLength(1);
   });
 
-  it('*Giữ lại* huỷ dấu gỡ; *Bỏ* huỷ ảnh mới chọn — Lưu chỉ còn PATCH', async () => {
+  it('thân lượt gắn là `{ fileId }` của tệp tạm — không tải lại byte nào', async () => {
+    const than: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u: string, i?: RequestInit) => {
+        if (String(u).endsWith('/customers/dkkd/dk-1/anh') && i?.method === 'POST') than.push(JSON.parse(String(i.body)));
+        if (i?.method === 'PATCH') return Promise.resolve(json(DK));
+        return Promise.resolve(traTam(String(u), i) ?? json([]));
+      }),
+    );
+    const xong = vi.fn();
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
+    await chonTep('a.pdf');
+    await screen.findByText('a.pdf');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(xong).toHaveBeenCalled());
+    expect(than).toEqual([{ fileId: 'tam-a.pdf' }]);
+  });
+
+  it('✕ trên ảnh tạm → xoá tệp tạm NGAY; *Giữ lại* huỷ dấu gỡ — Lưu chỉ còn PATCH', async () => {
     const goi = mayGhi((u, i) => {
       if (u.endsWith('/customers/dkkd/dk-1/anh') && (i?.method ?? 'GET') === 'GET') return json([ANH_1]);
       if (i?.method === 'PATCH') return json(DK);
-      return undefined;
+      return traTam(u, i);
     });
     const xong = vi.fn();
     render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={xong} />);
@@ -1033,29 +1065,60 @@ describe('`0326` hộp Sửa ĐKKD: ảnh thêm/gỡ CÙNG lượt Lưu', () => 
     await nguoi.click(screen.getByRole('button', { name: `Gỡ ${ANH_1.fileName}` }));
     await nguoi.click(screen.getByRole('button', { name: 'Giữ lại' }));
     await chonTep('x.pdf');
-    await nguoi.click(screen.getByRole('button', { name: 'Bỏ' }));
+    await nguoi.click(await screen.findByRole('button', { name: 'Gỡ x.pdf' }));
+    await waitFor(() => expect(ghi(goi)).toContain('DELETE /files/tam-x.pdf'));
     await nguoi.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(xong).toHaveBeenCalled());
-    expect(ghi(goi)).toEqual(['PATCH /customers/dkkd/dk-1']);
+    expect(ghi(goi)).toEqual(['POST /files', 'DELETE /files/tam-x.pdf', 'PATCH /customers/dkkd/dk-1']);
   });
 
-  it('409 (người khác vừa lưu) → KHÔNG đụng ảnh', async () => {
+  it('*Huỷ* (đóng không lưu) → xoá mọi tệp tạm đã tải; không PATCH', async () => {
+    const goi = mayGhi((u, i) => traTam(u, i));
+    const dong = vi.fn();
+    render(<HopSuaDkkd dkkd={DK} dong={dong} xong={() => undefined} />);
+    await chonTep('p.pdf');
+    await screen.findByText('p.pdf');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(dong).toHaveBeenCalled();
+    await waitFor(() => expect(ghi(goi)).toEqual(['POST /files', 'DELETE /files/tam-p.pdf']));
+  });
+
+  it('ảnh ĐANG tải → nút Lưu xám (lưu lúc ấy là ảnh rơi mất)', async () => {
+    let xongTai!: (r: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u: string, i?: RequestInit) =>
+        String(u).includes('ownerKind=TAM') && i?.method === 'POST'
+          ? new Promise<Response>((r) => (xongTai = r))
+          : Promise.resolve(json([])),
+      ),
+    );
+    render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={() => undefined} />);
+    await chonTep('cham.pdf');
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement).disabled).toBe(true));
+    xongTai(json({ id: 'tam-cham', fileName: 'cham.pdf' }, 201));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('409 (người khác vừa lưu) → KHÔNG gắn ảnh; tệp tạm GIỮ (người dùng tải bản mới rồi lưu lại)', async () => {
     const goi = mayGhi((u, i) => {
       if (i?.method === 'PATCH') return json({ code: 'DKKD_CONCURRENT_UPDATE', message: 'x', hienTai: { ...DK, phienBan: 5 } }, 409);
-      return undefined;
+      return traTam(u, i);
     });
     render(<HopSuaDkkd dkkd={DK} dong={() => undefined} xong={() => undefined} />);
     await chonTep('x.pdf');
+    await screen.findByText('x.pdf');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
     await screen.findByRole('alert');
-    expect(ghi(goi)).toEqual(['PATCH /customers/dkkd/dk-1']);
+    expect(ghi(goi)).toEqual(['POST /files', 'PATCH /customers/dkkd/dk-1']);
   });
 
-  it('ảnh tải hỏng sau khi ĐKKD đã lưu → hộp lỗi nói rõ đã lưu gì, tệp nào chưa; hộp Sửa vẫn đóng', async () => {
+  it('gắn hỏng sau khi ĐKKD đã lưu → hộp lỗi nói rõ đã lưu gì, tệp nào chưa; hộp Sửa vẫn đóng', async () => {
     mayGhi((u, i) => {
-      if (u.includes('/files?') && i?.method === 'POST') return json({ code: 'FILE_TYPE_NOT_ALLOWED', message: 'Loại tệp không được phép.' }, 400);
+      if (u.endsWith('/customers/dkkd/dk-1/anh') && i?.method === 'POST')
+        return json({ code: 'TEP_TAM_KHONG_HOP_LE', message: 'Ảnh vừa chọn không còn trên máy chủ.' }, 404);
       if (i?.method === 'PATCH') return json(DK);
-      return undefined;
+      return traTam(u, i);
     });
     const xong = vi.fn();
     render(
@@ -1064,6 +1127,7 @@ describe('`0326` hộp Sửa ĐKKD: ảnh thêm/gỡ CÙNG lượt Lưu', () => 
       </BaoLoiProvider>,
     );
     await chonTep('hong.pdf');
+    await screen.findByText('hong.pdf');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(xong).toHaveBeenCalled());
     const hop = await screen.findByRole('alertdialog');
@@ -1073,7 +1137,7 @@ describe('`0326` hộp Sửa ĐKKD: ảnh thêm/gỡ CÙNG lượt Lưu', () => 
   });
 });
 
-describe('`0326` hộp lập khách: ảnh của ĐKKD đi CÙNG lượt Lập khách hàng', () => {
+describe('`0328` hộp lập khách: ảnh của ĐKKD tải ngay, gắn sau lượt Lập khách hàng', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -1081,11 +1145,10 @@ describe('`0326` hộp lập khách: ảnh của ĐKKD đi CÙNG lượt Lập k
   const mayLap = () =>
     mayGhi((u, i) => {
       if (u.endsWith('/customers') && i?.method === 'POST') return json({ id: 'kh-moi', dkkdId: 'dk-moi' }, 201);
-      if (u.includes('/files?') && i?.method === 'POST') return json({ objectKey: 'dkkd/x', sizeBytes: '8' }, 201);
-      return undefined;
+      return traTam(u, i);
     });
 
-  it('ĐKKD MỚI: chọn ảnh trong hộp → sau POST /customers, ảnh tải lên ĐKKD VỪA TẠO (id từ phản hồi)', async () => {
+  it('ĐKKD MỚI: chọn ảnh → tải ngay; Lập → POST /customers rồi gắn tệp tạm vào ĐKKD VỪA TẠO (id từ phản hồi)', async () => {
     const goi = mayLap();
     const xong = moHop(vi.fn(async () => null));
     const nguoi = userEvent.setup();
@@ -1095,11 +1158,11 @@ describe('`0326` hộp lập khách: ảnh của ĐKKD đi CÙNG lượt Lập k
     await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 1');
     await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'A');
     await chonTep('giay-dkkd.pdf');
-    expect(ghi(goi)).toEqual([]);
+    await screen.findByText('giay-dkkd.pdf');
+    expect(ghi(goi)).toEqual(['POST /files']);
     await nguoi.click(nutLap());
     await waitFor(() => expect(xong).toHaveBeenCalledWith('kh-moi'));
-    expect(ghi(goi)).toEqual(['POST /customers', 'POST /files', 'POST /customers/dkkd/dk-moi/anh']);
-    expect(goi.find((g) => g.u.includes('/files?'))!.u).toContain('ownerId=dk-moi');
+    expect(ghi(goi)).toEqual(['POST /files', 'POST /customers', 'POST /customers/dkkd/dk-moi/anh']);
   });
 
   it('ĐKKD có sẵn, KHÔNG bấm Sửa → không có vùng ảnh; bấm Sửa → có, kèm ảnh hiện có của ĐKKD ấy', async () => {
@@ -1114,7 +1177,7 @@ describe('`0326` hộp lập khách: ảnh của ĐKKD đi CÙNG lượt Lập k
     expect(await screen.findByText(ANH_1.fileName)).toBeDefined();
   });
 
-  it('chọn ảnh cho ĐKKD mới rồi *Đổi* sang đích khác → ảnh đã chọn KHÔNG mang theo', async () => {
+  it('chọn ảnh cho ĐKKD mới rồi đổi sang ĐKKD khác → tệp tạm bị XOÁ, không gắn đi đâu', async () => {
     const goi = mayLap();
     moHop(vi.fn(async (m: string) => (m === MST ? null : DA_CO)));
     const nguoi = userEvent.setup();
@@ -1122,25 +1185,26 @@ describe('`0326` hộp lập khách: ảnh của ĐKKD đi CÙNG lượt Lập k
     await nguoi.type(oMst(), MST);
     await screen.findByLabelText(/^Tên Hộ kinh doanh/, {}, { timeout: 2000 });
     await chonTep('cua-dkkd-khac.pdf');
+    await screen.findByText('cua-dkkd-khac.pdf');
     await nguoi.clear(oMst());
     await nguoi.type(oMst(), '0108456722');
     await nguoi.click(await screen.findByRole('button', { name: 'Dùng đăng ký kinh doanh này' }, { timeout: 2000 }));
     await nguoi.click(nutLap());
     await waitFor(() => expect(ghi(goi)).toContain('POST /customers'));
-    expect(ghi(goi)).toEqual(['POST /customers']);
+    expect(ghi(goi)).toContain('DELETE /files/tam-cua-dkkd-khac.pdf');
+    expect(ghi(goi).filter((x) => x.endsWith('/anh'))).toEqual([]);
   });
 });
 
-describe('`0326` hộp Đổi: ĐKKD MỚI tạo kèm ảnh', () => {
+describe('`0328` hộp Đổi: ĐKKD MỚI tạo kèm ảnh', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
-  it('*Tạo và đổi* → POST doi-dkkd, rồi ảnh tải lên ĐKKD mới (id từ phản hồi)', async () => {
+  it('chọn ảnh → tải ngay; *Tạo và đổi* → POST doi-dkkd, rồi gắn tệp tạm vào ĐKKD mới (id từ phản hồi)', async () => {
     const goi = mayGhi((u, i) => {
       if (u.endsWith('/doi-dkkd')) return json({ id: 'kh-1', dkkdId: 'dk-2', dkkdCuDaXoa: false });
-      if (u.includes('/files?') && i?.method === 'POST') return json({ objectKey: 'dkkd/y', sizeBytes: '8' }, 201);
-      return undefined;
+      return traTam(u, i);
     });
     const xong = vi.fn();
     render(
@@ -1152,9 +1216,10 @@ describe('`0326` hộp Đổi: ĐKKD MỚI tạo kèm ảnh', () => {
     await nguoi.type(screen.getByLabelText(/^Số nhà, Phường xã/), 'Số 2');
     await nguoi.type(screen.getByLabelText(/^Người đại diện/), 'B');
     await chonTep('giay-moi.pdf');
+    await screen.findByText('giay-moi.pdf');
     await nguoi.click(screen.getByRole('button', { name: 'Tạo và đổi sang đăng ký này' }));
     await waitFor(() => expect(xong).toHaveBeenCalled());
-    expect(ghi(goi)).toEqual(['POST /customers/kh-1/doi-dkkd', 'POST /files', 'POST /customers/dkkd/dk-2/anh']);
+    expect(ghi(goi)).toEqual(['POST /files', 'POST /customers/kh-1/doi-dkkd', 'POST /customers/dkkd/dk-2/anh']);
   });
 });
 
@@ -1170,13 +1235,14 @@ describe('`0327` lưu hộp Sửa ĐKKD xong thì ảnh trên trang khách CẬP
     let daThem = false;
     mayGhi((u, i) => {
       const m = i?.method ?? 'GET';
+      const tam = traTam(u, i);
+      if (tam) return tam;
       if (u.includes('/auth/me')) return json(JSON.parse(localStorage.getItem('csbh:phien')!).user);
       if (u.endsWith('/customers/dkkd/dk-1/anh') && m === 'GET') return json(daThem ? [ANH_1] : []);
       if (u.endsWith('/customers/dkkd/dk-1/anh') && m === 'POST') {
         daThem = true;
         return json({ id: ANH_1.id }, 201);
       }
-      if (u.includes('/files?') && m === 'POST') return json({ objectKey: ANH_1.objectKey, sizeBytes: '8' }, 201);
       if (m === 'PATCH') return json(DK);
       if (/\/customers\/kh-1($|\?)/.test(u)) return json(KH);
       if (u.includes('/policies/current')) return json({ code: 'NO_ACTIVE_POLICY' }, 404);
@@ -1188,6 +1254,7 @@ describe('`0327` lưu hộp Sửa ĐKKD xong thì ảnh trên trang khách CẬP
     await userEvent.setup().click(screen.getByRole('button', { name: 'Sửa đăng ký kinh doanh' }));
     await screen.findByRole('dialog');
     await chonTep(ANH_1.fileName);
+    await within(screen.getByRole('dialog')).findByText(ANH_1.fileName);
     await userEvent.setup().click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await within(document.querySelector('.khoi-dkkd')!).findByText(ANH_1.fileName)).toBeDefined();

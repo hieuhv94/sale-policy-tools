@@ -137,6 +137,8 @@ describe('`0303` nâng cấp CSDL bản đang chạy', () => {
       '0148_khach_bo_cot_phap_nhan.sql',
       // `0324` — tên hiển thị cho dòng read-model đồng bộ trước nâng cấp (bảng `rpt.policy_row` đã ở danh sách đổi).
       '0149_rpt_ten_hien_thi.sql',
+      // `0328` — chủ tệp TAM (ảnh ĐKKD tải lên trước khi lưu): chỉ thêm một giá trị enum.
+      '0150_tep_tam.sql',
     ]);
   });
 

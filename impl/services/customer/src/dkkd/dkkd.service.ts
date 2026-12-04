@@ -121,6 +121,22 @@ export class DkkdService {
     return { id: r!.id, fileName: v.fileName, objectKey: v.objectKey, sizeBytes: v.sizeBytes.toString() };
   }
 
+  /**
+   * `0328` — gắn ảnh từ một TỆP TẠM (tải lên lúc hộp còn mở, chủ `TAM` = người tải). Kiểm quyền sửa ĐKKD TRƯỚC (không
+   * tác dụng phụ), rồi `document` chuyển chủ tệp sang ĐKKD, rồi ghi dòng ảnh. Ghi dòng hỏng sau khi đã chuyển chủ thì gỡ
+   * tệp — không để một tệp mang chủ ĐKKD mà không dòng ảnh nào trỏ tới.
+   */
+  async themAnhTuTepTam(dkkdId: string, fileId: string, me: AuthUser) {
+    await this.assertSuaDuoc(dkkdId, me);
+    const tep = await this.documents.nhanTepTam(fileId, me.id, dkkdId);
+    try {
+      return await this.themAnh(dkkdId, { fileName: tep.fileName, objectKey: tep.objectKey, sizeBytes: BigInt(tep.sizeBytes) }, me);
+    } catch (e) {
+      await this.documents.goBoTep(tep.objectKey, 'gắn ảnh đăng ký kinh doanh hỏng');
+      throw e;
+    }
+  }
+
   async xoaAnh(dkkdId: string, anhId: string, me: AuthUser) {
     await this.assertSuaDuoc(dkkdId, me);
     const r = await this.db.q<{ object_key: string; file_name: string }>(

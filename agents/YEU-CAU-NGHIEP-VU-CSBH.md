@@ -610,7 +610,7 @@ khách hàng dùng chung một ĐKKD.
 | Người đại diện · Chức danh | Người đại diện bắt buộc; chức danh là ô chọn (*Giám đốc* · *Chủ hộ kinh doanh* · *Khác*) |
 | Số điện thoại | Không bắt buộc; đúng 10 chữ số |
 | Mã số thuế | **Bắt buộc và duy nhất ở cấp ĐKKD**; chỉ gồm chữ số (dấu cách, chấm, gạch nối được bỏ qua) |
-| Ảnh giấy ĐKKD | Phần riêng của khối ĐKKD; không bắt buộc. **Thêm hoặc gỡ CÙNG với ĐKKD** `sửa 04/12` — trong hộp tạo ĐKKD (lập khách, đổi ĐKKD) và hộp sửa ĐKKD, lưu cùng lượt; trang khách hàng chỉ xem và tải. Tệp loại *Giấy đăng ký kinh doanh* cũ của hồ sơ pháp lý chuyển sang đây khi nâng cấp; hồ sơ pháp lý của khách còn ba loại (GPP · CCCD · Khác) |
+| Ảnh giấy ĐKKD | Phần riêng của khối ĐKKD; không bắt buộc. **Thêm hoặc gỡ CÙNG với ĐKKD** `sửa 04/12` — trong hộp tạo ĐKKD (lập khách, đổi ĐKKD) và hộp sửa ĐKKD, lưu cùng lượt; trang khách hàng chỉ xem và tải. Chọn ảnh là **tải lên ngay và xem được ngay**; ảnh chỉ vào ĐKKD khi bấm lưu, huỷ thì ảnh vừa tải bị xoá; trước khi lưu chỉ người tải xem được; bỏ dở thì tự xoá sau 24 giờ. Tệp loại *Giấy đăng ký kinh doanh* cũ của hồ sơ pháp lý chuyển sang đây khi nâng cấp; hồ sơ pháp lý của khách còn ba loại (GPP · CCCD · Khác) |
 
 - **Mỗi khách hàng gắn đúng một ĐKKD.** Lập hoặc sửa khách hàng: **nhập mã số thuế trước** — MST đã có thì phần mềm
   gợi ý *Dùng đăng ký kinh doanh này* (có thể do TDV khác tạo), chưa có thì khai để tạo mới. Tìm ĐKKD **chỉ bằng đúng
@@ -4234,3 +4234,7 @@ cơ sở y tế)* ở mọi màn hình, thông báo và file Excel; bản in gi�
 phải được thêm hoặc sửa cùng với ĐKKD, không phải trực tiếp từ trang thông tin khách hàng"*: thêm/gỡ ảnh trong hộp tạo
 và hộp sửa ĐKKD, lưu cùng lượt; trang khách hàng chỉ xem. Thẻ danh sách khách hàng bỏ *Loại khách hàng* (đảo phần thẻ
 của `0023`; loại vẫn ở khối thông tin trang khách hàng).
+
+**Ảnh giấy ĐKKD: tải lên ngay, lưu sau** (04/12) — người dùng phải thấy ảnh vừa chọn trước khi bấm lưu. Hai phương án
+được đưa ra: (A) trình duyệt tự vẽ ảnh vừa chọn, không gửi gì tới khi lưu; (B) tải ngay lên vùng tạm, lưu thì gắn vào
+ĐKKD, huỷ thì xoá, bỏ dở thì dọn sau 24 giờ. **Khách hàng chọn B.**

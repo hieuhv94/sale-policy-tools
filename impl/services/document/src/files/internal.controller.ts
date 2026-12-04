@@ -87,6 +87,26 @@ export class FilesInternalController {
     return { tep: await this.files.thongTin(b.ids.map((x) => x.toLowerCase())) };
   }
 
+  /** `0328` — `customer` chuyển chủ tệp tạm sang ĐKKD lúc người dùng bấm Lưu (đã kiểm quyền sửa ĐKKD ở `customer`). */
+  @Post('nhan-tep-tam')
+  @HttpCode(200)
+  nhanTepTam(@Body() body: unknown) {
+    const b = validate(body, { fileId: uuid(), nguoiTai: uuid(), dkkdId: uuid() });
+    return this.files.nhanTepTam(b.fileId.toLowerCase(), b.nguoiTai.toLowerCase(), b.dkkdId.toLowerCase());
+  }
+
+  /** `0328` — lượt dọn tệp tạm quá 24 giờ của `sla-worker`. */
+  @Post('don-tep-tam')
+  @HttpCode(200)
+  donTepTam(@Body() body: unknown) {
+    const sau = (body ?? {}) as { sau?: { moc?: unknown; id?: unknown } | null };
+    const c =
+      sau.sau && typeof sau.sau.moc === 'string' && typeof sau.sau.id === 'string' && /^[0-9a-f-]{36}$/i.test(sau.sau.id)
+        ? { moc: sau.sau.moc, id: sau.sau.id }
+        : null;
+    return this.files.donTepTam(c);
+  }
+
   /** `0263` — lượt dọn tệp bình luận của `sla-worker` (yêu cầu 7). */
   @Post('don-tep-binh-luan')
   @HttpCode(200)

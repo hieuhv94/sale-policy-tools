@@ -85,8 +85,8 @@ export class FilesController {
       throw new BadRequestException({ code: 'FILE_MISSING', message: 'Thiếu phần file' });
     }
     const b = validate(q, {
-      // `0323` — `DKKD`: ảnh giấy đăng ký kinh doanh.
-      ownerKind: oneOf('POLICY', 'CUSTOMER', 'TEMPLATE', 'DKKD'),
+      // `0323` — `DKKD`: ảnh giấy đăng ký kinh doanh. `0328` — `TAM`: ảnh ĐKKD tải lên trước khi hộp lưu.
+      ownerKind: oneOf('POLICY', 'CUSTOMER', 'TEMPLATE', 'DKKD', 'TAM'),
       ownerId: opt(str(36, 36)),
       /*
        * `BAN_CSBH` CỐ Ý ĐỨNG NGOÀI danh sách này (`0167`).
@@ -100,11 +100,12 @@ export class FilesController {
       fileName: opt(str(1, 300)),
     });
     // `0323` — mục đích `DKKD` ĐI ĐÔI với chủ `DKKD`: không đính ảnh ĐKKD vào khách/hồ sơ, không đính tệp khác vào ĐKKD.
-    if ((b.purpose === 'DKKD') !== (b.ownerKind === 'DKKD')) {
+    // `0328` — chủ `TAM` cũng chỉ nhận mục đích `DKKD` (tệp tạm chỉ có ở ảnh ĐKKD).
+    if ((b.purpose === 'DKKD') !== (b.ownerKind === 'DKKD' || b.ownerKind === 'TAM')) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         field: 'purpose',
-        message: 'purpose: ảnh đăng ký kinh doanh chỉ đi với ownerKind=DKKD',
+        message: 'purpose: ảnh đăng ký kinh doanh chỉ đi với ownerKind=DKKD hoặc TAM',
       });
     }
     if (me.role === 'BAN_LANH_DAO' && b.purpose !== 'BINH_LUAN') {
@@ -113,7 +114,8 @@ export class FilesController {
     const row = await this.files.upload(
       {
         ownerKind: b.ownerKind as OwnerKind,
-        ownerId: b.ownerId ?? null,
+        // `0328` — tệp TẠM luôn thuộc CHÍNH người tải: máy chủ đặt, không nhận từ yêu cầu (gửi id người khác là vô ích).
+        ownerId: b.ownerKind === 'TAM' ? me.id : (b.ownerId ?? null),
         purpose: b.purpose as Purpose,
         // multer giải mã tên file theo latin1; tên tiếng Việt qua đó thành ký tự
         // lạ. Client gửi kèm `fileName` đã mã hoá URL thì dùng bản đó (DOC-18).

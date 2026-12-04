@@ -4,10 +4,14 @@
  *
  *   - `AnhDkkdXem` — trang khách hàng: CHỈ XEM và tải (không vùng tải lên, không dấu gỡ).
  *   - `AnhDkkdSoan` — trong hộp lập khách (ĐKKD mới, hoặc sửa ĐKKD đã gắn), hộp *Sửa đăng ký kinh doanh*, hộp *Đổi* (ĐKKD
- *     mới): chọn ảnh thêm, đánh dấu ảnh gỡ. Không gì đi lên máy chủ cho tới khi bấm nút lưu của hộp.
- *   - `luuAnhDkkd` — chạy NGAY SAU lượt lưu ĐKKD thành công: ĐKKD mới chưa có id trước lượt ấy, và người lập khách chỉ
- *     thành người SỬA ĐƯỢC ĐKKD khi khách đã lưu (luật §6). Ảnh hỏng thì ĐKKD và khách VẪN đã lưu — nên báo rõ tệp nào
- *     chưa lên, để người dùng thêm lại ở hộp *Sửa*, thay vì ném cả lượt lưu.
+ *     mới). `0328` (chốt 04/12, phương án *tải lên ngay, lưu sau*): chọn ảnh là TẢI NGAY lên kho với chủ TẠM (chính người
+ *     tải — máy chủ tự đặt), hiện thẻ ảnh thu nhỏ *Chưa lưu* xem được ngay; ảnh đã có thì đánh dấu gỡ (*Sẽ gỡ* / *Giữ lại*).
+ *   - `luuAnhDkkd` — chạy NGAY SAU lượt lưu ĐKKD thành công: gắn từng tệp tạm bằng id (máy chủ CHUYỂN CHỦ tệp sang ĐKKD,
+ *     không tải lại byte nào), rồi gỡ ảnh đã đánh dấu. ĐKKD mới chưa có id trước lượt lưu, và người lập khách chỉ thành
+ *     người SỬA ĐƯỢC ĐKKD khi khách đã lưu (luật §6) — nên việc gắn đi sau. Gắn hỏng thì ĐKKD và khách VẪN đã lưu: báo rõ
+ *     tệp nào chưa vào, để người dùng làm lại ở hộp *Sửa*.
+ *   - `huyTepTam` — hộp đóng mà không lưu thì xoá các tệp tạm; đóng trình duyệt giữa chừng thì lượt *Dọn dữ liệu* xoá tệp
+ *     tạm quá 24 giờ.
  */
 import { useEffect, useState } from 'react';
 import { LoiApi, dang, guiTep, layJson, taiVe, xoa } from '../lib/api.js';
@@ -32,10 +36,18 @@ type FileDto = { id: string; objectKey: string };
 /** Ba loại tệp `document` nhận cho chủ `DKKD` (`files.service`, `0323`). */
 export const LOAI_ANH_DKKD = 'image/jpeg,image/png,application/pdf';
 
-/** Kế hoạch ảnh của MỘT lượt lưu: tệp mới chọn, và id ảnh đã có bị đánh dấu gỡ. */
-export type KeHoachAnh = { them: File[]; go: string[] };
-export const keHoachRong = (): KeHoachAnh => ({ them: [], go: [] });
+/** Một ảnh đã TẢI LÊN với chủ tạm, chờ gắn lúc Lưu. `duong` — liên kết xem ảnh thu nhỏ (chỉ tệp ảnh). */
+export type TepTam = { id: string; fileName: string; duong: string | null };
+
+/**
+ * Kế hoạch ảnh của MỘT lượt lưu: tệp tạm đã tải, id ảnh đã có bị đánh dấu gỡ, và số tệp ĐANG tải — hộp giữ nút lưu xám
+ * khi còn tệp đang tải, nếu không lượt lưu đi trước khi tệp kịp có id và ảnh ấy rơi mất.
+ */
+export type KeHoachAnh = { them: TepTam[]; go: string[]; dangTai: number };
+export const keHoachRong = (): KeHoachAnh => ({ them: [], go: [], dangTai: 0 });
 export const coDoiAnh = (k: KeHoachAnh): boolean => k.them.length > 0 || k.go.length > 0;
+/** Bộ đổi kế hoạch — nhận cả hàm cập nhật, vì lượt tải xong về muộn phải cập nhật trên bản MỚI NHẤT. */
+export type DoiKeHoach = (k: KeHoachAnh | ((cu: KeHoachAnh) => KeHoachAnh)) => void;
 
 const laAnh = (ten: string): boolean => /\.(png|jpe?g|gif|webp|bmp)$/i.test(ten);
 
@@ -167,8 +179,9 @@ export function AnhDkkdXem({ dkkdId, nhacSua, lan = 0 }: { dkkdId: string; nhacS
 }
 
 /**
- * Trong hộp: ảnh đã có (nếu ĐKKD đã tồn tại) với dấu gỡ, tệp mới chọn với nút *Bỏ*, và vùng thêm. Mọi thay đổi chỉ là
- * KẾ HOẠCH — `luuAnhDkkd` thực hiện sau lượt lưu của hộp.
+ * Trong hộp: ảnh đã có (nếu ĐKKD đã tồn tại) với dấu gỡ, ảnh MỚI đã tải lên chủ tạm (thẻ *Chưa lưu*, xem được ngay), và
+ * vùng thêm. Gỡ ảnh đã có chỉ là KẾ HOẠCH (*Sẽ gỡ* / *Giữ lại*), chạy lúc Lưu; ✕ trên ảnh tạm thì xoá tệp tạm ngay — nó
+ * chưa thuộc ĐKKD nào, không ai khác thấy nó.
  */
 export function AnhDkkdSoan({
   dkkdId,
@@ -177,13 +190,51 @@ export function AnhDkkdSoan({
 }: {
   dkkdId?: string | undefined;
   keHoach: KeHoachAnh;
-  doi: (k: KeHoachAnh) => void;
+  doi: DoiKeHoach;
 }) {
+  const { bao } = useBaoLoi();
   const { ds, loi, taiLai } = useDsAnh(dkkdId);
   const duong = useDuongAnh(dkkdId, ds);
   const mo = useMoAnh(dkkdId);
+  const [xemTam, datXemTam] = useState<{ duong: string; duongTai: string; tenTep: string } | null>(null);
   const conLai = (ds ?? []).filter((a) => !keHoach.go.includes(a.id));
   const seGo = (ds ?? []).filter((a) => keHoach.go.includes(a.id));
+
+  const taiLen = async (f: File) => {
+    doi((cu) => ({ ...cu, dangTai: cu.dangTai + 1 }));
+    try {
+      const form = new FormData();
+      form.append('file', f);
+      const tep = await guiTep<{ id: string; fileName: string }>(
+        `/files?ownerKind=TAM&purpose=DKKD&fileName=${encodeURIComponent(f.name)}`,
+        form,
+      );
+      // Liên kết xem ngay — cùng đường mọi tệp khác; máy chủ chỉ cho chính người tải đọc tệp tạm.
+      const link = laAnh(tep.fileName)
+        ? // `0089` — thiếu ảnh thu nhỏ thì thẻ hiện đuôi tệp; tệp đã tải lên và vẫn lưu được — KHÔNG báo lỗi.
+          await layJson<{ url: string }>(`/files/${tep.id}/link`).catch(() => null)
+        : null;
+      doi((cu) => ({
+        ...cu,
+        them: [...cu.them, { id: tep.id, fileName: tep.fileName, duong: link ? `${link.url}&xem=1` : null }],
+      }));
+    } catch (e) {
+      bao(e);
+    } finally {
+      doi((cu) => ({ ...cu, dangTai: cu.dangTai - 1 }));
+    }
+  };
+
+  const moTam = async (t: TepTam, tai: boolean) => {
+    try {
+      const link = await layJson<{ url: string; fileName: string }>(`/files/${t.id}/link`);
+      if (tai) await taiVe(link.url, link.fileName || t.fileName);
+      else datXemTam({ duong: `${link.url}&xem=1`, duongTai: link.url, tenTep: link.fileName || t.fileName });
+    } catch (e) {
+      bao(e);
+    }
+  };
+
   return (
     <div className="dkkd-anh dkkd-anh-soan">
       <h3>
@@ -202,31 +253,34 @@ export function AnhDkkdSoan({
             choPhepGo
             xem={() => mo.xem(a)}
             tai={() => mo.tai(a)}
-            go={() => doi({ ...keHoach, go: [...keHoach.go, a.id] })}
+            go={() => doi((cu) => ({ ...cu, go: [...cu.go, a.id] }))}
+          />
+        ))}
+        {keHoach.them.map((t) => (
+          <TheTep
+            key={t.id}
+            tenTep={t.fileName}
+            phu="Chưa lưu — vào đăng ký kinh doanh khi bấm Lưu"
+            duongXem={t.duong}
+            dangChay={false}
+            choPhepGo
+            xem={() => void moTam(t, false)}
+            tai={() => void moTam(t, true)}
+            go={() => {
+              huyTepTam([t]);
+              doi((cu) => ({ ...cu, them: cu.them.filter((x) => x.id !== t.id) }));
+            }}
           />
         ))}
         <VungTaiLen
           nhan="Thêm ảnh"
           accept={LOAI_ANH_DKKD}
-          chon={(f: File) => doi({ ...keHoach, them: [...keHoach.them, f] })}
+          dangTai={keHoach.dangTai > 0}
+          chon={(f: File) => void taiLen(f)}
         />
       </div>
-      {(keHoach.them.length > 0 || seGo.length > 0) && (
-        <ul className="dkkd-anh-cho" aria-label="Thay đổi ảnh khi lưu">
-          {keHoach.them.map((f, i) => (
-            <li key={`them-${i}-${f.name}`}>
-              <span>
-                Sẽ thêm: <b>{f.name}</b>
-              </span>
-              <button
-                type="button"
-                className="nut nut-nhe"
-                onClick={() => doi({ ...keHoach, them: keHoach.them.filter((_, j) => j !== i) })}
-              >
-                Bỏ
-              </button>
-            </li>
-          ))}
+      {seGo.length > 0 && (
+        <ul className="dkkd-anh-cho" aria-label="Ảnh sẽ gỡ khi lưu">
           {seGo.map((a) => (
             <li key={`go-${a.id}`}>
               <span>
@@ -235,7 +289,7 @@ export function AnhDkkdSoan({
               <button
                 type="button"
                 className="nut nut-nhe"
-                onClick={() => doi({ ...keHoach, go: keHoach.go.filter((x) => x !== a.id) })}
+                onClick={() => doi((cu) => ({ ...cu, go: cu.go.filter((x) => x !== a.id) }))}
               >
                 Giữ lại
               </button>
@@ -244,28 +298,40 @@ export function AnhDkkdSoan({
         </ul>
       )}
       {mo.hopXem}
+      {xemTam && (
+        <XemTep
+          tieuDe={xemTam.tenTep}
+          duong={xemTam.duong}
+          duongTai={xemTam.duongTai}
+          tenTep={xemTam.tenTep}
+          dong={() => datXemTam(null)}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * Thực hiện kế hoạch ảnh cho một ĐKKD ĐÃ LƯU — tệp mới trước (hai bước như hồ sơ pháp lý: tải lên `document` chủ
- * `DKKD`, rồi gắn ở `customer`), gỡ sau. Trả câu báo của từng việc hỏng (rỗng = xong hết); không ném — lượt lưu chính
- * đã thành công, ném ở đây là nói sai rằng nó hỏng.
+ * Xoá các tệp TẠM (hộp đóng không lưu, ✕ trên ảnh tạm, hoặc đổi sang ĐKKD khác). KHÔNG báo lỗi (`0089`): xoá hỏng thì
+ * lượt *Dọn dữ liệu* xoá tệp tạm quá 24 giờ — không ai khác đọc được tệp tạm trong lúc chờ. KHÔNG BAO GIỜ gọi sau một
+ * lượt lưu thành công: tệp đã gắn đổi chủ sang ĐKKD, và người tải (người sửa được ĐKKD) xoá được nó — tức xoá mất ảnh
+ * vừa lưu.
+ */
+export function huyTepTam(ds: TepTam[]): void {
+  for (const t of ds) void xoa(`/files/${t.id}`).catch(() => undefined);
+}
+
+/**
+ * Thực hiện kế hoạch ảnh cho một ĐKKD ĐÃ LƯU — gắn tệp tạm trước (máy chủ chuyển chủ sang ĐKKD), gỡ sau. Trả câu
+ * báo của từng việc hỏng (rỗng = xong hết); không ném — lượt lưu chính đã thành công, ném ở đây là nói sai rằng nó hỏng.
  */
 export async function luuAnhDkkd(dkkdId: string, k: KeHoachAnh): Promise<string[]> {
   const hong: string[] = [];
-  for (const f of k.them) {
+  for (const t of k.them) {
     try {
-      const form = new FormData();
-      form.append('file', f);
-      const tep = await guiTep<{ objectKey: string; sizeBytes: string }>(
-        `/files?ownerKind=DKKD&ownerId=${dkkdId}&purpose=DKKD&fileName=${encodeURIComponent(f.name)}`,
-        form,
-      );
-      await dang(`/customers/dkkd/${dkkdId}/anh`, { fileName: f.name, objectKey: tep.objectKey, sizeBytes: tep.sizeBytes });
+      await dang(`/customers/dkkd/${dkkdId}/anh`, { fileId: t.id });
     } catch (e) {
-      hong.push(`Chưa thêm được ảnh ${f.name}: ${docLoi(e).cau}`);
+      hong.push(`Chưa thêm được ảnh ${t.fileName}: ${docLoi(e).cau}`);
     }
   }
   for (const id of k.go) {

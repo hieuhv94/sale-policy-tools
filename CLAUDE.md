@@ -16,7 +16,7 @@ Repo cũng giữ lại phần tài liệu tiền lập trình (`agents/`, `artif
 
 | Thư mục | Nội dung |
 |---|---|
-| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 100 migration SQL thuần, bộ test |
+| `impl/` | Kho mã sản phẩm: 11 service NestJS, web React + Vite (không dùng thư viện component), 101 migration SQL thuần, bộ test |
 | `agents/` | Tài liệu nguồn: yêu cầu nghiệp vụ · kiến trúc · nhật ký triển khai |
 | `impl/docs/` | Ba tài liệu bàn giao: chạy test · dựng demo · hướng dẫn sử dụng |
 | `workspace/` | Log, dump, báo cáo, file tải về khi chạy thử — trong `.gitignore`, **không bao giờ commit** |
@@ -111,7 +111,10 @@ khách, hộp Sửa/Đổi). **`0147` DỪNG khi hai khách trùng MST sau chu�
 Diễn tập nâng cấp từ `1.7.2` sạch (12 giây); `./csbh cap-nhat` thật chưa chạy, `VERSION` chưa nâng.
 **P375: 4413/4413 xanh.** **P376** (`0326`, CHỈ GIAO DIỆN, phản hồi demo 04/12): thẻ danh sách khách bỏ *Loại*; ảnh giấy
 ĐKKD thêm/gỡ CÙNG ĐKKD trong hộp tạo/sửa (kế hoạch ảnh chạy sau lượt lưu — `components/AnhDkkd.tsx`), trang khách chỉ
-xem. `make test` đầy đủ chưa chạy (demo bật); web 1572/1572.
+xem. **P377** (`0327`): ảnh trên trang khách cập nhật ngay sau lượt lưu hộp Sửa. **P378** (`0328`, migration `0150`): ảnh
+ĐKKD TẢI LÊN NGAY khi chọn — chủ tệp `TAM` (= người tải, chỉ người ấy đọc/gỡ), Lưu thì `customer` gọi `document`
+chuyển chủ sang `DKKD`, Huỷ thì xoá, bỏ dở thì *Dọn dữ liệu* xoá sau 24 giờ (khách hàng chọn phương án này thay cho xem
+trước thuần trình duyệt). **4435/4435 xanh.**
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

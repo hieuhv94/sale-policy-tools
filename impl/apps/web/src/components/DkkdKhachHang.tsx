@@ -30,7 +30,16 @@ import {
 } from '../lib/dkkd.js';
 import { HopThoai, Truong } from './Chung.js';
 import { GoiYDaCo, TruongDkkd, goiTraMst } from './KhoiDkkd.js';
-import { AnhDkkdSoan, AnhDkkdXem, coDoiAnh, keHoachRong, loiAnhChuaLuu, luuAnhDkkd, type KeHoachAnh } from './AnhDkkd.js';
+import {
+  AnhDkkdSoan,
+  AnhDkkdXem,
+  coDoiAnh,
+  huyTepTam,
+  keHoachRong,
+  loiAnhChuaLuu,
+  luuAnhDkkd,
+  type KeHoachAnh,
+} from './AnhDkkd.js';
 
 /** *"Sửa lần cuối: <tên> · <dd/mm/yyyy HH:mm>"* — tên tra hỏng thì vẫn nói được giờ. */
 export const dongSuaCuoi = (suaBoiTen: string | null, suaLuc: string | Date): string =>
@@ -224,8 +233,13 @@ export function HopSuaDkkd({
 
   const n = dkkd.soKhach;
   const m = dkkd.soKhachTdvKhac;
+  /** `0328` — đóng không lưu thì xoá tệp tạm đã tải. Lượt lưu thành công KHÔNG đi đường này. */
+  const dongKhongLuu = () => {
+    huyTepTam(keHoach.them);
+    dong();
+  };
   return (
-    <HopThoai tieuDe="Sửa đăng ký kinh doanh" dong={dong}>
+    <HopThoai tieuDe="Sửa đăng ký kinh doanh" dong={dongKhongLuu}>
       <form onSubmit={gui}>
         <p className="ghi-chu">
           {dkkd.ten} · MST {dkkd.maSoThue ?? '—'}
@@ -257,11 +271,11 @@ export function HopSuaDkkd({
               Tải bản mới rồi sửa tiếp
             </button>
           ) : (
-            <button type="submit" className="nut nut-chinh" disabled={dangGui || !duO(o)}>
+            <button type="submit" className="nut nut-chinh" disabled={dangGui || !duO(o) || keHoach.dangTai > 0}>
               {dangGui ? 'Đang lưu…' : 'Lưu'}
             </button>
           )}
-          <button type="button" className="nut nut-nhe" onClick={dong}>
+          <button type="button" className="nut nut-nhe" onClick={dongKhongLuu}>
             Huỷ
           </button>
         </div>
@@ -345,7 +359,8 @@ export function HopDoiDkkd({
     datO({ ...o, maSoThue: v });
     datNhac(null);
     if (chuanMst(v) === mstHienTai && loiMst(v) === null) return;
-    // MST đổi thật → ĐKKD định tạo cũng khác: ảnh đã chọn cho ĐKKD trước không mang sang.
+    // MST đổi thật → ĐKKD định tạo cũng khác: ảnh đã chọn cho ĐKKD trước không mang sang (tệp tạm xoá luôn, `0328`).
+    huyTepTam(keHoach.them);
     datKeHoach(keHoachRong());
     const daHen = bo.tra(v, (kq, mst) => datTrangMoi.current(sauTra(kq, mst)));
     datTrang(daHen ? { loai: 'dang-tra', mst: chuanMst(v) } : { loai: 'nhap' });
@@ -391,11 +406,18 @@ export function HopDoiDkkd({
   };
 
   const nutDuoc =
-    !dangGui && ((trang.loai === 'da-co' && !chinhNo) || (trang.loai === 'moi' && duO(o)));
+    !dangGui &&
+    keHoach.dangTai === 0 &&
+    ((trang.loai === 'da-co' && !chinhNo) || (trang.loai === 'moi' && duO(o)));
+  /** `0328` — đóng không lưu thì xoá tệp tạm đã tải. */
+  const dongKhongLuu = () => {
+    huyTepTam(keHoach.them);
+    dong();
+  };
   const conLai = dkkd.soKhach - 1;
 
   return (
-    <HopThoai tieuDe="Đổi đăng ký kinh doanh" dong={dong}>
+    <HopThoai tieuDe="Đổi đăng ký kinh doanh" dong={dongKhongLuu}>
       <p className="ghi-chu">Khách hàng {maKhach}</p>
       <dl className="dkkd-xem-lai dkkd-dang-gan">
         <dt>Đang gắn</dt>
@@ -479,7 +501,7 @@ export function HopDoiDkkd({
               ? 'Tạo và đổi sang đăng ký này'
               : 'Đổi sang đăng ký này'}
         </button>
-        <button type="button" className="nut nut-nhe" onClick={dong}>
+        <button type="button" className="nut nut-nhe" onClick={dongKhongLuu}>
           Huỷ
         </button>
       </div>

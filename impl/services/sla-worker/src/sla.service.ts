@@ -428,11 +428,16 @@ export class SlaService {
     };
     // `0263` — tệp bình luận: SAU phần CSDL, để kho tệp hỏng không chặn phần kia.
     const tep = await this.donTepBinhLuan();
-    const ra = { ...kq, tep_binh_luan: tep.daXoa };
-    if (tep.loi > 0) {
+    // `0328` — tệp tạm (ảnh ĐKKD chọn trong hộp chưa lưu) quá 24 giờ.
+    const tam = await this.donTheoCanTro('don-tep-tam', 'tệp tạm');
+    const ra = { ...kq, tep_binh_luan: tep.daXoa, tep_tam: tam.daXoa };
+    if (tep.loi > 0 || tam.loi > 0) {
       // Lượt có tệp không xoá được là lượt LỖI trên trang Vận hành — dòng của tệp ấy
       // còn nguyên nên lượt sau thử lại; báo "thành công" thì không ai biết ổ đang đầy dần.
-      throw new Error(`Không xoá được ${tep.loi} tệp bình luận khỏi kho tệp (đã xoá ${tep.daXoa}). ${JSON.stringify(ra)}`);
+      throw new Error(
+        `Không xoá được ${tep.loi} tệp bình luận và ${tam.loi} tệp tạm khỏi kho tệp ` +
+          `(đã xoá ${tep.daXoa} và ${tam.daXoa}). ${JSON.stringify(ra)}`,
+      );
     }
     return ra;
   }
@@ -443,18 +448,23 @@ export class SlaService {
    * tệp) một lượt — một lượt dọn không chạy vô hạn. Tệp của bình luận còn sống cũng
    * bị quét lại mỗi lượt; ở quy mô một công ty, đó là vài nghìn dòng.
    */
-  private async donTepBinhLuan(): Promise<{ daXoa: number; loi: number }> {
+  private donTepBinhLuan(): Promise<{ daXoa: number; loi: number }> {
+    return this.donTheoCanTro('don-tep-binh-luan', 'tệp bình luận');
+  }
+
+  /** Một lượt dọn tệp của `document` theo con trỏ — dùng chung cho tệp bình luận (`0263`) và tệp tạm (`0328`). */
+  private async donTheoCanTro(duong: string, ten: string): Promise<{ daXoa: number; loi: number }> {
     const url = process.env.DOCUMENT_URL ?? 'http://document:3005';
     let daXoa = 0;
     let loi = 0;
     let sau: unknown = null;
     for (let i = 0; i < 200; i++) {
-      const res = await fetch(`${url}/internal/files/don-tep-binh-luan`, {
+      const res = await fetch(`${url}/internal/files/${duong}`, {
         method: 'POST',
         headers: { 'X-Service-Token': mintServiceToken('sla-worker'), 'content-type': 'application/json' },
         body: JSON.stringify({ sau }),
       });
-      if (!res.ok) throw new Error(`document trả ${res.status} khi dọn tệp bình luận`);
+      if (!res.ok) throw new Error(`document trả ${res.status} khi dọn ${ten}`);
       const b = (await res.json()) as { daXoa: number; loi: number; tiep: unknown };
       daXoa += b.daXoa;
       loi += b.loi;

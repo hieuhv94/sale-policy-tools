@@ -19,7 +19,8 @@ import { Clients } from '../infra/clients.js';
 import { Storage, sha256 } from '../infra/storage.js';
 
 // `0323` — `DKKD`: ảnh giấy đăng ký kinh doanh (chủ là ĐKKD của `customer`, không phải một khách).
-export type OwnerKind = 'POLICY' | 'CUSTOMER' | 'TEMPLATE' | 'DKKD';
+// `0328` — `TAM`: tệp vừa tải lên trong một hộp chưa lưu; chủ là CHÍNH NGƯỜI TẢI (`owner_id` = id người dùng).
+export type OwnerKind = 'POLICY' | 'CUSTOMER' | 'TEMPLATE' | 'DKKD' | 'TAM';
 /**
  * `BAN_CSBH` và `BAN_DA_KY` ĐÃ GỠ (`0103`) — hai mục đích của bản lưu ký số, thứ
  * không ai gọi bao giờ. Hai GIÁ TRỊ ENUM vẫn còn trong `doc.file_purpose`:
@@ -226,6 +227,11 @@ export class FilesService {
         message: 'Hồ sơ này nằm ngoài phạm vi dữ liệu của bạn',
       });
     }
+    if (ownerKind === 'TAM') {
+      // `0328` — tệp tạm: chỉ người tải; người khác 404 (không xác nhận tệp có tồn tại).
+      if (ownerId !== null && ownerId === me.id) return;
+      throw new NotFoundException({ code: 'FILE_NOT_FOUND' });
+    }
     if (ownerKind === 'DKKD') {
       /*
        * `0323` — ảnh ĐKKD: đọc được nếu đọc được ÍT NHẤT MỘT khách gắn ĐKKD (TDV phụ trách, người có quyền qua
@@ -318,6 +324,11 @@ export class FilesService {
         });
       }
       return;
+    }
+    // `0328` — tệp tạm: tải lên và gỡ chỉ chính người tải (404 với người khác — cùng lẽ nhánh đọc).
+    if (ownerKind === 'TAM') {
+      if (ownerId !== null && ownerId === me.id) return;
+      throw new NotFoundException({ code: 'FILE_NOT_FOUND' });
     }
     if (!ownerId) throw new ForbiddenException({ code: 'OUT_OF_SCOPE' });
 
@@ -746,6 +757,71 @@ export class FilesService {
     }
     const cuoi = lay[lay.length - 1]!;
     return { daXoa, loi, tiep: rows.length > lo ? { moc: cuoi.moc, id: cuoi.id } : null };
+  }
+
+  /**
+   * `0328` — CHUYỂN CHỦ một tệp tạm sang ĐKKD lúc người dùng bấm Lưu (`customer` gọi, SAU khi đã kiểm người ấy sửa được
+   * ĐKKD). Một câu `UPDATE` có điều kiện: tệp phải là TẠM, CỦA CHÍNH người tải, mục đích `DKKD`, chưa huỷ — sai bất kỳ
+   * điều gì thì 404 MỘT mã (tách mã là nói cho người dò id biết tệp người khác có tồn tại; lối `TEP_KHONG_HOP_LE` của
+   * `0263`). Chạy hai lần với cùng tệp thì lượt sau không khớp (đã thành `DKKD`) — một tệp gắn MỘT lần.
+   * Không chép byte nào: khoá object giữ nguyên, chỉ đổi dòng.
+   */
+  async nhanTepTam(
+    fileId: string,
+    nguoiTai: string,
+    dkkdId: string,
+  ): Promise<{ fileName: string; objectKey: string; sizeBytes: string }> {
+    const r = await this.db.one<{ file_name: string; object_key: string; size_bytes: string }>(
+      `UPDATE doc.stored_file SET owner_kind = 'DKKD', owner_id = $3
+        WHERE id = $1 AND owner_kind = 'TAM' AND owner_id = $2 AND purpose = 'DKKD' AND deleted_at IS NULL
+        RETURNING file_name, object_key, size_bytes::text AS size_bytes`,
+      [fileId, nguoiTai, dkkdId],
+    );
+    if (!r) {
+      throw new NotFoundException({
+        code: 'TEP_TAM_KHONG_HOP_LE',
+        message: 'Ảnh vừa chọn không còn trên máy chủ (đã quá lâu hoặc đã gỡ). Chọn lại ảnh rồi lưu.',
+      });
+    }
+    return { fileName: r.file_name, objectKey: r.object_key, sizeBytes: r.size_bytes };
+  }
+
+  /**
+   * `0328` — dọn TỆP TẠM quá 24 giờ (người dùng đóng trình duyệt khi hộp chưa lưu); `sla-worker` gọi ở lượt *Dọn dữ
+   * liệu*, ngay sau tệp bình luận. Cùng khuôn `donTepBinhLuan`: con trỏ `(uploaded_at, id)`, kho trước dòng sau, kho hỏng
+   * thì dòng giữ nguyên cho lượt sau. Khác ở chỗ không cần ai phân loại: tệp còn mang chủ `TAM` là tệp chưa được gắn —
+   * gắn rồi thì chủ đã thành `DKKD`.
+   */
+  async donTepTam(
+    sau: { moc: string; id: string } | null,
+    lo = 500,
+  ): Promise<{ daXoa: number; loi: number; tiep: { moc: string; id: string } | null }> {
+    const rows = await this.db.q<{ id: string; object_key: string; moc: string }>(
+      `SELECT id, object_key, uploaded_at::text AS moc FROM doc.stored_file
+        WHERE owner_kind = 'TAM' AND deleted_at IS NULL
+          AND uploaded_at < now() - interval '24 hours'
+          AND ($1::timestamptz IS NULL OR (uploaded_at, id) > ($1::timestamptz, $2::uuid))
+        ORDER BY uploaded_at, id LIMIT $3`,
+      [sau?.moc ?? null, sau?.id ?? null, lo + 1],
+    );
+    const lay = rows.slice(0, lo);
+    let daXoa = 0;
+    let loi = 0;
+    for (const r of lay) {
+      try {
+        await this.storage.remove(r.object_key);
+      } catch {
+        loi++;
+        continue;
+      }
+      await this.db.q(
+        `UPDATE doc.stored_file SET deleted_at = now(), delete_reason = 'dọn tệp tạm quá 24 giờ' WHERE id = $1`,
+        [r.id],
+      );
+      daXoa++;
+    }
+    const cuoi = lay[lay.length - 1];
+    return { daXoa, loi, tiep: rows.length > lo && cuoi ? { moc: cuoi.moc, id: cuoi.id } : null };
   }
 
   /**
