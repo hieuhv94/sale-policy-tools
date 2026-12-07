@@ -657,6 +657,16 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 > xoá dòng `CSBH_TAG` khỏi `.env`, rồi `./csbh cap-nhat`. Các đoạn dưới đây nhắc
 > `nang-cap <thẻ>` là ghi chép cho máy chạy bản cũ hơn — lệnh ấy đã thay bằng `cap-nhat`.
 
+> **Từ `1.8.0` lên `1.8.1`** `mới 07/12`. **Thư gom MỘT luồng mỗi khách hàng** (`0332`, gói `P383`): mọi phiên bản
+> CSBH của khách chung một luồng, tiêu đề `[CSBH] <mã khách> — <tên hiển thị>` không mang mã hồ sơ (mã hồ sơ ở dòng đầu
+> thân thư); thư thông tin giao hàng của khách một luồng riêng, tiêu đề cố định. **Không migration nào**, không tệp nào
+> của bộ cài đổi: **`sudo csbh cap-nhat`** (`lui-lai` dùng được). Máy còn ở `1.7.2` thì `cap-nhat` đi thẳng lên `1.8.1` —
+> đọc ghi chú `1.8.0` ngay dưới (câu kiểm mã số thuế trùng TRƯỚC khi nâng).
+>
+> - Báo trước người dùng: thư đầu tiên sau nâng cấp mở **luồng mới** cho từng khách — luồng theo hồ sơ của bản cũ không
+>   nối tiếp (một lần). Từ đó mỗi khách một luồng; khách đổi tên giữa chừng thì luồng giữ tiêu đề cũ.
+> - Kiểm sau khi xong: `csbh phien-ban` ra `1.8.1`; thư kế tiếp của một khách mang tiêu đề `[CSBH] <mã khách> — …`.
+
 > **Từ `1.7.2` lên `1.8.0`** `mới 04/12`. Bản này gói `P372`–`P381`: **đăng ký kinh doanh** tách khỏi khách hàng —
 > nhiều điểm bán dùng chung một đăng ký kinh doanh, mã số thuế duy nhất ở đăng ký kinh doanh, tên hiển thị *Tên HKD/Công
 > ty (Người phụ trách - Tên cơ sở y tế)* ở mọi màn hình, thư và file Excel; ảnh giấy đăng ký kinh doanh thêm/gỡ trong hộp
@@ -670,9 +680,7 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 >   ấy: `phuc-hoi` bản sao lưu vừa tạo → `lui-lai` → sửa → `cap-nhat`.
 > - Qua được `0147` thì không lùi được nữa (đã có migration mới): muốn quay lại là phục hồi bản sao lưu.
 > - Báo trước người dùng: tên khách trên màn hình và tiêu đề thư đổi thành tên hiển thị; hộp *Lập khách hàng* hỏi mã số
->   thuế trước. Tờ CSBH và hợp đồng không đổi. **Thư gom MỘT luồng mỗi khách** (`0332`): mọi phiên bản CSBH của khách
->   chung một luồng, tiêu đề `[CSBH] <mã khách> — <tên>` không mang mã hồ sơ; thư thông tin giao hàng một luồng riêng.
->   Thư đầu tiên sau nâng cấp mở luồng mới cho từng khách (luồng theo hồ sơ của bản cũ không nối tiếp).
+>   thuế trước. Tờ CSBH và hợp đồng không đổi.
 > - Kiểm sau khi xong: `csbh phien-ban` ra `1.8.0`; số đăng ký kinh doanh bằng số khách hàng
 >   (`sudo csbh psql -c "SELECT (SELECT count(*) FROM cus.customer), (SELECT count(*) FROM cus.dang_ky_kinh_doanh);"`);
 >   mở một khách hàng thấy khối *Đăng ký kinh doanh*.

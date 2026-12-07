@@ -128,7 +128,7 @@ khối ĐKKD chỉ hiện khi `suaDuoc` (cùng cờ bày nút Sửa). **1550/155
 `cap-nhat` VPS chưa chạy (người dùng tự chạy). **P383** (`0332`): **MỘT LUỒNG THƯ CSBH MỖI KHÁCH** —
 đảo `0307` (mỗi hồ sơ một luồng): khoá `kh.<id khách>`, tiêu đề `[CSBH] <mã khách> — <tên hiển thị>` KHÔNG mã hồ sơ,
 mã hồ sơ ở dòng đầu thân thư; thư giao hàng một luồng riêng `gh.<id khách>`, tiêu đề cố định; tiêu đề CHỐT ở thư đầu
-của luồng (`tieuDeLuong`, đổi tên khách không tách). Đo demo: tbp01 82 → 33 luồng (= 33 khách). **4456/4456 xanh.**
+của luồng (`tieuDeLuong`, đổi tên khách không tách). Đo demo: tbp01 82 → 33 luồng (= 33 khách). **4456/4456 xanh.** **P384**: **`VERSION` → `1.8.1`** (gói P383, không migration từ `1.8.0`).
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

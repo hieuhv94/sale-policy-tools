@@ -24255,3 +24255,17 @@ phía giao diện). `csbh kiem-nghiem` với ba ảnh ấy (kho ảnh tạm ch�
 0/0/0. Vẫn số `1.8.0` vì bản trước chưa từng lên registry.
 
 **4456/4456 xanh.**
+
+## P384 — Phiên bản `1.8.1`
+
+`VERSION` → `1.8.1` (gói `P383`: một luồng thư CSBH mỗi khách, thư giao hàng một luồng riêng). Người dùng chốt số mới
+thay vì dựng lại `1.8.0` — đúng luật P233: mỗi lần giao một số MỚI, dựng lại cùng thẻ là ghi đè trên registry và máy
+chủ đã kéo bản cũ không phân biệt được. **Không migration nào** từ `1.8.0`, bộ cài không đổi; `lui-lai` dùng được.
+
+Ghi chú nâng cấp: dòng *"thư gom một luồng mỗi khách"* P383 lỡ thêm vào ghi chú `1.8.0` dời sang ghi chú `1.8.0 → 1.8.1`
+— bản `1.8.0` không có thay đổi ấy. Máy còn ở `1.7.2` thì `cap-nhat` đi thẳng lên `1.8.1`, nên ghi chú mới trỏ xuống câu
+kiểm mã số thuế trùng của `1.8.0`.
+
+Kiểm: `tai-lieu` · `dong-goi` · `cai-dat` · `phien-ban` 77/77; mã không đổi từ P383 (4456/4456).
+
+**77/77 xanh.**
