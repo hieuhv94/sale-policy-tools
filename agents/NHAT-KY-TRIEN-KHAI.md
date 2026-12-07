@@ -24250,4 +24250,8 @@ giao khách* (mỗi lượt đổi TDV một thư liệt kê nhiều khách — 
 một lần; Ban lãnh đạo không nhận thư nào (`0260`). Ba loại sau giữ nguyên. **Chưa kiểm trên Gmail thật** — cùng giới hạn
 `0307`; luật gộp của Gmail (cùng tiêu đề, cùng người gửi, header nối nhau) là hành vi đã biết, không phải phép đo.
 
+Ảnh `1.8.0` (dựng ở P382, CHƯA đẩy) dựng lại để gói bản này: `service` và `ops` mới, `web` giữ nguyên id (không đổi gì
+phía giao diện). `csbh kiem-nghiem` với ba ảnh ấy (kho ảnh tạm chỉ ở máy này, như P382): **21/21 trong 86 giây**, dọn
+0/0/0. Vẫn số `1.8.0` vì bản trước chưa từng lên registry.
+
 **4456/4456 xanh.**
