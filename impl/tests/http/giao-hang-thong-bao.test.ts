@@ -15,6 +15,9 @@ import {
   chuDeGiaoHang,
   createTestApp as createNotificationApp,
   docThuGiaoHang,
+  dongDauGiaoHang,
+  khoaLuongGiaoHang,
+  khoaLuongHoSo,
   moTaGiaoHang,
   NotifyService,
   thanThuGiaoHang,
@@ -94,6 +97,30 @@ describe('`0299` câu chữ — thuần', () => {
   it('chủ đề thư mang MÃ khách; tiêu đề chuông không', () => {
     expect(chuDeGiaoHang(thuMau('GUI', 'THEM'), 'VIEC')).toContain('KH-00123 Nhà thuốc Minh Châu');
     expect(tieuDeGiaoHang(thuMau('GUI', 'THEM'), 'VIEC')).not.toContain('KH-00123');
+  });
+
+  it('`0332` chủ đề thư CỐ ĐỊNH theo khách — giống hệt nhau ở mọi sự kiện, mọi loại, mọi bậc (Gmail gộp theo tiêu đề)', () => {
+    const ds = new Set<string>();
+    for (const sk of ['GUI', 'TBP_DUYET', 'TBP_KHONG', 'KT_DUYET', 'KT_KHONG'] as const) {
+      for (const loai of ['THEM', 'SUA', 'XOA'] as const) {
+        for (const bac of ['VIEC', 'TIN'] as const) ds.add(chuDeGiaoHang(thuMau(sk, loai), bac));
+      }
+    }
+    expect([...ds]).toEqual(['[CSBH] Thông tin giao hàng — KH-00123 Nhà thuốc Minh Châu']);
+  });
+
+  it('`0332` câu của sự kiện dời xuống DÒNG ĐẦU thân thư; bậc VIỆC mang nhãn *Cần bạn xử lý:*', () => {
+    const t = thuMau('KT_DUYET', 'SUA');
+    expect(dongDauGiaoHang(t, 'TIN')).toBe('Kế toán đã duyệt sửa thông tin giao hàng — KH-00123 Nhà thuốc Minh Châu');
+    expect(thanThuGiaoHang(t, 'TIN', 'https://csbh.test').split('\n')[0]).toBe(dongDauGiaoHang(t, 'TIN'));
+    expect(dongDauGiaoHang(thuMau('GUI', 'THEM'), 'VIEC')).toBe(
+      'Cần bạn xử lý: Duyệt thông tin giao hàng — KH-00123 Nhà thuốc Minh Châu',
+    );
+  });
+
+  it('`0332` khoá luồng giao hàng tách khỏi khoá luồng CSBH của CÙNG khách', () => {
+    expect(khoaLuongGiaoHang({ customerId: 'k-1' })).toBe('gh.k-1');
+    expect(khoaLuongHoSo({ customerId: 'k-1' })).toBe('kh.k-1');
   });
 
   it('ghi chú KHÔNG DUYỆT đi trong chuông lẫn thư', () => {
@@ -237,10 +264,16 @@ const thuToi = async (dc: string, chua: string): Promise<{ subject: string; text
 
 let n = 0;
 let tenKhach = '';
+let maKhach = '';
+/** `0332` — chủ đề CỐ ĐỊNH của mọi thư giao hàng của khách vừa lập. */
+const chuDe = () => `[CSBH] Thông tin giao hàng — ${maKhach} ${tenKhach} (Người phụ trách - Cơ sở)`;
+// Mailpit trả thân thư với CRLF — tách theo `\n` trần để lại `\r` cuối dòng.
+const dauThu = (t: { text: string } | undefined) => t?.text.split(/\r?\n/)[0];
 const khachVaGui = async () => {
   tenKhach = `Nhà thuốc Thông Báo ${++n}`;
+  maKhach = `${P}-${n}-${Date.now() % 100000}`;
   const k = await goi('post', '/customers', 'tdv01', voiDkkd({
-    code: `${P}-${n}-${Date.now() % 100000}`,
+    code: maKhach,
     name: tenKhach,
     customerType: 1,
     province: 'Hà Nội',
@@ -271,7 +304,8 @@ describe('`0299` hết đường — sự kiện thật từ `customer`', () => 
     expect(ch[0]!.duong_dan).toBe(`/khach-hang/${kh}#giao-hang`);
     expect(ch[0]!.mo_ta).toContain('Ghi chú: "Chi nhánh mới"');
     const thu = await thuToi(email['tbp01']!, tenKhach);
-    expect(thu?.subject).toContain('Duyệt thông tin giao hàng');
+    expect(thu?.subject).toBe(chuDe());
+    expect(dauThu(thu)).toBe(`Cần bạn xử lý: Duyệt thông tin giao hàng — ${maKhach} ${tenKhach} (Người phụ trách - Cơ sở)`);
     expect(thu?.text).toContain(ND.tenNguoiNhan);
     expect(await thuToi(email['kt01']!, tenKhach)).toBeUndefined();
     expect(await thuToi(email['tdv01']!, tenKhach)).toBeUndefined();
@@ -304,10 +338,37 @@ describe('`0299` hết đường — sự kiện thật từ `customer`', () => 
     ).toBe(200);
     expect(await phat(gh)).toEqual(['sent']);
     const thuTdv = await thuToi(email['tdv01']!, tenKhach);
-    expect(thuTdv?.subject).toContain('Xem lại thông tin giao hàng không được duyệt');
+    expect(thuTdv?.subject).toBe(chuDe());
+    expect(dauThu(thuTdv)).toContain('Xem lại thông tin giao hàng không được duyệt');
     expect(thuTdv?.text).toContain('Không thuộc tuyến');
-    expect((await thuToi(email['tbp01']!, tenKhach))?.subject).toContain('Kế toán không duyệt thông tin giao hàng');
+    const thuTbp = await thuToi(email['tbp01']!, tenKhach);
+    expect(thuTbp?.subject).toBe(chuDe());
+    expect(dauThu(thuTbp)).toContain('Kế toán không duyệt thông tin giao hàng');
     expect(await thuToi(email['kt01']!, tenKhach), 'người bấm không nhận thư về việc chính mình làm').toBeUndefined();
+  });
+
+  it('`0332` cả vòng gửi → TBP duyệt → Kế toán duyệt: MỌI thư của khách CÙNG tiêu đề, CÙNG gốc References `gh.<id>`', async () => {
+    await mailpitClear();
+    const { kh, gh, yc } = await khachVaGui();
+    await phat(gh);
+    await goi('post', `/customers/giao-hang/yeu-cau/${yc}/duyet`, 'tbp01');
+    await phat(gh);
+    await goi('post', `/customers/giao-hang/yeu-cau/${yc}/duyet`, 'kt01');
+    await phat(gh);
+    const ds = (
+      (await (await fetch(`${MAILPIT}/api/v1/messages?limit=200`)).json()) as {
+        messages: { ID: string; Subject: string }[];
+      }
+    ).messages.filter((m) => m.Subject.includes(tenKhach));
+    expect(ds.length, 'cần đủ ba sự kiện mới có nghĩa').toBeGreaterThanOrEqual(3);
+    expect(new Set(ds.map((m) => m.Subject))).toEqual(new Set([chuDe()]));
+    const refs = await Promise.all(
+      ds.map(async (m) => {
+        const h = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}/headers`)).json()) as Record<string, string[]>;
+        return h['References']?.[0];
+      }),
+    );
+    expect(new Set(refs)).toEqual(new Set([`<csbh.thread.gh.${kh}@nutricare.test>`]));
   });
 
   it('giao lại cùng sự kiện → `duplicate`, không chuông/thư trùng', async () => {

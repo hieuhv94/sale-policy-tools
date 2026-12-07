@@ -1417,7 +1417,7 @@ Mỗi dòng là một test case tự động, có mã cố định để tham ch
 | NTF-02 | Kiểm nội dung một email bất kỳ | Có đủ: mã KH, tên KH, **loại thay đổi** (`0190`), trạng thái, tên bước đang duyệt, thời điểm, lý do trả lại nếu có, và liên kết mở hồ sơ | §9.1 | `P0` |
 | NTF-09 | Thư và dòng chuông của một hồ sơ phiên bản 1 vs phiên bản > 1 | *CSBH mới — khách hàng chưa có CSBH nào trước đó* vs *Phiên bản n — chỉnh sửa/bổ sung, thay thế CSBH đang hiệu lực*; suy từ `versionNo` mà `policy` gửi kèm MỌI sự kiện của luồng. Thiếu `versionNo` thì dòng ấy VẮNG MẶT, không đoán | §9.1 | `P1` |
 | NTF-03 | Bấm liên kết trong email khi chưa đăng nhập | Yêu cầu đăng nhập rồi mở đúng hồ sơ đó | §9.1 | `P1` |
-| NTF-04 | Một khách hàng đi qua nhiều bước | Mọi email nằm trong **một luồng duy nhất** theo khách hàng (cùng `References`) | §9.1 | `P1` |
+| NTF-04 | Một khách hàng đi qua nhiều bước, nhiều phiên bản | Mọi email CSBH của khách nằm trong **một luồng duy nhất**: cùng `References` (`kh.<id khách>`) **và cùng tiêu đề** `[CSBH] <mã khách> — <tên>` (Gmail chỉ gộp thư cùng tiêu đề); thư giao hàng một luồng riêng (`gh.<id khách>`). Từ `0332`; 22/11–07/12 là theo hồ sơ | §9.1 | `P1` |
 | NTF-05 | SMTP lỗi | Retry 3 lần có backoff, sau đó vào DLQ; có API xem hàng đợi lỗi | §9.1 | `P1` |
 | NTF-06 | Consumer nhận lại cùng một sự kiện | Không gửi email trùng — chặn bằng khóa idempotency theo `event_id` | §9.1 | `P0` |
 | NTF-07 | Mở trang chủ bằng từng vai trò | Chỉ hiện danh sách CSBH đang chờ chính người đăng nhập xử lý | §9.1 | `P0` |
@@ -1870,6 +1870,8 @@ it('WF-04 · TBP ký thì kế toán và TDV nhận thư đủ nội dung', asyn
 > **Chỗ duy nhất cần một hộp thư thật**
 >
 > Yêu cầu *“gộp một luồng email cho mỗi khách hàng”* (§9.1) được thực hiện bằng các header `Message-ID`, `In-Reply-To` và `References`. Mailpit chứng minh được các header đó **đúng**, nhưng không chứng minh được Outlook hay Gmail sẽ thực sự **gộp** chúng lại — việc gộp luồng do trình khách quyết định và mỗi trình khách một kiểu. Vì vậy cần đúng một lần kiểm thủ công: gửi 3–4 thư của cùng một khách hàng từ staging tới một hộp thư thật trên chính trình khách mà Nutricare đang dùng, xác nhận chúng nằm chung một luồng. Lặp lại phép kiểm này chỉ khi đổi cách sinh `Message-ID` (`NTF-17`).
+>
+> **Gmail gộp theo TIÊU ĐỀ, không chỉ theo header** (`0307`, đo trên production 22/11): header đúng mà tiêu đề đổi theo bước là mỗi bước một luồng. Từ `0332` tiêu đề cố định theo khách và **chốt ở thư đầu của luồng** (`NotifyService.tieuDeLuong` đọc `ntf.sent_mail`), nên đổi tên khách không tách luồng.
 
 ### Kịch bản khói thủ công — 12 phút, chạy trước mỗi lần lên production
 

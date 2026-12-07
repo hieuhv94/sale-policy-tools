@@ -255,13 +255,14 @@ async function draft(): Promise<{
   id: string;
   code: string;
   customerId: string;
+  customerCode: string;
   productId: string;
 }> {
   const productId = await makeProduct();
   const cus = await makeCustomer();
   const r = await post('/policies', { customerId: cus.id, lines: [line(productId)] });
   if (r.status !== 201) throw new Error(`lập hồ sơ hỏng: ${r.status} ${JSON.stringify(r.body)}`);
-  return { id: r.body.id as string, code: r.body.code as string, customerId: cus.id, productId };
+  return { id: r.body.id as string, code: r.body.code as string, customerId: cus.id, customerCode: cus.code, productId };
 }
 
 /** Chạy hết 10 bước bằng 5 tài khoản mẫu. */
@@ -1087,7 +1088,7 @@ describe('`0147` Sale Admin thôi nhận thư "vì có tên trên hồ sơ"', ()
 // NTF-04 · NTF-18 — gộp luồng và tiếng Việt
 // =============================================================================
 
-describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`0307`)', () => {
+describe('NTF-04 mọi thư CSBH của một KHÁCH HÀNG nằm chung một luồng (`0332`, trước là mỗi hồ sơ — `0307`)', () => {
   it('cùng References, khác Message-ID', async () => {
     const d = await draft();
     await runToActive(d.id);
@@ -1112,12 +1113,13 @@ describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`030
    * Ca trên chỉ đọc header nên xanh suốt từ `0192`, trong khi trên Google Workspace mỗi bước
    * là một luồng riêng (12 tiêu đề khác nhau cho 15 thư của một khách, đo trên demo 22/11).
    */
-  it('mọi thư của một hồ sơ CÙNG MỘT TIÊU ĐỀ: `[CSBH] <mã hồ sơ> — <khách>`', async () => {
+  it('`0332` mọi thư CÙNG MỘT TIÊU ĐỀ theo KHÁCH: `[CSBH] <mã khách> — <tên hiển thị>`, KHÔNG mã hồ sơ', async () => {
     const d = await draft();
     await runToActive(d.id);
     const mails = await flush(8);
     const tieuDe = new Set(mails.map((m) => m.Subject));
-    expect([...tieuDe]).toEqual([`[CSBH] ${d.code} — ${TEN_HIEN_THI}`]);
+    expect([...tieuDe]).toEqual([`[CSBH] ${d.customerCode} — ${TEN_HIEN_THI}`]);
+    expect([...tieuDe][0]).not.toContain(d.code);
   });
 
   it('việc của bước ở DÒNG ĐẦU thân thư: bậc VIỆC mang "Cần bạn xử lý:", bậc TIN thì không', async () => {
@@ -1132,16 +1134,19 @@ describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`030
       if ((await bacCua(m.ID)) === 'VIEC') {
         thayViec = true;
         expect(dau).toMatch(/^Cần bạn xử lý: \p{Lu}/u);
+        // `0332` — tiêu đề thôi mang mã hồ sơ, nên dòng đầu nói hồ sơ nào (một luồng giờ chứa mọi phiên bản).
+        expect(dau.startsWith(`Cần bạn xử lý: Hồ sơ ${d.code} — `)).toBe(true);
       } else {
         thayTin = true;
         expect(dau).not.toContain('Cần bạn xử lý');
         expect(dau).toMatch(/^\p{Lu}/u);
+        expect(dau.startsWith(`Hồ sơ ${d.code} — `)).toBe(true);
       }
     }
     expect(thayViec && thayTin, 'cần cả hai bậc để ca này có nghĩa').toBe(true);
   });
 
-  it('hai PHIÊN BẢN của cùng một khách hàng là hai luồng, hai tiêu đề', async () => {
+  it('`0332` hai PHIÊN BẢN của cùng một khách hàng: MỘT luồng, MỘT tiêu đề; dòng đầu nói đúng hồ sơ của từng thư', async () => {
     const d = await draft();
     await runToActive(d.id);
     await flush(8);
@@ -1160,8 +1165,30 @@ describe('NTF-04 mọi thư của một HỒ SƠ nằm chung một luồng (`030
 
     const ref = (r: string) => /^References:\s*(.+)$/im.exec(r)?.[1]?.trim();
     expect(ref(v1)).toBeDefined();
-    expect(ref(r2)).not.toBe(ref(v1));
-    expect(m2!.Subject).toBe(`[CSBH] ${v2.body.code as string} — ${TEN_HIEN_THI}`);
+    expect(ref(r2)).toBe(ref(v1));
+    expect(ref(r2)).toBe(`<csbh.thread.kh.${d.customerId}@nutricare.test>`);
+    expect(m2!.Subject).toBe(`[CSBH] ${d.customerCode} — ${TEN_HIEN_THI}`);
+    expect(m2!.Snippet).toContain(`Hồ sơ ${v2.body.code as string} — `);
+  });
+
+  it('`0332` khách ĐỔI TÊN giữa chừng: thư sau GIỮ tiêu đề của thư đầu trong luồng (không tách), thân thư nói tên mới', async () => {
+    const d = await draft();
+    await act(d.id, 'SUBMIT', 'tdv01');
+    const [m1] = await flush(1);
+    const dau = m1!.Subject;
+    expect(dau).toBe(`[CSBH] ${d.customerCode} — ${TEN_HIEN_THI}`);
+    await donHopThuVaCho();
+    const sua = await (await http(customer))
+      .patch(`/customers/${d.customerId}`)
+      .set('Authorization', `Bearer ${tok['tdv01']}`)
+      .send({ coSoYTe: 'Cơ sở đổi tên' });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    await act(d.id, 'TBP_SIGN', 'tbp01');
+    const sau = await flush(2);
+    for (const m of sau) {
+      expect(m.Subject, 'đổi tên khách không được tách luồng').toBe(dau);
+      expect((await fullMail(m.ID)).Text).toContain('(Người phụ trách - Cơ sở đổi tên)');
+    }
   });
 
   it('hai khách hàng khác nhau thì hai luồng khác nhau', async () => {

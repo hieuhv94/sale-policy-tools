@@ -397,40 +397,49 @@ export function titleFor(e: MailEvent, bac: Bac): string {
 }
 
 /**
- * TIÊU ĐỀ CỐ ĐỊNH CHO MỖI HỒ SƠ (`0307`, khách hàng chốt 22/11): `[CSBH] <mã hồ sơ> — <khách>`.
+ * KHOÁ LUỒNG của thư hồ sơ CSBH (`0332`, khách hàng chốt 07/12): MỖI KHÁCH HÀNG MỘT LUỒNG — mọi phiên bản CSBH của khách
+ * chung một chuỗi. Tiền tố `kh.` tách nó khỏi luồng thông tin giao hàng của cùng khách (`gh.`, `khoaLuongGiaoHang`).
  *
- * Gộp luồng bằng header (`References` về một gốc chung — `Mailer`) là ĐIỀU KIỆN CẦN, không
- * đủ: **Gmail chỉ gộp các thư CÙNG TIÊU ĐỀ** (bỏ `Re:`/`Fwd:`) VÀ có header nối nhau. Từ
- * `0192` tiêu đề đổi theo từng bước (*"Duyệt bản mềm — …"*, *"Kế toán đã tiếp nhận L1, …"*) nên
- * trên bản production (Google Workspace) mỗi bước là một luồng riêng, đo trên demo: 15 thư của
- * một khách, 12 tiêu đề khác nhau. Mailpit và Thunderbird gộp theo header thuần nên bộ kiểm
- * `NTF-04` (chỉ đọc header) xanh suốt từ đó.
+ * Lịch sử, giữ để đừng ai đảo lại mà không biết: tới `0307` khoá là MÃ khách; `0307` đổi sang `policyId` vì *"bản thay
+ * thế đi luồng duyệt trong lúc bản cũ còn hiệu lực, luồng theo khách trộn phiên bản 1 với phiên bản 2"*. Lập luận ấy
+ * đúng về sự kiện nhưng khách hàng đánh giá ngược lại: Trưởng bộ phận ký MỌI phiên bản, và một khách bảy phiên bản thành
+ * bảy luồng (đo trên demo 07/12: 26/33 khách của `tbp01` nằm rải trên nhiều luồng). Dòng đầu thân thư nói hồ sơ nào
+ * (`dongDauThu`), nên trộn phiên bản trong một luồng không làm mất câu trả lời *"thư này về bản nào"*.
  *
- * Việc của bước — mệnh lệnh hay lời kể (`0192`/`0195`) — **không mất**: `titleFor` vẫn dựng đúng
- * câu ấy, giờ nằm ở DÒNG ĐẦU thân thư (Gmail bày nó làm đoạn xem trước ngay cạnh tiêu đề) và ở
- * chuông. Lá thư không mang mã hồ sơ (không có ở mọi luồng hồ sơ hiện có) thì rơi về dạng cũ.
- *
- * Tiêu đề mang tên khách hàng để người nhận nhận ra hồ sơ ngay ở danh sách thư.
- *
- * Tiền tố `[CSBH]` GIỮ LẠI ở `0192` dù nó không mang thông tin nào — mọi thư của
- * phần mềm đều là CSBH. Nó là thứ người dùng có thể đã đặt luật lọc hộp thư
- * theo, và bỏ nó là làm chết những luật ấy ở đúng lượt nâng cấp. Bỏ hay giữ là
- * quyết định của khách hàng, không phải một khoản dọn dẹp kèm theo.
+ * `customerId` chứ không mã khách: mã sửa được (`0226`), id thì không. Sự kiện cũ thiếu id thì rơi về mã.
  */
-export const subjectFor = (e: MailEvent, bac: Bac): string =>
-  e.policyCode
-    ? `[CSBH] ${e.policyCode} — ${e.customerName ?? 'Khách hàng'}`
-    : `[CSBH] ${titleFor(e, bac)} — ${e.customerName ?? 'Khách hàng'}`;
+export const khoaLuongHoSo = (e: { customerId?: string | undefined; customerCode?: string | undefined }): string | null =>
+  e.customerId ? `kh.${e.customerId}` : e.customerCode ? `kh.${e.customerCode}` : null;
 
 /**
- * Dòng ĐẦU thân thư (`0307`). Tiêu đề thôi nói bước, nên chỗ duy nhất trong hộp thư còn nói
- * *"việc của bạn"* là dòng này — Gmail bày nó làm đoạn xem trước. Bậc VIỆC mang nhãn
- * *Cần bạn xử lý:* ở đầu; `0195` gỡ nhãn ấy khỏi TIÊU ĐỀ vì nó ăn ~14 ký tự đầu của dòng chủ đề
- * trên điện thoại, lý do không áp cho thân thư. Bậc TIN giữ lời kể trần — đoạn *"chỉ để bạn
- * biết"* ở cuối thư nói nốt phần còn lại.
+ * TIÊU ĐỀ của thư hồ sơ CSBH — CỐ ĐỊNH THEO KHÁCH HÀNG (`0332`): `[CSBH] <mã khách> — <tên hiển thị>`, KHÔNG mã hồ sơ.
+ *
+ * Gmail chỉ gộp các thư CÙNG TIÊU ĐỀ (bỏ `Re:`/`Fwd:`) — header `References` chung (`Mailer`) là điều kiện cần, không
+ * đủ (`0307` đo: 15 thư một khách, 12 tiêu đề, 12 luồng). Từ `0307` tới `0332` tiêu đề mang mã hồ sơ, nên mỗi phiên bản
+ * một luồng; khách hàng chốt bỏ mã hồ sơ khỏi tiêu đề.
+ *
+ * Đây là tiêu đề của THƯ ĐẦU TIÊN trong luồng; thư sau DÙNG LẠI tiêu đề đã gửi (`NotifyService.tieuDeLuong`), nên khách
+ * đổi tên hay đổi mã giữa chừng không tách luồng — tên mới vẫn có ở dòng *Tên khách hàng* trong thân thư.
+ *
+ * Việc của bước — mệnh lệnh hay lời kể (`0192`/`0195`) — nằm ở DÒNG ĐẦU thân thư (`dongDauThu`, Gmail bày nó làm đoạn
+ * xem trước) và ở chuông. Tiền tố `[CSBH]` giữ: người dùng có thể đã đặt luật lọc hộp thư theo nó.
+ *
+ * `bac` không còn đổi tiêu đề; giữ tham số để lá thư không mang khách nào (không có ở luồng hiện hành) còn rơi về dạng
+ * cũ có câu việc.
+ */
+export const subjectFor = (e: MailEvent, bac: Bac): string => {
+  const khach = [e.customerCode, e.customerName].filter(Boolean).join(' — ');
+  return khach ? `[CSBH] ${khach}` : `[CSBH] ${titleFor(e, bac)} — Khách hàng`;
+};
+
+/**
+ * Dòng ĐẦU thân thư (`0307`, thêm mã hồ sơ ở `0332`). Tiêu đề thôi nói bước VÀ thôi nói hồ sơ, nên dòng này là chỗ duy
+ * nhất trong danh sách thư còn nói *"việc của bạn"* và *"hồ sơ nào"* — Gmail bày nó làm đoạn xem trước của từng thư trong
+ * luồng. Bậc VIỆC mang nhãn *Cần bạn xử lý:* ĐỨNG ĐẦU (thứ người đọc cần biết trước hết), rồi mã hồ sơ, rồi câu việc;
+ * bậc TIN giữ lời kể trần sau mã hồ sơ.
  */
 export const dongDauThu = (e: MailEvent, bac: Bac): string =>
-  bac === 'VIEC' ? `Cần bạn xử lý: ${titleFor(e, bac)}` : titleFor(e, bac);
+  `${bac === 'VIEC' ? 'Cần bạn xử lý: ' : ''}${e.policyCode ? `Hồ sơ ${e.policyCode} — ` : ''}${titleFor(e, bac)}`;
 
 /**
  * Một chuỗi có phải MỐC THỜI GIAN dạng ISO-8601 không (`0066`, M-01).

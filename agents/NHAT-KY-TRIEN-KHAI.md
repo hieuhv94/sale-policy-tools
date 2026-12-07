@@ -24190,3 +24190,64 @@ container · 0 volume · 0 mạng; thẻ tạm và thư mục tạm đã gỡ. *
 dùng tự chạy cùng `cap-nhat` trên VPS).
 
 **77/77 xanh.**
+
+## P383 — `0332`: một luồng thư CSBH cho mỗi khách hàng, thư giao hàng một luồng riêng, tiêu đề chốt ở thư đầu
+
+Người dùng (07/12): *"mail của cùng một khách vẫn bị tách thành nhiều thread đối với Trưởng bộ phận, hãy rà soát và kiểm
+tra lại với mọi người dùng có nhận mail"*, rồi *"tạo 1 luồng mail cho 1 khách hàng, trong tiêu đề không đề cập đến mã hồ
+sơ nữa"*.
+
+**Đo trước, trên demo thật** (`make demo-mau`, đọc header 506 thư qua API Mailpit từ trong container `gateway`, gom theo
+người nhận × khách): **mọi** vai trò nhận thư đều bị, không riêng Trưởng bộ phận. Số tiêu đề khác nhau (= số luồng trên
+Gmail) mỗi người: tbp01 **82** cho 33 khách, kt01 70, sa01 56, tdv01 65. Nguyên nhân là chính quyết định của `0307`
+(22/11): tiêu đề `[CSBH] <mã hồ sơ> — <khách>`, khoá luồng `policyId` — mỗi PHIÊN BẢN một luồng, mà Trưởng bộ phận ký mọi
+phiên bản (KH-0015 bảy phiên bản = bảy luồng). Đọc mã tìm thêm: **thư giao hàng** (Trưởng bộ phận duyệt đầu tiên) lấy
+tiêu đề là câu của TỪNG sự kiện (*"Duyệt thông tin giao hàng — …"*, *"Kế toán đã duyệt …"*) — đúng lỗi `0307` sửa cho thư
+hồ sơ mà để ngoài phạm vi; demo không có thư giao hàng nào (bộ nạp không đi đường gửi duyệt giao hàng) nên chỉ đọc mã mới
+thấy. Và bốn thư *quá hạn* mang tên HKD trần trong cùng một hồ sơ — **chỉ của demo**: bộ nạp chèn thẳng sự kiện bằng SQL
+lấy `d.ten`; `sla-worker` thật dùng `tenHienThi`.
+
+**Chốt** (hỏi ba phương án): một luồng CSBH mỗi khách, giao hàng một luồng riêng mỗi khách; tiêu đề không mã hồ sơ. Đảo
+vế *"mỗi phiên bản một luồng"* của `0307` — lý do của nó (*"phiên bản 1 và 2 trộn chung một chuỗi"*) giữ nguyên văn ở
+`khoaLuongHoSo`, và được trả lời bằng **dòng đầu thân thư mang mã hồ sơ**.
+
+- Thư CSBH: khoá `kh.<customerId>` (`khoaLuongHoSo` — id chứ không mã, mã sửa được từ `0226`); tiêu đề `[CSBH] <mã khách>
+  — <tên hiển thị>`; dòng đầu `Cần bạn xử lý: Hồ sơ <mã> — <việc>` — nhãn VẪN đứng đầu (thứ người đọc cần trước hết,
+  lý do `0307`), rồi mã hồ sơ, rồi câu việc; bậc TIN `Hồ sơ <mã> — <lời kể>`.
+- Thư giao hàng: khoá `gh.<customerId>`, tiêu đề `[CSBH] Thông tin giao hàng — <mã> <tên>` (cũng thêm tiền tố `[CSBH]`
+  mà bản cũ không có), câu sự kiện xuống dòng đầu (`dongDauGiaoHang`). Hai khoá khác tiền tố nên hai luồng của cùng khách
+  không dính nhau.
+- **Tiêu đề chốt ở THƯ ĐẦU của luồng** (`NotifyService.tieuDeLuong`): luồng giờ sống theo khách nhiều tháng, mà tiêu đề
+  mang tên hiển thị — TDV sửa tên cơ sở, người phụ trách hay tên HKD giữa chừng là tách luồng. Đọc `ntf.sent_mail` theo
+  `thread_key`, **bỏ dòng giữ chỗ** của `claim` (tiêu đề rỗng tới khi thư đi). Bảng ấy không bị *Dọn dữ liệu* xoá (chỉ
+  xoá vĩnh viễn hồ sơ/khách mới xoá). Không thêm chỉ mục `thread_key`: vài nghìn dòng mỗi năm ở quy mô ~50 người dùng.
+- **Lượt nâng cấp**: khoá đổi (`policyId` → `kh.<id>`), nên luồng cũ không nối tiếp — thư đầu tiên sau nâng cấp mở luồng
+  mới cho từng khách, một lần.
+
+Bộ nạp demo: hai sự kiện chèn thẳng SQL (thư hỏng, quá hạn) dùng `public.ten_hien_thi` — bản SQL của luật 3.8 có ca đối
+chiếu (`0149`); bộ nạp không phải mã ứng dụng. **Bẫy backtick trong template literal lần thứ BẢY**: chú thích SQL vừa gõ
+mang backtick, `tsc` báo `Octal literals are not allowed` ở chính dòng ấy.
+
+**Ca kiểm**: `NTF-04` viết lại theo khách — mọi thư cùng `References` `kh.<id>` và cùng tiêu đề KHÔNG mã hồ sơ; hai phiên
+bản cùng khách → MỘT luồng, Snippet nói đúng hồ sơ; dòng đầu mang `Hồ sơ <mã> — ` ở cả hai bậc; **khách đổi tên giữa
+chừng** (PATCH `coSoYTe` giữa SUBMIT và TBP_SIGN) → thư sau giữ tiêu đề cũ, thân thư mang tên mới. Giao hàng: tiêu đề giống
+hệt ở 5 sự kiện × 3 loại × 2 bậc; dòng đầu; hai khoá khác nhau; hết đường gửi → TBP duyệt → Kế toán duyệt: một tiêu đề,
+một gốc `gh.<id>`. **Bẫy CRLF**: thân thư Mailpit dùng `\r\n`, `split('\n')[0]` để lại `\r` — ca so khớp đúng từng chữ
+đỏ với hai chuỗi trông giống hệt nhau; tách bằng `/\r?\n/`.
+
+Phá (sáu, mỗi lượt đỏ đúng chỗ): khoá về `policyId` → 1 đỏ (hai phiên bản); tiêu đề lại mang mã hồ sơ → 3 đỏ; bỏ chốt tiêu
+đề ở thư đầu → 1 đỏ (đổi tên); dòng đầu bỏ mã hồ sơ → 2 đỏ; tiêu đề giao hàng lại theo sự kiện → 4 đỏ; khoá giao hàng trùng
+khoá CSBH → 2 đỏ. Lượt phá đầu không chạy (kịch bản phụ ở scratchpad đã bị dọn, `python3` báo không thấy tệp) — tệp nguồn
+không bị đụng; tạo lại kịch bản rồi chạy.
+
+**Đo lại trên demo sau bản sửa** (500 thư): số luồng mỗi người = số khách — tbp01 82 → **33** (33 khách), kt01 70 → 33,
+sa01 56 → 31, tdv01 65 → 29, tdv02 7 → 2, tdv03 5 → 2; **không luồng nào có hơn một tiêu đề**. Luồng lớn nhất của tbp01
+(KH-0015): 27 thư, 7 hồ sơ, một tiêu đề; đoạn xem trước từng thư nói đúng hồ sơ.
+
+**Mọi người nhận thư** (rà theo yêu cầu): TDV · TBP · Kế toán · Sale Admin nhận thư CSBH và (trừ Sale Admin) thư giao
+hàng — cả hai đã gom; Quản trị nhận cảnh báo ổ đĩa (mỗi lần vượt ngưỡng một thư, không theo khách); TDV nhận thư *bàn
+giao khách* (mỗi lượt đổi TDV một thư liệt kê nhiều khách — không thuộc một khách nào); thư kích hoạt / đặt lại mật khẩu
+một lần; Ban lãnh đạo không nhận thư nào (`0260`). Ba loại sau giữ nguyên. **Chưa kiểm trên Gmail thật** — cùng giới hạn
+`0307`; luật gộp của Gmail (cùng tiêu đề, cùng người gửi, header nối nhau) là hành vi đã biết, không phải phép đo.
+
+**4456/4456 xanh.**

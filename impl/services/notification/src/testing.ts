@@ -33,6 +33,8 @@ export {
   moTaNgan,
   subjectBanGiao,
   subjectFor,
+  khoaLuongHoSo,
+  dongDauThu,
   TIN_CUA_HANH_DONG,
   titleBanGiao,
   titleFor,
@@ -44,6 +46,8 @@ export {
 // `0299` — câu chữ thông báo thông tin giao hàng (hàm thuần).
 export {
   chuDeGiaoHang,
+  khoaLuongGiaoHang,
+  dongDauGiaoHang,
   docThuGiaoHang,
   moTaGiaoHang,
   thanThuGiaoHang,

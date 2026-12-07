@@ -1,10 +1,10 @@
 /**
  * Gửi thư: định tuyến an toàn theo môi trường, và header gộp luồng.
  *
- * Việc gộp thư của một HỒ SƠ CSBH vào MỘT luồng (muc 9.1, `0307`) cần HAI thứ:
- * header — mọi thư của hồ sơ trỏ `In-Reply-To`/`References` về một gốc chung sinh
- * từ id hồ sơ, nên chúng nối thành chuỗi dù không thư nào là trả lời thư nào
- * (NTF-04) — VÀ tiêu đề giống hệt nhau (`subjectFor`). Bản cũ viết *"không làm
+ * Việc gộp thư CSBH của một KHÁCH HÀNG vào MỘT luồng (muc 9.1, `0332`; `0307` gộp theo hồ sơ) cần HAI thứ:
+ * header — mọi thư của luồng trỏ `In-Reply-To`/`References` về một gốc chung sinh
+ * từ khoá luồng (`khoaLuongHoSo`, `khoaLuongGiaoHang`), nên chúng nối thành chuỗi dù không thư nào là trả lời thư nào
+ * (NTF-04) — VÀ tiêu đề giống hệt nhau (`subjectFor`, `chuDeGiaoHang`, chốt ở thư đầu — `tieuDeLuong`). Bản cũ viết *"không làm
  * được bằng cách đặt tiêu đề giống nhau"* và dừng ở đó: đúng với Thunderbird, sai
  * với Gmail, nơi header thôi là CHƯA ĐỦ.
  */
@@ -35,7 +35,7 @@ export class Mailer {
     this.tx = createTransport(tuyChonSmtp(this.cfg));
   }
 
-  /** Gốc luồng của một hồ sơ (`0307`; trước là của một khách hàng). Không phải id thư thật, chỉ là mỏ neo cố định. */
+  /** Gốc luồng (`0332`: `kh.<id khách>` cho thư CSBH, `gh.<id khách>` cho thư giao hàng). Không phải id thư thật, chỉ là mỏ neo cố định. */
   static threadRoot(threadKey: string): string {
     return `<csbh.thread.${threadKey}@${DOMAIN}>`;
   }

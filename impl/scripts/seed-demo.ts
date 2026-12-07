@@ -710,7 +710,9 @@ async function namThuHong(): Promise<void> {
               now() - (t.n || ' hours')::interval
          FROM (
            SELECT p.id, p.code, p.customer_id, p.tdv_user_id,
-                  c.code AS ma_kh, d.ten AS ten_kh,
+                  -- 0332: TÊN HIỂN THỊ như mọi thư thật (luật 3.8). Bản SQL của tenHienThi (migration 0149), có ca đối
+                  -- chiếu với bản TypeScript; bộ nạp chèn thẳng SQL nên không gọi được bản kia.
+                  c.code AS ma_kh, public.ten_hien_thi(d.ten, c.nguoi_phu_trach_ma_hang, c.co_so_y_te) AS ten_kh,
                   row_number() OVER (ORDER BY p.code) AS n
              FROM pol.policy p
              JOIN cus.customer c ON c.id = p.customer_id
@@ -795,7 +797,8 @@ async function vanDongHoSla(
          SELECT 'sla.overdue',
                 jsonb_build_object(
                   'policyId', p.id, 'policyCode', p.code,
-                  'customerId', p.customer_id, 'customerCode', c.code, 'customerName', d.ten,
+                  'customerId', p.customer_id, 'customerCode', c.code,
+                  'customerName', public.ten_hien_thi(d.ten, c.nguoi_phu_trach_ma_hang, c.co_so_y_te),
                   'tdvUserId', p.tdv_user_id, 'tbpUserId', p.tbp_user_id,
                   'keToanUserId', p.ke_toan_user_id, 'saleAdminUserId', p.sale_admin_user_id,
                   'action', 'SLA_OVERDUE', 'toStatus', 'QUA_HAN_DUYET',

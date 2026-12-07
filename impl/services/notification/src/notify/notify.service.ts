@@ -36,12 +36,14 @@ import {
   titleBanGiao,
   titleFor,
   subjectFor,
+  khoaLuongHoSo,
   type Bac,
   type BanGiaoMail,
   type MailEvent,
 } from './templates.js';
 import {
   chuDeGiaoHang,
+  khoaLuongGiaoHang,
   docThuGiaoHang,
   duongDanGiaoHang,
   moTaGiaoHang,
@@ -193,12 +195,10 @@ export class NotifyService {
       const nhomViec = chuBuoc ? targets.filter((t) => t.role === chuBuoc) : [];
       const nhomTin = targets.filter((t) => !nhomViec.includes(t));
 
-      // `0307` — MỖI HỒ SƠ MỘT LUỒNG, không phải mỗi khách hàng. Muc 9.1 bản cũ cho rằng hai cách
-      // là như nhau (*"mỗi khách chỉ một CSBH còn hiệu lực"*) — sai từ khi bản thay thế đi luồng
-      // duyệt trong lúc bản cũ còn hiệu lực: luồng theo khách trộn phiên bản 1 với phiên bản 2.
-      // `policyId` chứ không mã hồ sơ: mã sửa được ở Nháp (`0198`), id thì không.
+      // `0332` — MỖI KHÁCH HÀNG MỘT LUỒNG (khách hàng chốt 07/12), đảo `0307` (mỗi hồ sơ một luồng). Lý do và lịch sử
+      // ở `khoaLuongHoSo`.
       const threadKey =
-        s(p['policyId']) ?? s(p['customerCode']) ?? s(p['customerId']) ?? ev.eventId;
+        khoaLuongHoSo({ customerId: s(p['customerId']), customerCode: s(p['customerCode']) }) ?? ev.eventId;
 
       /*
        * NHÓM VIỆC RỖNG LÀ MỘT KẾT QUẢ HỢP LỆ, không phải lỗi.
@@ -623,7 +623,7 @@ export class NotifyService {
       xayRaLuc: mail.at ?? null,
     });
 
-    const subject = subjectFor(mail, bac);
+    const subject = await this.tieuDeLuong(threadKey, subjectFor(mail, bac));
     const sent = await this.withRetry(ev, () =>
       this.mailer.send({
         eventId: kind === 'THEO_DOI' ? `${ev.eventId}:theo-doi` : ev.eventId,
@@ -832,8 +832,8 @@ export class NotifyService {
       customerId: thu.customerId,
       xayRaLuc: thu.at,
     });
-    const subject = chuDeGiaoHang(thu, bac);
-    const threadKey = thu.customerCode || thu.customerId;
+    const threadKey = khoaLuongGiaoHang(thu);
+    const subject = await this.tieuDeLuong(threadKey, chuDeGiaoHang(thu, bac));
     const sent = await this.withRetry(ev, () =>
       this.mailer.send({
         eventId: kind === 'THEO_DOI' ? `${ev.eventId}:theo-doi` : ev.eventId,
@@ -849,6 +849,28 @@ export class NotifyService {
         WHERE event_id = $1 AND kind = $7`,
       [ev.eventId, sent.messageId, sent.to, subject, threadKey, sent.attempts, kind],
     );
+  }
+
+  /**
+   * `0332` — TIÊU ĐỀ CỦA MỘT LUỒNG chốt ở thư ĐẦU TIÊN của nó: thư sau dùng lại ĐÚNG chuỗi đã gửi.
+   *
+   * Tiêu đề mang tên hiển thị của khách (`subjectFor`, `chuDeGiaoHang`), mà Gmail chỉ gộp thư cùng tiêu đề. Từ `0332`
+   * một luồng sống theo KHÁCH — nhiều tháng, nhiều phiên bản — nên chuyện TDV sửa tên cơ sở, người phụ trách hay tên
+   * HKD giữa chừng là chuyện sẽ xảy ra, và mỗi lần như thế tính lại tiêu đề là tách luồng. Tên mới vẫn tới người đọc ở
+   * dòng *Tên khách hàng* trong thân thư.
+   *
+   * Đọc từ `ntf.sent_mail` (bỏ dòng GIỮ CHỖ của `claim` — tiêu đề rỗng tới khi thư đi). Bảng ấy không bị *Dọn dữ liệu*
+   * xoá; chỉ xoá vĩnh viễn hồ sơ/khách mới xoá dòng của nó. Chưa có thư nào trong luồng thì dùng tiêu đề tính mới.
+   */
+  private async tieuDeLuong(threadKey: string, tinhMoi: string): Promise<string> {
+    const r = await this.db.q<{ subject: string }>(
+      `SELECT subject FROM ntf.sent_mail
+        WHERE thread_key = $1 AND subject <> ''
+        ORDER BY sent_at, id
+        LIMIT 1`,
+      [threadKey],
+    );
+    return r[0]?.subject ?? tinhMoi;
   }
 
   private async claim(

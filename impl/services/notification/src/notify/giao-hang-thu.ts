@@ -108,8 +108,24 @@ export function moTaGiaoHang(t: ThuGiaoHang, bac: Bac): string {
 /** Liên kết: trang khách hàng, cuộn tới mục thông tin giao hàng. */
 export const duongDanGiaoHang = (t: ThuGiaoHang): string => `/khach-hang/${t.customerId}#giao-hang`;
 
-export const chuDeGiaoHang = (t: ThuGiaoHang, bac: Bac): string =>
-  `${tieuDeGiaoHang({ ...t, customerName: khach(t) }, bac)}`;
+/**
+ * TIÊU ĐỀ thư giao hàng — CỐ ĐỊNH THEO KHÁCH HÀNG (`0332`, khách hàng chốt 07/12): `[CSBH] Thông tin giao hàng — <mã khách>
+ * <tên hiển thị>`. Tới `0332` tiêu đề là câu của TỪNG sự kiện (*"Duyệt thông tin giao hàng — …"*, *"Kế toán đã duyệt …"*)
+ * nên Gmail — chỉ gộp thư CÙNG TIÊU ĐỀ — tách mỗi bước một luồng; `0307` sửa đúng lỗi ấy cho thư hồ sơ mà để thư giao
+ * hàng ngoài phạm vi. Câu sự kiện dời xuống dòng đầu thân thư (`dongDauGiaoHang`). Luồng RIÊNG, không chung luồng CSBH
+ * của cùng khách (khách hàng chọn): khoá `gh.` (`khoaLuongGiaoHang`) và tiêu đề khác.
+ *
+ * `bac` không còn đổi tiêu đề — giữ tham số cho chỗ gọi cũ. Thư sau dùng lại tiêu đề của thư đầu trong luồng
+ * (`NotifyService.tieuDeLuong`), nên đổi tên khách không tách luồng.
+ */
+export const chuDeGiaoHang = (t: ThuGiaoHang, _bac?: Bac): string => `[CSBH] Thông tin giao hàng — ${khach(t)}`;
+
+/** `0332` — khoá luồng thư giao hàng: một luồng mỗi khách, tách khỏi luồng CSBH (`kh.`) của cùng khách. */
+export const khoaLuongGiaoHang = (t: Pick<ThuGiaoHang, 'customerId'>): string => `gh.${t.customerId}`;
+
+/** `0332` — dòng đầu thân thư: câu của sự kiện (trước là tiêu đề), bậc VIỆC mang nhãn *Cần bạn xử lý:* như thư hồ sơ. */
+export const dongDauGiaoHang = (t: ThuGiaoHang, bac: Bac): string =>
+  `${bac === 'VIEC' ? 'Cần bạn xử lý: ' : ''}${tieuDeGiaoHang({ ...t, customerName: khach(t) }, bac)}`;
 
 /** Thân thư. Các dòng nội dung có NHÃN — cùng khung thư hồ sơ CSBH. */
 export function thanThuGiaoHang(t: ThuGiaoHang, bac: Bac, webBaseUrl: string): string {
@@ -125,6 +141,7 @@ export function thanThuGiaoHang(t: ThuGiaoHang, bac: Bac, webBaseUrl: string): s
     KT_DUYET: `Kế toán ${ai} đã duyệt yêu cầu dưới đây; thông tin giao hàng đã có hiệu lực.`,
     KT_KHONG: `Kế toán ${ai} không duyệt yêu cầu dưới đây.`,
   };
+  dong.push(dongDauGiaoHang(t, bac), '');
   dong.push(moDau[t.suKien]);
   if ((t.suKien === 'TBP_KHONG' || t.suKien === 'KT_KHONG') && t.loai !== 'THEM') {
     dong.push('Thông tin giao hàng giữ nguyên bản đang áp dụng.');

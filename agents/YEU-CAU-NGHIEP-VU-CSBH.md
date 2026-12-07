@@ -1224,9 +1224,18 @@ phải một cách in khác của hồ sơ.
 - **Email** tới đúng người phụ trách ở từng bước theo bảng mục 3.
 - Nội dung email tối thiểu: mã khách hàng, tên khách hàng, trạng thái, tên bước đang duyệt, thời
   điểm, lý do trả lại nếu có, và liên kết mở trực tiếp hồ sơ.
-- **Gộp một luồng email cho mỗi hồ sơ CSBH** `sửa 22/11` — mỗi phiên bản một luồng. Tiêu đề **cố
-  định** cho cả luồng: `[CSBH] <mã hồ sơ> — <tên khách hàng>`; việc của bước (mệnh lệnh hay lời kể)
-  nằm ở **dòng đầu thân thư**, bậc việc mở đầu bằng *Cần bạn xử lý:*.
+- **Gộp một luồng email CSBH cho mỗi KHÁCH HÀNG** `sửa 07/12` — **mọi phiên bản** CSBH của khách chung một
+  luồng. Tiêu đề **cố định** cho cả luồng: `[CSBH] <mã khách hàng> — <tên hiển thị>`, **không mang mã hồ sơ**;
+  dòng đầu thân thư nói **hồ sơ nào** và **việc của bước**: *Cần bạn xử lý: Hồ sơ <mã> — <việc>* (bậc việc) hoặc
+  *Hồ sơ <mã> — <lời kể>* (bậc để biết). Tiêu đề **chốt ở thư đầu tiên** của luồng: khách đổi tên giữa chừng thì
+  thư sau vẫn mang tiêu đề cũ (không tách luồng), tên mới có ở dòng *Tên khách hàng* trong thân thư.
+- **Thư thông tin giao hàng** của một khách gom vào **một luồng RIÊNG** `mới 07/12`, tiêu đề cố định
+  `[CSBH] Thông tin giao hàng — <mã khách hàng> <tên hiển thị>`; câu của sự kiện (*Duyệt…*, *Kế toán đã
+  duyệt…*) ở dòng đầu thân thư.
+  > Từ 22/11 tới 07/12 luồng tính **theo hồ sơ** (tiêu đề mang mã hồ sơ, mỗi phiên bản một luồng) — khách hàng
+  > báo lại: Trưởng bộ phận ký mọi phiên bản, nên một khách nhiều phiên bản thành nhiều luồng (đo trên demo
+  > 07/12: 26/33 khách của một Trưởng bộ phận nằm rải trên nhiều luồng). Lý do 22/11 chọn theo hồ sơ — phiên
+  > bản 1 và 2 trộn chung một chuỗi — giữ ở Phụ lục B; dòng đầu thân thư mang mã hồ sơ để trả lời nó.
   > Bản cũ gộp theo **khách hàng**, với lý do *"mỗi khách chỉ có một CSBH còn hiệu lực nên như nhau"* —
   > sai từ khi bản thay thế đi luồng duyệt trong lúc bản cũ còn hiệu lực, nên phiên bản 1 và 2 trộn
   > chung một chuỗi. Và gộp chỉ bằng header thì **Gmail không gộp**: Gmail đòi các thư **cùng tiêu
@@ -1839,7 +1848,7 @@ báo thì tới **đúng địa chỉ mà thư dẫn tới**.
 
 > **Tiêu đề trả lời câu hỏi của NGƯỜI ĐỌC** `mới 09/09` — *"tôi có phải làm gì không"*, chứ không
 > *"ai vừa làm gì"*. Xem *"Tiêu đề thông báo nói rõ VIỆC CỦA AI"* ở cuối Phụ lục B. **Từ 22/11 câu ấy
-> là tiêu đề trên CHUÔNG và dòng đầu THÂN THƯ**; chủ đề thư cố định theo hồ sơ (muc 9.1).
+> là tiêu đề trên CHUÔNG và dòng đầu THÂN THƯ**; chủ đề thư cố định theo khách hàng (muc 9.1, `sửa 07/12`).
 
 > **Hai lá thư tài khoản đứng ngoài, và không phải vì thẩm mỹ.** Thư kích hoạt và thư đặt lại mật
 > khẩu mang **token thô** trong thân — thứ `ONB-15` chỉ cho phép tồn tại trong bộ nhớ tiến trình và
@@ -4238,3 +4247,10 @@ của `0023`; loại vẫn ở khối thông tin trang khách hàng).
 **Ảnh giấy ĐKKD: tải lên ngay, lưu sau** (04/12) — người dùng phải thấy ảnh vừa chọn trước khi bấm lưu. Hai phương án
 được đưa ra: (A) trình duyệt tự vẽ ảnh vừa chọn, không gửi gì tới khi lưu; (B) tải ngay lên vùng tạm, lưu thì gắn vào
 ĐKKD, huỷ thì xoá, bỏ dở thì dọn sau 24 giờ. **Khách hàng chọn B.**
+
+**Một luồng thư CSBH cho mỗi khách hàng; tiêu đề không mang mã hồ sơ** (07/12) — khách hàng báo thư của cùng một
+khách vẫn tách nhiều luồng ở Trưởng bộ phận · đo trên demo: mọi vai trò nhận thư đều thế, vì luồng tính theo hồ sơ
+(22/11) và Trưởng bộ phận ký mọi phiên bản; thư thông tin giao hàng còn đổi tiêu đề theo từng sự kiện · hỏi ba phương
+án, **khách hàng chọn: một luồng CSBH mỗi khách, thông tin giao hàng một luồng riêng** · tiêu đề `[CSBH] <mã khách> —
+<tên hiển thị>`, mã hồ sơ xuống dòng đầu thân thư · tiêu đề chốt ở thư đầu của luồng (đổi tên không tách) · đảo vế
+*"mỗi phiên bản một luồng"* của 22/11.

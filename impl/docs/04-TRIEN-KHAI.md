@@ -670,7 +670,9 @@ dựng lại; mỗi bước in `▶` lúc chạy, `✔` lúc xong. Chi tiết �
 >   ấy: `phuc-hoi` bản sao lưu vừa tạo → `lui-lai` → sửa → `cap-nhat`.
 > - Qua được `0147` thì không lùi được nữa (đã có migration mới): muốn quay lại là phục hồi bản sao lưu.
 > - Báo trước người dùng: tên khách trên màn hình và tiêu đề thư đổi thành tên hiển thị; hộp *Lập khách hàng* hỏi mã số
->   thuế trước. Tờ CSBH và hợp đồng không đổi.
+>   thuế trước. Tờ CSBH và hợp đồng không đổi. **Thư gom MỘT luồng mỗi khách** (`0332`): mọi phiên bản CSBH của khách
+>   chung một luồng, tiêu đề `[CSBH] <mã khách> — <tên>` không mang mã hồ sơ; thư thông tin giao hàng một luồng riêng.
+>   Thư đầu tiên sau nâng cấp mở luồng mới cho từng khách (luồng theo hồ sơ của bản cũ không nối tiếp).
 > - Kiểm sau khi xong: `csbh phien-ban` ra `1.8.0`; số đăng ký kinh doanh bằng số khách hàng
 >   (`sudo csbh psql -c "SELECT (SELECT count(*) FROM cus.customer), (SELECT count(*) FROM cus.dang_ky_kinh_doanh);"`);
 >   mở một khách hàng thấy khối *Đăng ký kinh doanh*.

@@ -125,7 +125,10 @@ lưu*); 18 ảnh chụp lại/mới; còn 81 ảnh cũ chỉ lệch tên khách.
 khối ĐKKD chỉ hiện khi `suaDuoc` (cùng cờ bày nút Sửa). **1550/1550 xanh.** **P382**: **`VERSION` → `1.8.0`** (sáu migration
 `0146`–`0151` từ `1.7.2`; `04-TRIEN-KHAI` §8 — `0147` dừng thì `lui-lai` KHÔNG cứu được vì `0146` đã áp: `phuc-hoi` →
 `lui-lai` → sửa → `cap-nhat`). Ảnh `1.8.0` đã dựng; `csbh kiem-nghiem` với chính ba ảnh ấy **21/21** (91 giây). **Chưa đẩy**,
-`cap-nhat` VPS chưa chạy (người dùng tự chạy).
+`cap-nhat` VPS chưa chạy (người dùng tự chạy). **P383** (`0332`): **MỘT LUỒNG THƯ CSBH MỖI KHÁCH** —
+đảo `0307` (mỗi hồ sơ một luồng): khoá `kh.<id khách>`, tiêu đề `[CSBH] <mã khách> — <tên hiển thị>` KHÔNG mã hồ sơ,
+mã hồ sơ ở dòng đầu thân thư; thư giao hàng một luồng riêng `gh.<id khách>`, tiêu đề cố định; tiêu đề CHỐT ở thư đầu
+của luồng (`tieuDeLuong`, đổi tên khách không tách). Đo demo: tbp01 82 → 33 luồng (= 33 khách). **4456/4456 xanh.**
 
 Đã xong **trang Vận hành** cho Quản trị (P280–P286) — kế hoạch + quyết định đã chốt ở `agents/KE-HOACH-VAN-HANH.md`, mockup
 đã duyệt (https://claude.ai/artifact/AWQwN7fnZu7cRAB1w7keat). Quản trị **không có chuyên môn IT**: trang không

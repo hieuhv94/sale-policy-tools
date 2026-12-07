@@ -1843,10 +1843,15 @@ Mỗi lần hồ sơ chuyển bước, phần mềm gửi thư và ghi một dò
 kê: mã và tên khách hàng · mã hồ sơ · **Loại thay đổi** · trạng thái · bước đang duyệt · thời điểm ·
 lý do (khi có) · liên kết mở hồ sơ.
 
-**Mọi thư của một hồ sơ nằm chung một luồng** `sửa 22/11`. Chủ đề thư giữ nguyên suốt vòng đời hồ
-sơ — `[CSBH] CSBH-2026-000078 — Nhà thuốc Hạ Long Xanh` — nên hộp thư (Gmail, Outlook) gộp chúng
-thành một cuộc hội thoại. Mỗi phiên bản là một luồng riêng. Việc của bước nằm ở **dòng đầu thân
-thư** (hộp thư hiện nó ngay cạnh chủ đề); trên chuông nó là tiêu đề của dòng thông báo.
+**Mọi thư CSBH của một khách hàng nằm chung một luồng** `sửa 07/12` — **mọi phiên bản**, không riêng một hồ
+sơ. Chủ đề thư giữ nguyên — `[CSBH] KH-0078 — Nhà thuốc Hạ Long Xanh (Phạm Thu Hà - Quầy Bãi Cháy)` — nên hộp
+thư (Gmail, Outlook) gộp chúng thành một cuộc hội thoại. Chủ đề **không mang mã hồ sơ**: **dòng đầu thân thư**
+nói hồ sơ nào và việc của bước (*Cần bạn xử lý: Hồ sơ CSBH-2026-000123 — Phiên bản 4: Duyệt và ký số — …*), hộp
+thư hiện nó ngay cạnh chủ đề; trên chuông nó là tiêu đề của dòng thông báo. Khách đổi tên thì luồng vẫn giữ chủ
+đề cũ, tên mới ở dòng *Tên khách hàng* trong thư.
+
+**Thư thông tin giao hàng** của một khách chung **một luồng riêng** `mới 07/12`, chủ đề `[CSBH] Thông tin giao
+hàng — <mã khách> <tên>`; việc cần làm (*Duyệt…*, *Kế toán đã duyệt…*) ở dòng đầu thân thư.
 
 **Dòng đầu thư nói bạn phải làm gì, không nói ai vừa làm gì** `mới 09/09`. Cùng một bước gửi cho bạn
 và cho đồng nghiệp hai câu khác nhau, vì với hai người đó là hai chuyện khác nhau:
