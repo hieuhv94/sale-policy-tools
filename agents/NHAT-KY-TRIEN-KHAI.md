@@ -24268,4 +24268,9 @@ kiểm mã số thuế trùng của `1.8.0`.
 
 Kiểm: `tai-lieu` · `dong-goi` · `cai-dat` · `phien-ban` 77/77; mã không đổi từ P383 (4456/4456).
 
+**Đã dựng và ĐẨY** (người dùng yêu cầu 07/12): `make anh` → ba ảnh nhãn `1.8.1`; `csbh kiem-nghiem` với chính ba ảnh ấy
+(kho ảnh tạm chỉ ở máy này) **21/21 trong 86 giây**, dọn 0/0/0; rồi `make day-anh` — thẻ số trước, `-latest` sau, digest
+mỗi `-latest` trùng digest thẻ `-1.8.1` tương ứng (`service` `77fb19df…`, `web` `20e43a1b…`, `ops` `c58f9215…`).
+`cap-nhat` trên VPS: người dùng tự chạy.
+
 **77/77 xanh.**
